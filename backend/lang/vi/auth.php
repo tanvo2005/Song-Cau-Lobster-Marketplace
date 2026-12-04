@@ -14,5 +14,6 @@ return [
     'login_rate_limited' => 'Bạn đã đăng nhập quá nhiều lần. Vui lòng thử lại sau.',
     'registered' => 'Đăng ký thành công.',
     'rate_limited' => 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.',
+    'role_forbidden' => 'Bạn không có quyền thực hiện chức năng này.',
     'unauthenticated' => 'Bạn chưa đăng nhập.',
 ];

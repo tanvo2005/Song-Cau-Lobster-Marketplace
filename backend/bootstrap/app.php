@@ -6,6 +6,7 @@ use App\Enums\UserStatus;
 use App\Exceptions\Auth\AccountStatusException;
 use App\Exceptions\Auth\InvalidCredentialsException;
 use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'active' => EnsureActiveAccount::class,
+            'role' => EnsureUserHasRole::class,
         ]);
         $middleware->redirectGuestsTo(
             static fn (Request $request): ?string => $request->is('api/*')

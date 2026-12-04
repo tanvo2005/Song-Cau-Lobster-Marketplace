@@ -35,3 +35,11 @@ returns `401`.
 Requests to authenticated routes are rejected with `403` if the account is no
 longer active. API errors are returned as JSON, including when the request
 omits `Accept: application/json`.
+
+## Role authorization
+
+Protected routes apply middleware in this order: `auth:sanctum`, `active`, then
+`role`. The role middleware accepts one or more exact `RoleCode` values, for
+example `role:FARMER,TRADER`. A user whose role is not listed receives `403`;
+ADMIN is not implicitly exempt and must be listed explicitly when allowed.
+Invalid role values in route middleware are configuration errors and fail fast.
