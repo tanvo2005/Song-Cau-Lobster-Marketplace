@@ -1,0 +1,31 @@
+import { useEffect } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import SiteFooter from './SiteFooter'
+import SiteHeader from './SiteHeader'
+
+const pageTitles = {
+  '/': 'SC-Lobster | Marketplace tôm hùm Sông Cầu',
+  '/dang-nhap': 'Đăng nhập | SC-Lobster',
+  '/dang-ky': 'Đăng ký | SC-Lobster',
+}
+
+function SiteLayout() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    document.title = pageTitles[pathname] || 'Không tìm thấy trang | SC-Lobster'
+  }, [pathname])
+
+  return (
+    <div className="site-shell">
+      <a className="skip-link" href="#main-content">Bỏ qua điều hướng</a>
+      <SiteHeader />
+      <main id="main-content">
+        <Outlet />
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
+
+export default SiteLayout

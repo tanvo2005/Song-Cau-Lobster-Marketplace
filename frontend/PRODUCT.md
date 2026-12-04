@@ -43,11 +43,12 @@ Giao dịch bắt đầu từ thông tin nguồn cung do hộ nuôi đăng và n
 
 - Tên dự án: **Marketplace tôm hùm Sông Cầu (SC-Lobster)**.
 - Phạm vi địa phương đã xác định: Sông Cầu, Phú Yên.
-- Bộ nhận diện, tài sản thương hiệu chính thức và cam kết thương hiệu khác chưa được quyết định.
+- Dùng logo được cung cấp tại `src/assets/brand/lo-go-tom-hum-v2.0.png` cho giao diện frontend hiện tại.
+- Các cam kết nhận diện/thương hiệu khác chưa được quyết định.
 
 ## Evidence on Hand
 
-Chưa có bằng chứng thực tế, nội dung giao dịch đã xác thực, tài liệu nhận diện chính thức hoặc nội dung chứng thực nào được xác nhận. Không tự tạo số liệu, khách hàng, chứng thực hay tuyên bố hiệu quả.
+Đã có logo tại `src/assets/brand/lo-go-tom-hum-v2.0.png`; không có ảnh nguồn cung, dữ liệu giao dịch, số liệu hiệu quả, khách hàng chứng thực hoặc nội dung chứng thực đã xác thực. Không tự tạo các bằng chứng này.
 
 ## Product Principles
 
