@@ -6,7 +6,7 @@ namespace App\Data\Auth;
 
 use App\Models\User;
 
-final readonly class RegisterUserResult
+final readonly class AuthenticatedUserResult
 {
     public function __construct(
         public User $user,

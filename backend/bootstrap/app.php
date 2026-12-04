@@ -1,5 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Enums\UserStatus;
+use App\Exceptions\Auth\AccountStatusException;
+use App\Exceptions\Auth\InvalidCredentialsException;
+use App\Http\Middleware\EnsureActiveAccount;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,7 +22,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias([
+            'active' => EnsureActiveAccount::class,
+        ]);
+        $middleware->redirectGuestsTo(
+            static fn (Request $request): ?string => $request->is('api/*')
+                ? null
+                : route('login')
+        );
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(
@@ -28,6 +42,51 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => __('validation.invalid'),
                     'errors' => $exception->errors(),
                 ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+        );
+
+        $exceptions->render(
+            static function (AuthenticationException $exception, Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                return response()->json(
+                    ['message' => __('auth.unauthenticated')],
+                    Response::HTTP_UNAUTHORIZED
+                );
+            }
+        );
+
+        $exceptions->render(
+            static function (InvalidCredentialsException $exception, Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                return response()->json(
+                    ['message' => __('auth.invalid_credentials')],
+                    Response::HTTP_UNAUTHORIZED
+                );
+            }
+        );
+
+        $exceptions->render(
+            static function (AccountStatusException $exception, Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                $message = match ($exception->status) {
+                    UserStatus::Locked => __('auth.account_locked'),
+                    UserStatus::Pending => __('auth.account_pending'),
+                    UserStatus::Active => __('auth.inactive_account'),
+                };
+
+                return response()->json(
+                    ['message' => $message],
+                    Response::HTTP_FORBIDDEN
+                );
             }
         );
 

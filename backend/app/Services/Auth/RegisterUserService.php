@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Auth;
 
+use App\Data\Auth\AuthenticatedUserResult;
 use App\Data\Auth\RegisterUserData;
-use App\Data\Auth\RegisterUserResult;
 use App\Enums\RoleCode;
 use App\Enums\UserStatus;
 use App\Models\Role;
@@ -15,13 +15,13 @@ use Illuminate\Support\Facades\DB;
 
 final class RegisterUserService
 {
-    private const TOKEN_NAME = 'auth';
+    public function __construct(
+        private readonly IssueTokenService $issueTokenService,
+    ) {}
 
-    private const TOKEN_EXPIRATION_DAYS = 7;
-
-    public function register(RegisterUserData $registerUserData): RegisterUserResult
+    public function register(RegisterUserData $registerUserData): AuthenticatedUserResult
     {
-        return DB::transaction(function () use ($registerUserData): RegisterUserResult {
+        return DB::transaction(function () use ($registerUserData): AuthenticatedUserResult {
             $role = Role::query()
                 ->where('code', $registerUserData->roleCode->value)
                 ->firstOrFail();
@@ -40,15 +40,9 @@ final class RegisterUserService
                 TraderProfile::query()->create(['user_id' => $user->id]);
             }
 
-            $plainTextToken = $user->createToken(
-                self::TOKEN_NAME,
-                ['*'],
-                now()->addDays(self::TOKEN_EXPIRATION_DAYS)
-            )->plainTextToken;
-
-            return new RegisterUserResult(
+            return new AuthenticatedUserResult(
                 user: $user->load('role'),
-                plainTextToken: $plainTextToken,
+                plainTextToken: $this->issueTokenService->issue($user),
             );
         });
     }

@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Auth;
 
-use App\Data\Auth\RegisterUserResult;
+use App\Data\Auth\AuthenticatedUserResult;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-final class RegisterResponseResource extends JsonResource
+final class AuthenticatedUserResource extends JsonResource
 {
-    private readonly RegisterUserResult $result;
+    private readonly AuthenticatedUserResult $result;
 
-    public function __construct(RegisterUserResult $resource)
+    private readonly string $message;
+
+    public function __construct(AuthenticatedUserResult $resource, string $message)
     {
         $this->result = $resource;
+        $this->message = $message;
 
         parent::__construct($resource);
     }
@@ -27,7 +30,7 @@ final class RegisterResponseResource extends JsonResource
                 'token' => $this->result->plainTextToken,
                 'token_type' => 'Bearer',
             ],
-            'message' => __('auth.registered'),
+            'message' => $this->message,
         ];
     }
 }
