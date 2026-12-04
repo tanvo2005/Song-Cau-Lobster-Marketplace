@@ -43,3 +43,17 @@ Protected routes apply middleware in this order: `auth:sanctum`, `active`, then
 example `role:FARMER,TRADER`. A user whose role is not listed receives `403`;
 ADMIN is not implicitly exempt and must be listed explicitly when allowed.
 Invalid role values in route middleware are configuration errors and fail fast.
+
+## Personal profile
+
+`GET /api/v1/me` and `PATCH /api/v1/me` require a Bearer token and an active
+account. Both endpoints act only on the authenticated user. The response
+includes the shared user resource and a trader profile object (`user_id`,
+`business_name`, `address`, `note`, `created_at`, `updated_at`) for TRADER
+accounts; all other roles, or a trader without a profile row, receive
+`trader_profile: null`.
+
+PATCH accepts partial updates to `full_name` and `phone` for every role. TRADER
+accounts can also update `business_name`, `address`, and `note`; empty strings
+clear those values. Identity, role, status, password, and unknown fields are
+ignored. A request without an editable field returns `422`.

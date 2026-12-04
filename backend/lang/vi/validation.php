@@ -8,6 +8,7 @@ return [
     'email' => ':attribute phải là địa chỉ email hợp lệ.',
     'in' => ':attribute không hợp lệ.',
     'invalid' => 'Dữ liệu gửi lên không hợp lệ.',
+    'profile_update_empty' => 'Vui lòng cung cấp ít nhất một thông tin hợp lệ để cập nhật.',
     'max' => [
         'string' => ':attribute không được dài hơn :max ký tự.',
     ],
@@ -31,5 +32,9 @@ return [
         'phone' => 'số điện thoại',
         'password' => 'mật khẩu',
         'role' => 'vai trò',
+        'business_name' => 'tên doanh nghiệp',
+        'address' => 'địa chỉ',
+        'note' => 'ghi chú',
+        'profile' => 'hồ sơ',
     ],
 ];

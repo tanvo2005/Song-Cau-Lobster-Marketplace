@@ -6,6 +6,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Data\Auth\RegisterUserData;
 use App\Enums\RoleCode;
+use App\Support\VietnamesePhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -40,7 +41,7 @@ final class RegisterRequest extends FormRequest
         }
 
         if (is_string($this->input('phone'))) {
-            $phone = preg_replace('/[\s.-]+/u', '', $this->string('phone')->toString());
+            $phone = VietnamesePhoneNumber::normalize($this->string('phone')->toString());
 
             if ($phone !== null) {
                 $input['phone'] = $phone;
@@ -73,7 +74,7 @@ final class RegisterRequest extends FormRequest
             'phone' => [
                 'required',
                 'string',
-                'regex:/^(?:0\d{9,10}|\+84\d{9,10})$/',
+                VietnamesePhoneNumber::validationRule(),
             ],
             'password' => [
                 'required',
