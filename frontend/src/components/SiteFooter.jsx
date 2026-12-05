@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import wordmark from '../assets/brand/sc-lobster-wordmark.png'
+import wordmark from '../assets/brand/sc-lobster-wordmark.webp'
 import { homepageContent } from '../content/homepageContent'
 
 function SiteFooter() {

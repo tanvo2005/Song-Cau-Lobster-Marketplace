@@ -9,6 +9,6 @@
 | 1 | Lát 5: xem/cập nhật hồ sơ cá nhân | Chờ xác nhận | This commit | Hoàn tất test HTTP, review và tài liệu |
 | 2 | Lát 6A: nền tảng giao diện và trang chủ | Chờ xác nhận | | 5/5 test frontend, lint/build, runtime validation 4/4 và responsive đạt; `npm ci` sạch; production audit 0; còn 6 cảnh báo dependency dev chưa nâng cấp theo phạm vi. |
 | 2 | Lát 6A: Section 1 - Navbar + Hero | Chờ xác nhận | This commit | 2 test mới; 5/5 test, lint/build và responsive 1280/768/360 đạt. |
-| 2 | Lát 6A: Sections 2–8, 10 trang chủ công khai | Đang làm | | Ngoại lệ có chủ đích của chủ dự án: giai đoạn 1 dựng liên tục; không có bằng chứng test đỏ trước khi code. Test mới đã được cố ý làm đỏ rồi hoàn nguyên; test frontend hiện xanh 8/8. Chưa commit theo yêu cầu hiện tại. Còn: Impeccable audit/polish/harden, tối ưu ảnh và xử lý 6 lỗ hổng dependency dev (ngoài phạm vi tự sửa). `npm ci`, lint, build, audit production (0) và backend (80 test) đạt. |
+| 2 | Lát 6A: Sections 2–8, 10 trang chủ công khai | Chờ xác nhận | This commit | Impeccable rendered scan vẫn có 15 cảnh báo như baseline; Mức 2 chỉ đề xuất, chưa áp dụng. Đã tối ưu wordmark PNG bằng cwebp; AVIF giữ nguyên theo phạm vi công cụ được duyệt. Frontend lint/build, 9 test và backend 80 test đạt; chờ người dùng duyệt đề xuất Mức 2. |
 
 Trạng thái hợp lệ: Chưa làm \| Đang làm \| Chờ xác nhận \| Xong \| Bị chặn

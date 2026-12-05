@@ -134,11 +134,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto;
-    transition-duration: 0.01ms;
+  .button {
+    transition-property: background-color, border-color, color;
+    transition-duration: 120ms;
+  }
+
+  .button:hover {
+    transform: none;
   }
 }
 
@@ -447,13 +449,6 @@
   .hero-section__actions {
     align-items: flex-start;
     flex-direction: column;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-menu-toggle,
-  .hero-section .button {
-    transition: none;
   }
 }
 

@@ -11,6 +11,7 @@ CONVENTIONS.md
 AI_WORKFLOW.md
 
 node_modules
+/frontend/files/
 dist
 dist-ssr
 *.local

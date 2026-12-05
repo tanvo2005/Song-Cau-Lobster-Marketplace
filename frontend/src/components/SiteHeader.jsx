@@ -1,13 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
-import wordmark from '../assets/brand/sc-lobster-wordmark.png'
+import wordmark from '../assets/brand/sc-lobster-wordmark.webp'
 import { homepageContent } from '../content/homepageContent'
 
 function SiteHeader() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const menuToggleRef = useRef(null)
   const { header } = homepageContent
   const closeMenu = () => setIsMenuOpen(false)
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return undefined
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false)
+        menuToggleRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isMenuOpen])
 
   return (
     <header className="site-header">
@@ -17,6 +34,7 @@ function SiteHeader() {
         </Link>
 
         <button
+          ref={menuToggleRef}
           className="site-menu-toggle"
           type="button"
           aria-label={isMenuOpen ? header.closeMenuLabel : header.openMenuLabel}
