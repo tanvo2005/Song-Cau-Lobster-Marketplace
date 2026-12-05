@@ -52,4 +52,21 @@ describe('public homepage interactions', () => {
     await user.click(screen.getByRole('link', { name: 'Về chúng tôi' }))
     expect(menuButton).toHaveAttribute('aria-expanded', 'false')
   })
+
+  it('closes the mobile navigation with Escape and restores focus', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const menuButton = screen.getByRole('button', { name: 'Mở menu' })
+    menuButton.focus()
+    await user.keyboard('{Enter}')
+    await user.tab()
+
+    expect(screen.getByRole('link', { name: 'Về chúng tôi' })).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+    expect(menuButton).toHaveFocus()
+  })
 })
