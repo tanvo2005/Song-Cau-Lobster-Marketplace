@@ -2,58 +2,61 @@
 
 ## Direction
 
-**Bảng chợ sớm** — trang chủ như bảng thông tin cộng đồng ven biển: một mặt bảng xanh mực làm nền cho chữ sáng, các dòng vai trò được phân cấp rõ và hành động nổi bật. Không mô phỏng bảng giá hoặc nguồn hàng đang hoạt động.
+**Thương hiệu miền biển Sông Cầu** — public homepage uses the brand register: welcoming coastal photography, warm cream and white surfaces, deep navy typography, coral calls to action, and expressive serif accents. Application screens added later use the product register, prioritizing dense task flows and operational clarity.
 
-## Tokens
+The homepage is informational. Do not imply live listings, prices, quantities, testimonials, or performance claims when the source content does not provide them.
 
-```css
-:root {
-  --color-paper: #faf7f2;
-  --color-board: #173a56;
-  --color-ink: #173a56;
-  --color-sea: #33a99b;
-  --color-sea-ink: #102f2d;
-  --color-coral: #e76b55;
-  --color-sun: #efc46d;
-  --color-muted: #526977;
-  --color-line: #d7d0c7;
+## Design tokens
 
-  --font-body: "Be Vietnam Pro", sans-serif;
+All new homepage colors, type sizes, spacing, radii, and shadows must use the tokens in `src/index.css` (Tailwind theme tokens and their CSS custom properties). Do not introduce one-off visual values in section components.
 
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
+### Color
 
-  --content-width: 76rem;
-  --tap-target-min: 2.75rem;
-}
-```
+| Token | Value | Use |
+| --- | --- | --- |
+| `brand-navy` | `#0E3247` | Headings, primary surfaces, and text on coral controls |
+| `footer` | `#072B36` | Footer surface |
+| `brand-coral` | `#F07452` | Primary action surfaces and decorative accents |
+| `brand-peach` | `#F4A28C` | Highlight text on dark surfaces |
+| `cream` | `#FAF7F2` | Warm story and food sections |
+| `mint` | `#EFF6F6` | Supply section |
+| `mint-badge` | `#E2F1EF` | Icon and notice backgrounds |
+| `body` | `#52606D` | Body copy |
+| `muted` | `#69737F` | Secondary copy; selected for AA contrast on light surfaces |
+| `text-coral` | `#B3573D` | Coral-colored text on light surfaces; selected for AA contrast |
+| `coral-label` | `#0E3247` | Text on coral controls; selected for AA contrast |
 
-## Typography
+Use the full-strength coral as a background or decorative accent, not as normal-sized text on a light background. Pair coral controls with navy text, not white text. Recheck text over photography against the rendered image and overlay.
 
-Self-host Be Vietnam Pro with Vietnamese glyph coverage. Use weights 400, 500, 600, and 700 for readable body text and a sturdy display scale. Keep body copy comfortably readable and limit long lines to approximately 70 characters.
+### Typography
 
-## Surfaces and components
+- Sans: **Be Vietnam Pro**, weights 400, 500, 600, and 700.
+- Expressive italic serif: **Playfair Display**, Vietnamese subset, weight 400 italic.
+- Eyebrows use uppercase text, a small tracked type token, and a short coral rule.
+- Use the `font-*` and `text-*` theme tokens rather than literal font names or sizes in section styles.
 
-- Use warm paper as the page ground; the first noticeboard is a large ink-navy surface.
-- Teal, coral, and sun yellow identify meaningful areas and actions, not decorative gradients.
-- Build the noticeboard from full-width bands, ruled lists, and irregularly weighted information rows; do not make repeated equal cards the page skeleton.
-- Keep the logo crop clean and unaltered. Use authored line work only where it explains the connection between participants.
+### Spacing, shape, and elevation
 
-## Interaction and accessibility
+- Spacing uses a 4px-based scale (`--spacing` and `--space-*`).
+- Buttons use the `lg` radius; cards use `2xl`; larger feature/CTA surfaces use `3xl`; pill actions use the full radius.
+- Cards use the restrained `card` shadow. Use the `raised` shadow only for elements that need clear elevation.
+- Shared content width is 76rem. Controls have a minimum 44px target.
 
-- Vietnamese copy, semantic landmarks, one clear `h1`, visible keyboard focus, and target sizes of at least 44px.
-- Meet WCAG AA contrast for normal text. Coral and yellow are accents unless a measured foreground/background pair passes.
-- Motion is limited to one purposeful transition; honor `prefers-reduced-motion`.
+## Layout and interaction
+
+- Keep the navigation sticky and give in-page targets scroll margin so headings are not obscured.
+- Use the shared page container and spacing tokens at desktop and mobile breakpoints.
 - At 360px, 768px, and 1280px, preserve hierarchy and avoid horizontal overflow.
+- The mobile menu must be keyboard operable, expose its expanded state, and show focus.
+- Respect `prefers-reduced-motion`.
+- Use semantic landmarks, one clear `h1`, Vietnamese alternative text for informative images, and visible keyboard focus.
+- Meet WCAG AA for normal text. Decorative step numbers may be hidden from assistive technology; text must still carry the meaning.
 
-## Asset and content boundaries
+## Homepage content and assets
 
-- Use only the supplied logo artwork; do not fetch or hotlink product photography.
-- Never display fabricated listings, prices, quantities, testimonials, or performance claims.
-- `/dang-nhap` and `/dang-ky` are navigation placeholders only until Lát 6B.
+- The public homepage follows the brand register; future application screens follow the product register.
+- Implement sections 1–8 and 10 only. Section 9 (interactive map) is out of scope. “Bản đồ” navigation labels remain plain text until a destination exists.
+- Treat `docs/design/HOMEPAGE_CONTENT.md` as the source of truth for copy and palette; use the corresponding section images for composition. Ignore generated `[cite: ...]` strings.
+- Use only supplied homepage imagery. Do not fetch or hotlink replacement photography. Preserve source images when creating any optimized derivative.
+- Do not display fabricated supply data or present the three sample supply cards as live listings.
+- `/dang-nhap` and `/dang-ky` remain navigation placeholders until Lát 6B.

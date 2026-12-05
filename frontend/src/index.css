@@ -1,33 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-navy: #0e3247;
+  --color-footer: #072b36;
+  --color-brand-coral: #f07452;
+  --color-brand-peach: #f4a28c;
+  --color-cream: #faf7f2;
+  --color-mint: #eff6f6;
+  --color-mint-badge: #e2f1ef;
+  --color-body: #52606d;
+  --color-muted: #69737f;
+  --color-text-coral: #b3573d;
+  --color-coral-label: #0e3247;
+  --color-hero-overlay-start: rgb(10 42 58 / 96%);
+  --color-hero-overlay-middle: rgb(10 42 58 / 88%);
+  --color-hero-overlay-end: rgb(10 42 58 / 20%);
+  --color-glass: rgb(255 255 255 / 14%);
+  --color-glass-border: rgb(255 255 255 / 45%);
+  --color-line: #d7d0c7;
+  --font-sans: "Be Vietnam Pro", sans-serif;
+  --font-display: "Playfair Display", serif;
+  --text-eyebrow: 0.75rem;
+  --text-nav: 0.875rem;
+  --text-body: 1rem;
+  --text-lead: 1.125rem;
+  --text-section-heading: clamp(2rem, 3.5vw, 3rem);
+  --text-hero: clamp(2.5rem, 5.5vw, 4.5rem);
+  --height-hero: clamp(32rem, 45vw, 42rem);
+  --height-hero-mobile: clamp(38rem, 140vw, 44rem);
+  --spacing: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-pill: 9999px;
+  --shadow-card: 0 0.25rem 1.25rem rgb(7 43 54 / 8%);
+  --shadow-raised: 0 0.75rem 2rem rgb(7 43 54 / 12%);
+  --container-content: 76rem;
+}
+
 :root {
   color-scheme: light;
-  color: #173a56;
-  background: #faf7f2;
-  font-family: "Be Vietnam Pro", sans-serif;
+  color: var(--color-brand-navy);
+  /* Required homepage surface from HOMEPAGE_CONTENT.md, not a generic neutral. */
+  background: var(--color-cream);
+  font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-paper: #faf7f2;
-  --color-board: #173a56;
-  --color-ink: #173a56;
-  --color-sea: #33a99b;
-  --color-sea-ink: #102f2d;
-  --color-coral: #e76b55;
-  --color-sun: #efc46d;
-  --color-muted: #526977;
-  --color-link: #176e68;
+  --color-paper: var(--color-cream);
+  --color-board: var(--color-brand-navy);
+  --color-ink: var(--color-brand-navy);
+  --color-sea: var(--color-mint);
+  --color-sea-ink: var(--color-body);
+  --color-coral: var(--color-brand-coral);
+  --color-sun: var(--color-brand-peach);
+  --color-link: var(--color-brand-navy);
   --color-line: #d7d0c7;
-  --font-body: "Be Vietnam Pro", sans-serif;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
-  --content-width: 76rem;
+  --color-muted: #69737f;
+  --font-body: var(--font-sans);
+  --space-1: calc(var(--spacing) * 1);
+  --space-2: calc(var(--spacing) * 2);
+  --space-3: calc(var(--spacing) * 3);
+  --space-4: calc(var(--spacing) * 4);
+  --space-5: calc(var(--spacing) * 5);
+  --space-6: calc(var(--spacing) * 6);
+  --space-8: calc(var(--spacing) * 8);
+  --space-10: calc(var(--spacing) * 10);
+  --space-12: calc(var(--spacing) * 12);
+  --space-16: calc(var(--spacing) * 16);
+  --container-content: 76rem;
+  --content-width: var(--container-content);
+  --header-height: 5rem;
   --tap-target-min: 2.75rem;
 }
 
@@ -38,7 +83,11 @@
 html {
   min-width: 20rem;
   scroll-behavior: smooth;
-  scroll-padding-top: 1.5rem;
+  scroll-padding-top: var(--header-height);
+}
+
+[id] {
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 
 body {

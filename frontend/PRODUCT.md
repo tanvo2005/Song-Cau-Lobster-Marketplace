@@ -19,6 +19,12 @@ Sản phẩm tập trung vào các bên tham gia nuôi và mua bán tôm hùm t�
 
 SC-Lobster kết nối hộ nuôi với thương lái, người mua sỉ và khách hàng cá nhân trên một Marketplace tập trung. Mục tiêu là giúp các bên tìm nguồn cung nhanh hơn và thực hiện giao dịch mua bán tôm hùm địa phương thuận tiện, minh bạch và hiệu quả hơn.
 
+## Public Homepage
+
+The public homepage presents SC-Lobster using the **brand register**: coastal imagery, the approved navy/coral/cream palette, and expressive typography. It is an informational introduction, not a live marketplace; sample supply cards are explicitly illustrative. Use the shared tokens in [DESIGN.md](./DESIGN.md) for all colors, type sizes, spacing, radii, and shadows.
+
+Future authenticated application screens use the **product register**, optimized for operational tasks and information clarity. Do not carry the homepage's expressive layout into those screens by default.
+
 ## Positioning
 
 SC-Lobster là Marketplace chuyên biệt cho ngành tôm hùm tại Sông Cầu, kết hợp giao dịch B2B và B2C. Khác với việc chỉ đăng tin mua bán, nền tảng kết hợp hồ sơ hộ nuôi, thông tin bè nuôi trên bản đồ và quy trình báo giá, thương lượng, xác nhận đơn hàng, rồi đối soát giao dịch sau giao nhận.
