@@ -80,4 +80,22 @@ describe('public homepage sections', () => {
       expect(image).toHaveAttribute('height')
     })
   })
+
+  it('shows section headings without the removed eyebrow labels', () => {
+    render(<App />)
+
+    for (const label of [
+      'CÂU CHUYỆN SC-LOBSTER',
+      'BÁU VẬT DƯỚI LÀN NƯỚC',
+      'KẾT NỐI GIAO THƯƠNG',
+      'KHÁM PHÁ SÔNG CẦU',
+      'CON NGƯỜI & MIỀN BIỂN',
+      'HƯƠNG VỊ BIỂN KHƠI',
+      'CÁCH HOẠT ĐỘNG',
+    ]) {
+      expect(screen.queryByText(label, { exact: true })).not.toBeInTheDocument()
+    }
+
+    expect(screen.getByRole('heading', { name: 'Kết nối đơn giản, trao đổi rõ ràng.' })).toBeInTheDocument()
+  })
 })
