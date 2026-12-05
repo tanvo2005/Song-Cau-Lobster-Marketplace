@@ -22,6 +22,7 @@
   --font-display: "Playfair Display", serif;
   --text-eyebrow: 0.75rem;
   --text-nav: 0.875rem;
+  --text-small: 0.875rem;
   --text-body: 1rem;
   --text-lead: 1.125rem;
   --text-card-heading: clamp(1.125rem, 1.8vw, 1.5rem);

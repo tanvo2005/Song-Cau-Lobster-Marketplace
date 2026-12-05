@@ -33,8 +33,9 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 
 ### Typography
 
-- Sans: **Be Vietnam Pro**, weights 400, 500, 600, and 700.
+- Sans: **Be Vietnam Pro**, weights 400, 600, and 700.
 - Expressive italic serif: **Playfair Display**, Vietnamese subset, weight 400 italic.
+- Body copy and primary controls use the 16px `text-body` role; compact supporting copy and footer navigation use 14px `text-small`. Reserve 12px `text-eyebrow` for short labels and dense metadata. Keep long prose within 65–75ch where layout allows.
 - Section headings stand without eyebrow labels in Sections 2–8, and Section 2 participant icons sit beside their titles without tile backgrounds (approved M2 revision).
 - Preserve the Hero's badge/origin row and the closing CTA label; these were not part of the approved M2 change.
 - Use the `font-*` and `text-*` theme tokens rather than literal font names or sizes in section styles.
