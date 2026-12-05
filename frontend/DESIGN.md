@@ -24,7 +24,8 @@ All new homepage colors, type sizes, spacing, radii, and shadows must use the to
 | `muted` | `#666F7B` | Secondary copy; selected for AA contrast on light surfaces |
 | `text-coral` | `#B0543A` | Coral-colored text on light surfaces; selected for AA contrast |
 | `coral-label` | `#0E3247` | Text on coral controls; selected for AA contrast |
-| `white` | `#FFFFFF` | Page, navigation, cards, and light section surfaces |
+| `white` | `#FFFFFF` | Page, cards, and light section surfaces |
+| `header-paper` | `#FBF8F3` | Sticky header and mobile menu; matched to the paper tone in the wordmark |
 | `step-number` | `#A3D5D3` | Decorative process-step numbers |
 | `footer-muted` | `#B7C8CB` | Secondary footer copy |
 | `footer-line` | `rgb(255 255 255 / 18%)` | Footer divider |
