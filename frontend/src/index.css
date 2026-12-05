@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --color-white: #ffffff;
   --color-brand-navy: #0e3247;
   --color-footer: #072b36;
   --color-brand-coral: #f07452;
@@ -9,8 +10,8 @@
   --color-mint: #eff6f6;
   --color-mint-badge: #e2f1ef;
   --color-body: #52606d;
-  --color-muted: #69737f;
-  --color-text-coral: #b3573d;
+  --color-muted: #666f7b;
+  --color-text-coral: #b0543a;
   --color-coral-label: #0e3247;
   --color-hero-overlay-start: rgb(10 42 58 / 96%);
   --color-hero-overlay-middle: rgb(10 42 58 / 88%);
@@ -24,10 +25,18 @@
   --text-nav: 0.875rem;
   --text-body: 1rem;
   --text-lead: 1.125rem;
+  --text-card-heading: clamp(1.125rem, 1.8vw, 1.5rem);
   --text-section-heading: clamp(2rem, 3.5vw, 3rem);
+  --text-step-number: clamp(2rem, 3vw, 3rem);
+  --color-step-number: #a3d5d3;
+  --color-footer-muted: #b7c8cb;
+  --color-footer-line: rgb(255 255 255 / 18%);
+  --width-brand: 9rem;
   --text-hero: clamp(2.5rem, 5.5vw, 4.5rem);
   --height-hero: clamp(32rem, 45vw, 42rem);
   --height-hero-mobile: clamp(38rem, 140vw, 44rem);
+  --height-photo-card: 18rem;
+  --width-footer-logo: 8.25rem;
   --spacing: 0.25rem;
   --radius-lg: 0.5rem;
   --radius-2xl: 1rem;
@@ -58,7 +67,7 @@
   --color-sun: var(--color-brand-peach);
   --color-link: var(--color-brand-navy);
   --color-line: #d7d0c7;
-  --color-muted: #69737f;
+  --color-muted: #666f7b;
   --font-body: var(--font-sans);
   --space-1: calc(var(--spacing) * 1);
   --space-2: calc(var(--spacing) * 2);
@@ -104,6 +113,8 @@ a {
 
 a:focus-visible,
 button:focus-visible,
+input:focus-visible,
+select:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--color-link);
   outline-offset: 4px;

@@ -22,9 +22,13 @@ All new homepage colors, type sizes, spacing, radii, and shadows must use the to
 | `mint` | `#EFF6F6` | Supply section |
 | `mint-badge` | `#E2F1EF` | Icon and notice backgrounds |
 | `body` | `#52606D` | Body copy |
-| `muted` | `#69737F` | Secondary copy; selected for AA contrast on light surfaces |
-| `text-coral` | `#B3573D` | Coral-colored text on light surfaces; selected for AA contrast |
+| `muted` | `#666F7B` | Secondary copy; selected for AA contrast on light surfaces |
+| `text-coral` | `#B0543A` | Coral-colored text on light surfaces; selected for AA contrast |
 | `coral-label` | `#0E3247` | Text on coral controls; selected for AA contrast |
+| `white` | `#FFFFFF` | Navigation, cards, and light surfaces |
+| `step-number` | `#A3D5D3` | Decorative process-step numbers |
+| `footer-muted` | `#B7C8CB` | Secondary footer copy |
+| `footer-line` | `rgb(255 255 255 / 18%)` | Footer divider |
 
 Use the full-strength coral as a background or decorative accent, not as normal-sized text on a light background. Pair coral controls with navy text, not white text. Recheck text over photography against the rendered image and overlay.
 
@@ -33,7 +37,9 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 - Sans: **Be Vietnam Pro**, weights 400, 500, 600, and 700.
 - Expressive italic serif: **Playfair Display**, Vietnamese subset, weight 400 italic.
 - Eyebrows use uppercase text, a small tracked type token, and a short coral rule.
+- Keep the Canva eyebrow labels and Section 2 icon tiles in their supplied positions even when generic design heuristics flag them.
 - Use the `font-*` and `text-*` theme tokens rather than literal font names or sizes in section styles.
+- Card headings and process-step numbers use `text-card-heading` and `text-step-number` tokens.
 
 ### Spacing, shape, and elevation
 
@@ -41,6 +47,7 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 - Buttons use the `lg` radius; cards use `2xl`; larger feature/CTA surfaces use `3xl`; pill actions use the full radius.
 - Cards use the restrained `card` shadow. Use the `raised` shadow only for elements that need clear elevation.
 - Shared content width is 76rem. Controls have a minimum 44px target.
+- The shared brand mark, footer mark, and photo-card height use `width-brand`, `width-footer-logo`, and `height-photo-card` tokens.
 
 ## Layout and interaction
 
@@ -51,6 +58,7 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 - Respect `prefers-reduced-motion`.
 - Use semantic landmarks, one clear `h1`, Vietnamese alternative text for informative images, and visible keyboard focus.
 - Meet WCAG AA for normal text. Decorative step numbers may be hidden from assistive technology; text must still carry the meaning.
+- The pale step-number token is intentionally decorative and `aria-hidden`; footer-muted retains 8.62:1 contrast on the approved footer surface.
 
 ## Homepage content and assets
 
