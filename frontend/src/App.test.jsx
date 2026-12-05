@@ -24,7 +24,12 @@ describe('public SC-Lobster pages', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('link', { name: 'Đăng ký tham gia' }))
+    const registerLink = screen.getByRole('link', { name: 'Đăng ký', exact: true })
+    const loginLink = screen.getByRole('link', { name: 'Đăng nhập', exact: true })
+    expect(registerLink).toHaveAttribute('href', '/dang-ky')
+    expect(loginLink).toHaveAttribute('href', '/dang-nhap')
+
+    await user.click(registerLink)
 
     expect(screen.getByRole('heading', { name: /đăng ký/i })).toBeInTheDocument()
     expect(screen.getByText(/chưa.*(tích hợp|khả dụng)/i)).toBeInTheDocument()
