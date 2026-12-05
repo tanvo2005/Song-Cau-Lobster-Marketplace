@@ -1,0 +1,198 @@
+{
+  "planHash": "313561096e12cd1698f6f06c48183f7feb5f6e915abadf6333c6bf4e72ab3b41",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-05T07:00:21.8441892Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 87732,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "frontend-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 lint\r\n\u003E eslint src eslint.config.js vite.config.js vitest.config.js\r\n\r\n",
+        "durationMs": 6802
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 test\r\n\u003E vitest run\r\n\r\n\r\n\u001B[1m\u001B[7m\u001B[36m RUN \u001B[39m\u001B[27m\u001B[22m \u001B[36mv2.1.9 \u001B[39m\u001B[90mF:/DuAnCaNhan/TomHumSongCau/frontend\u001B[39m\r\n\r\n \u001B[32m\u2713\u001B[39m src/App.test.jsx \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[33m 703\u001B[2mms\u001B[22m\u001B[39m\r\n   \u001B[33m\u001B[2m\u2713\u001B[22m\u001B[39m public SC-Lobster pages\u001B[2m \u003E \u001B[22mpresents the marketplace and links to sign-in and sign-up \u001B[33m341\u001B[2mms\u001B[22m\u001B[39m\r\n   \u001B[33m\u001B[2m\u2713\u001B[22m\u001B[39m public SC-Lobster pages\u001B[2m \u003E \u001B[22mnavigates to a sign-up placeholder without pretending registration is available \u001B[33m310\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m src/pages/__tests__/HomepageSection1.test.jsx \u001B[2m(\u001B[22m\u001B[2m2 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[33m 719\u001B[2mms\u001B[22m\u001B[39m\r\n   \u001B[33m\u001B[2m\u2713\u001B[22m\u001B[39m homepage section 1\u001B[2m \u003E \u001B[22mrenders the hero, accessible imagery, and agreed destinations \u001B[33m541\u001B[2mms\u001B[22m\u001B[39m\r\n\r\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m2 passed\u001B[39m\u001B[22m\u001B[90m (2)\u001B[39m\r\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m5 passed\u001B[39m\u001B[22m\u001B[90m (5)\u001B[39m\r\n\u001B[2m   Start at \u001B[22m 13:59:57\r\n\u001B[2m   Duration \u001B[22m 11.29s\u001B[2m (transform 333ms, setup 1.56s, collect 12.74s, tests 1.42s, environment 5.01s, prepare 556ms)\u001B[22m\r\n\r\n",
+        "durationMs": 13802,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 5,
+          "testsPassed": 5,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 build\r\n\u003E vite build\r\n\r\n\u001B[36mvite v5.4.21 \u001B[32mbuilding for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u001B[32m\u2713\u001B[39m 2251 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\n\u001B[2mdist/\u001B[22m\u001B[32mindex.html                                                    \u001B[39m\u001B[1m\u001B[2m    0.96 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:  0.52 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/playfair-display-vietnamese-400-italic-CD15TOr5.woff2  \u001B[39m\u001B[1m\u001B[2m    5.80 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-vietnamese-400-normal-BuGn0gnm.woff     \u001B[39m\u001B[1m\u001B[2m    6.57 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-vietnamese-600-normal-DkpCIyan.woff     \u001B[39m\u001B[1m\u001B[2m    6.88 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-vietnamese-500-normal-CfdwVo8-.woff     \u001B[39m\u001B[1m\u001B[2m    6.88 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-vietnamese-700-normal-By_5yT39.woff     \u001B[39m\u001B[1m\u001B[2m    6.89 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/playfair-display-vietnamese-400-italic-Cpv4sfwY.woff   \u001B[39m\u001B[1m\u001B[2m    7.28 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-ext-400-normal-DYBYyMQr.woff      \u001B[39m\u001B[1m\u001B[2m    8.90 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-ext-700-normal-4Hjo2OtD.woff      \u001B[39m\u001B[1m\u001B[2m    9.19 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-ext-500-normal-CK0UkkKf.woff      \u001B[39m\u001B[1m\u001B[2m    9.20 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-ext-600-normal-BeUwKxhG.woff      \u001B[39m\u001B[1m\u001B[2m    9.22 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-vietnamese-400-normal-CRcqvyg1.woff2    \u001B[39m\u001B[1m\u001B[2m   11.53 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-vietnamese-500-normal-DREgrEoJ.woff2    \u001B[39m\u001B[1m\u001B[2m   12.17 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-vietnamese-600-normal-nyU-ZL2p.woff2    \u001B[39m\u001B[1m\u001B[2m   12.18 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-vietnamese-700-normal-Csr0PCuG.woff2    \u001B[39m\u001B[1m\u001B[2m   12.47 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/playfair-display-cyrillic-400-italic-drKdN10-.woff2    \u001B[39m\u001B[1m\u001B[2m   12.66 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-ext-400-normal-CiZNW1ec.woff2     \u001B[39m\u001B[1m\u001B[2m   13.06 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-ext-500-normal-h0Fp6aX0.woff2     \u001B[39m\u001B[1m\u001B[2m   13.55 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-ext-600-normal-BNd8euf0.woff2     \u001B[39m\u001B[1m\u001B[2m   13.61 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/playfair-display-latin-ext-400-italic-zVOgzDMq.woff2   \u001B[39m\u001B[1m\u001B[2m   13.67 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-ext-700-normal-C8_gqRu2.woff2     \u001B[39m\u001B[1m\u001B[2m   13.85 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/playfair-display-cyrillic-400-italic-24vVh5t9.woff     \u001B[39m\u001B[1m\u001B[2m   15.28 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-400-normal-bXgqVju9.woff          \u001B[39m\u001B[1m\u001B[2m   16.43 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-700-normal-C2EtzaOi.woff          \u001B[39m\u001B[1m\u001B[2m   16.91 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-500-normal-BJkVuMHw.woff          \u001B[39m\u001B[1m\u001B[2m   17.00 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-600-normal-5IO4e7bK.woff          \u001B[39m\u001B[1m\u001B[2m   17.02 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/playfair-display-latin-ext-400-italic-CZOjvne0.woff    \u001B[39m\u001B[1m\u001B[2m   17.44 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-400-normal-PpnXBOrz.woff2         \u001B[39m\u001B[1m\u001B[2m   21.17 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/playfair-display-latin-400-italic-LeeEXsx5.woff2       \u001B[39m\u001B[1m\u001B[2m   21.88 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-500-normal-B6LVzGNe.woff2         \u001B[39m\u001B[1m\u001B[2m   21.89 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-600-normal-BZDkUTrt.woff2         \u001B[39m\u001B[1m\u001B[2m   22.03 kB\u001B[22m\u001B[1m\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/be-vietnam-pro-latin-700-normal-DlW1Zbsh.woff2         \u001B[39m\u001B[1m\u001B[2m   22.15 kB\u001B[22m\u001B[1m\u001B\n\u2026[truncated]",
+        "durationMs": 10823
+      },
+      {
+        "name": "homepage-http-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022vi\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/png\u0022 href=\u0022/favicon.png\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#faf7f2\u0022 /\u003E\n    \u003Cmeta\n      name=\u0022description\u0022\n      content=\u0022SC-Lobster h\u01B0\u1EDBng t\u1EDBi k\u1EBFt n\u1ED1i h\u1ED9 nu\u00F4i t\u00F4m h\u00F9m v\u1EDBi th\u01B0\u01A1ng l\u00E1i v\u00E0 kh\u00E1ch h\u00E0ng t\u1EA1i S\u00F4ng C\u1EA7u, Ph\u00FA Y\u00EAn.\u0022\n    /\u003E\n    \u003Cmeta property=\u0022og:type\u0022 content=\u0022website\u0022 /\u003E\n    \u003Cmeta property=\u0022og:title\u0022 content=\u0022SC-Lobster | Marketplace t\u00F4m h\u00F9m S\u00F4ng C\u1EA7u\u0022 /\u003E\n    \u003Cmeta\n      property=\u0022og:description\u0022\n      content=\u0022M\u1ED9t marketplace d\u00E0nh ri\u00EAng cho giao d\u1ECBch t\u00F4m h\u00F9m t\u1EA1i S\u00F4ng C\u1EA7u, Ph\u00FA Y\u00EAn.\u0022\n    /\u003E\n    \u003Ctitle\u003ESC-Lobster | Marketplace t\u00F4m h\u00F9m S\u00F4ng C\u1EA7u\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.jsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\r\n\u003E frontend@0.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5173 --strictPort\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v5.4.21\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m1076\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 2392
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "args": [
+          "ci"
+        ],
+        "cwd": "F:\\DuAnCaNhan\\TomHumSongCau\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\nvm4w\\nodejs\\node.EXE",
+        "nodeVersion": "v22.23.5",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 9924,
+          "Completed": true,
+          "ProcessesObserved": 9,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "frontend-lint",
+        "resolvedExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "F:\\DuAnCaNhan\\TomHumSongCau\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\nvm4w\\nodejs\\node.EXE",
+        "nodeVersion": "v22.23.5",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 2880,
+          "Completed": true,
+          "ProcessesObserved": 7,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "args": [
+          "test"
+        ],
+        "cwd": "F:\\DuAnCaNhan\\TomHumSongCau\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\nvm4w\\nodejs\\node.EXE",
+        "nodeVersion": "v22.23.5",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 12648,
+          "Completed": true,
+          "ProcessesObserved": 17,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "production-build",
+        "resolvedExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "F:\\DuAnCaNhan\\TomHumSongCau\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\nvm4w\\nodejs\\node.EXE",
+        "nodeVersion": "v22.23.5",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 552,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "homepage-http-200",
+        "resolvedExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5173",
+          "--strictPort"
+        ],
+        "cwd": "F:\\DuAnCaNhan\\TomHumSongCau\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\nvm4w\\nodejs\\node.EXE",
+        "nodeVersion": "v22.23.5",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\nvm4w\\nodejs\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 564,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}
