@@ -21,7 +21,7 @@ SC-Lobster kết nối hộ nuôi với thương lái, người mua sỉ và kh�
 
 ## Public Homepage
 
-The public homepage presents SC-Lobster using the **brand register**: coastal imagery, the approved navy/coral/cream palette, and expressive typography. It is an informational introduction, not a live marketplace; sample supply cards are explicitly illustrative. Use the shared tokens in [DESIGN.md](./DESIGN.md) for all colors, type sizes, spacing, radii, and shadows.
+The public homepage presents SC-Lobster using the **brand register**: coastal imagery, the approved navy/coral palette on white and mint surfaces, and expressive typography. It is an informational introduction, not a live marketplace; sample supply cards are explicitly illustrative. Use the shared tokens in [DESIGN.md](./DESIGN.md) for all colors, type sizes, spacing, radii, and shadows.
 
 Future authenticated application screens use the **product register**, optimized for operational tasks and information clarity. Do not carry the homepage's expressive layout into those screens by default.
 

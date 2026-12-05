@@ -18,7 +18,6 @@ function CuisineSection() {
     <section className="cuisine-section" id={cuisine.id} aria-labelledby="cuisine-heading">
       <div className="page-container">
         <div className="cuisine-section__intro">
-          <p className="section-eyebrow">{cuisine.eyebrow}</p>
           <h2 className="section-title" id="cuisine-heading">{cuisine.heading}</h2>
           <p className="cuisine-section__description">{cuisine.introduction}</p>
         </div>

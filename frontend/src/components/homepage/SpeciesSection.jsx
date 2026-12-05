@@ -18,7 +18,6 @@ function SpeciesSection() {
       <div className="page-container">
         <div className="section-intro species-section__intro">
           <div>
-            <p className="section-eyebrow">{species.eyebrow}</p>
             <h2 className="section-title" id="species-heading">
               {species.headingStart}{' '}
               <em>{species.headingHighlight}</em>

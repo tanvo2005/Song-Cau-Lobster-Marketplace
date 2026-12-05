@@ -14,7 +14,6 @@ function StorySection() {
     <section className="story-section" id={story.id} aria-labelledby="story-heading">
       <div className="page-container story-section__layout">
         <div className="story-section__copy">
-          <p className="section-eyebrow">{story.eyebrow}</p>
           <h2 className="section-title" id="story-heading">
             {story.headingStart}{' '}
             <em>{story.headingHighlight}</em>{' '}
@@ -33,10 +32,12 @@ function StorySection() {
 
             return (
               <li className="story-participant" key={participant.title}>
-                <span className="story-participant__icon">
-                  <Icon aria-hidden="true" focusable="false" />
-                </span>
-                <h3>{participant.title}</h3>
+                <div className="story-participant__heading">
+                  <span className="story-participant__icon">
+                    <Icon aria-hidden="true" focusable="false" />
+                  </span>
+                  <h3>{participant.title}</h3>
+                </div>
                 <p>{participant.description}</p>
               </li>
             )

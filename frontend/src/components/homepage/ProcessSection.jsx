@@ -9,7 +9,6 @@ function ProcessSection() {
     <section className="process-section" id={process.id} aria-labelledby="process-heading">
       <div className="page-container">
         <div className="process-section__intro">
-          <p className="section-eyebrow">{process.eyebrow}</p>
           <h2 className="section-title" id="process-heading">{process.heading}</h2>
           <p>{process.introduction}</p>
         </div>

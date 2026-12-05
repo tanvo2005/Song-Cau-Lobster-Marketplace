@@ -6,7 +6,6 @@
   --color-footer: #072b36;
   --color-brand-coral: #f07452;
   --color-brand-peach: #f4a28c;
-  --color-cream: #faf7f2;
   --color-mint: #eff6f6;
   --color-mint-badge: #e2f1ef;
   --color-body: #52606d;
@@ -50,15 +49,14 @@
 :root {
   color-scheme: light;
   color: var(--color-brand-navy);
-  /* Required homepage surface from HOMEPAGE_CONTENT.md, not a generic neutral. */
-  background: var(--color-cream);
+  background: var(--color-white);
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-paper: var(--color-cream);
+  --color-paper: var(--color-white);
   --color-board: var(--color-brand-navy);
   --color-ink: var(--color-brand-navy);
   --color-sea: var(--color-mint);

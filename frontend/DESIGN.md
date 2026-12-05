@@ -2,7 +2,7 @@
 
 ## Direction
 
-**Thương hiệu miền biển Sông Cầu** — public homepage uses the brand register: welcoming coastal photography, warm cream and white surfaces, deep navy typography, coral calls to action, and expressive serif accents. Application screens added later use the product register, prioritizing dense task flows and operational clarity.
+**Thương hiệu miền biển Sông Cầu** — public homepage uses the brand register: welcoming coastal photography, clear white surfaces with mint accents, deep navy typography, coral calls to action, and expressive serif accents. Application screens added later use the product register, prioritizing dense task flows and operational clarity.
 
 The homepage is informational. Do not imply live listings, prices, quantities, testimonials, or performance claims when the source content does not provide them.
 
@@ -18,14 +18,13 @@ All new homepage colors, type sizes, spacing, radii, and shadows must use the to
 | `footer` | `#072B36` | Footer surface |
 | `brand-coral` | `#F07452` | Primary action surfaces and decorative accents |
 | `brand-peach` | `#F4A28C` | Highlight text on dark surfaces |
-| `cream` | `#FAF7F2` | Warm story and food sections |
 | `mint` | `#EFF6F6` | Supply section |
 | `mint-badge` | `#E2F1EF` | Icon and notice backgrounds |
 | `body` | `#52606D` | Body copy |
 | `muted` | `#666F7B` | Secondary copy; selected for AA contrast on light surfaces |
 | `text-coral` | `#B0543A` | Coral-colored text on light surfaces; selected for AA contrast |
 | `coral-label` | `#0E3247` | Text on coral controls; selected for AA contrast |
-| `white` | `#FFFFFF` | Navigation, cards, and light surfaces |
+| `white` | `#FFFFFF` | Page, navigation, cards, and light section surfaces |
 | `step-number` | `#A3D5D3` | Decorative process-step numbers |
 | `footer-muted` | `#B7C8CB` | Secondary footer copy |
 | `footer-line` | `rgb(255 255 255 / 18%)` | Footer divider |
@@ -36,8 +35,8 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 
 - Sans: **Be Vietnam Pro**, weights 400, 500, 600, and 700.
 - Expressive italic serif: **Playfair Display**, Vietnamese subset, weight 400 italic.
-- Eyebrows use uppercase text, a small tracked type token, and a short coral rule.
-- Keep the Canva eyebrow labels and Section 2 icon tiles in their supplied positions even when generic design heuristics flag them.
+- Section headings stand without eyebrow labels in Sections 2–8, and Section 2 participant icons sit beside their titles without tile backgrounds (approved M2 revision).
+- Preserve the Hero's badge/origin row and the closing CTA label; these were not part of the approved M2 change.
 - Use the `font-*` and `text-*` theme tokens rather than literal font names or sizes in section styles.
 - Card headings and process-step numbers use `text-card-heading` and `text-step-number` tokens.
 
@@ -64,7 +63,7 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 
 - The public homepage follows the brand register; future application screens follow the product register.
 - Implement sections 1–8 and 10 only. Section 9 (interactive map) is out of scope. “Bản đồ” navigation labels remain plain text until a destination exists.
-- Treat `docs/design/HOMEPAGE_CONTENT.md` as the source of truth for copy and palette; use the corresponding section images for composition. Ignore generated `[cite: ...]` strings.
+- Treat `docs/design/HOMEPAGE_CONTENT.md` as the source of truth for copy; the approved M2 palette uses the existing white token. Use the corresponding section images for composition. Ignore generated `[cite: ...]` strings.
 - Use only supplied homepage imagery. Do not fetch or hotlink replacement photography. Preserve source images when creating any optimized derivative.
 - Do not display fabricated supply data or present the three sample supply cards as live listings.
 - `/dang-nhap` and `/dang-ky` remain navigation placeholders until Lát 6B.

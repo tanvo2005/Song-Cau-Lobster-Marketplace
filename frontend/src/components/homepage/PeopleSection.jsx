@@ -17,7 +17,6 @@ function PeopleSection() {
       <div className="page-container">
         <div className="section-intro people-section__intro">
           <div>
-            <p className="section-eyebrow">{people.eyebrow}</p>
             <h2 className="section-title" id="people-heading">
               {people.headingStart}{' '}
               <em>{people.headingHighlight}</em>

@@ -2,16 +2,6 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": [
-      {
-        "rule": "cream-palette",
-        "value": "*",
-        "files": [
-          "src/index.css"
-        ],
-        "createdAt": "2026-12-05T06:46:39.071Z",
-        "reason": "Intentional cream page background from the approved homepage brand palette in HOMEPAGE_CONTENT.md; do not replace with a generic neutral."
-      }
-    ]
+    "ignoreValues": []
   }
 }

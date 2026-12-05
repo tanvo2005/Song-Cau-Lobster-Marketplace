@@ -197,7 +197,7 @@
 
 .button--outline:hover {
   color: var(--color-brand-navy);
-  background: var(--color-cream);
+  background: var(--color-white);
   border-color: var(--color-brand-navy);
 }
 
@@ -454,7 +454,7 @@
 
 .story-section {
   padding-block: var(--space-16);
-  background: var(--color-cream);
+  background: var(--color-white);
 }
 
 .story-section__layout {
@@ -468,27 +468,6 @@
   display: grid;
   justify-items: start;
   gap: var(--space-4);
-}
-
-/* The supplied Canva sections intentionally use these labels above their headings. */
-.section-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-text-coral);
-  font-size: var(--text-eyebrow);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.section-eyebrow::before {
-  width: var(--space-4);
-  height: 1px;
-  flex: none;
-  background: var(--color-brand-coral);
-  content: '';
 }
 
 .section-title {
@@ -554,16 +533,18 @@
   box-shadow: var(--shadow-card);
 }
 
-/* The icon tiles sit above card titles in the supplied Section 2 composition. */
+.story-participant__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
 .story-participant__icon {
-  width: var(--space-8);
-  height: var(--space-8);
   display: grid;
   place-items: center;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-lg);
+  flex: none;
   color: var(--color-brand-navy);
-  background: var(--color-mint-badge);
 }
 
 .story-participant__icon svg {
@@ -572,7 +553,8 @@
 }
 
 .story-participant h3 {
-  margin: 0 0 var(--space-2);
+  min-width: 0;
+  margin: 0;
   color: var(--color-brand-navy);
   font-size: var(--text-body);
   font-weight: 700;
@@ -675,6 +657,7 @@
   color: var(--color-white);
   font-size: var(--text-eyebrow);
   line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .species-notice {
@@ -951,6 +934,7 @@
   color: var(--color-body);
   font-size: var(--text-eyebrow);
   line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .explore-section__action {
@@ -982,7 +966,7 @@
 
 .people-section {
   padding-block: var(--space-16);
-  background: var(--color-cream);
+  background: var(--color-white);
 }
 
 .people-section__intro {
@@ -1037,7 +1021,7 @@
 
 .cuisine-section {
   padding-block: var(--space-16);
-  background: var(--color-cream);
+  background: var(--color-white);
 }
 
 .cuisine-section__intro {
@@ -1123,6 +1107,7 @@
   color: var(--color-body);
   font-size: var(--text-body);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .process-steps {
@@ -1162,6 +1147,7 @@
   color: var(--color-body);
   font-size: var(--text-eyebrow);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .process-section__actions {
@@ -1182,7 +1168,7 @@
 
 .closing-cta {
   padding-block: var(--space-10) var(--space-12);
-  background: var(--color-cream);
+  background: var(--color-white);
 }
 
 .closing-cta__panel {

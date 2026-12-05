@@ -76,7 +76,6 @@ function SupplySection() {
       <div className="page-container">
         <div className="section-intro supply-section__intro">
           <div>
-            <p className="section-eyebrow">{supply.eyebrow}</p>
             <h2 className="section-title" id="supply-heading">
               {supply.headingStart}{' '}
               <em>{supply.headingHighlight}</em>

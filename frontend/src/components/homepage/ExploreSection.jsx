@@ -9,7 +9,6 @@ function ExploreSection() {
     <section className="explore-section" id={explore.id} aria-labelledby="explore-heading">
       <div className="page-container explore-section__layout">
         <div className="explore-section__copy">
-          <p className="section-eyebrow">{explore.eyebrow}</p>
           <h2 className="section-title" id="explore-heading">{explore.heading}</h2>
           <p className="explore-section__description">{explore.description}</p>
           <ul className="explore-highlights">
