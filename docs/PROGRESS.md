@@ -6,9 +6,9 @@
 | 1 | Lát 2: đăng ký theo vai trò | Xong | f52ac55 | |
 | 1 | Lát 3: đăng nhập / đăng xuất | Xong | 73cd897 | |
 | 1 | Lát 4: phân quyền theo vai trò | Xong | 1fc9544 | |
-| 1 | Lát 5: xem/cập nhật hồ sơ cá nhân | Chờ xác nhận | This commit | Hoàn tất test HTTP, review và tài liệu |
-| 2 | Lát 6A: nền tảng giao diện và trang chủ | Chờ xác nhận | | 5/5 test frontend, lint/build, runtime validation 4/4 và responsive đạt; `npm ci` sạch; production audit 0; còn 6 cảnh báo dependency dev chưa nâng cấp theo phạm vi. |
-| 2 | Lát 6A: Section 1 - Navbar + Hero | Chờ xác nhận | This commit | 2 test mới; 5/5 test, lint/build và responsive 1280/768/360 đạt. |
-| 2 | Lát 6A: Sections 2–8, 10 trang chủ công khai | Chờ xác nhận | This commit | Mức 2 được duyệt và áp dụng: bỏ eyebrow Sections 2–8, đặt icon cạnh tiêu đề Section 2, dùng nền trắng, sửa xuống dòng. Detector trang còn 4 cảnh báo tương phản đã có chủ đích; không còn icon-tile, kicker, cream hay straggler. Frontend lint/build, 10 test và backend 80 test đạt; AVIF chưa tối ưu theo phạm vi cwebp đã duyệt. |
+| 1 | Lát 5: xem/cập nhật hồ sơ cá nhân | Xong | cbbf4b5 | Hoàn tất test HTTP, review và tài liệu |
+| 1 | Lát 6A-1: nền tảng giao diện và trang chủ giữ chỗ | Xong | 1446e72 | 5/5 test frontend, lint/build, runtime validation 4/4 và responsive đạt; `npm ci` sạch; production audit 0; còn 6 cảnh báo dependency dev chưa nâng cấp theo phạm vi. |
+| 1 | Lát 6A-2: Section 1 - Navbar + Hero | Xong | c4dc74f | 2 test mới; 5/5 test, lint/build và responsive 1280/768/360 đạt. |
+| 1 | Lát 6A-3: Sections 2–8, 10 trang chủ công khai | Xong | 1b52788..8a0ab78 | Mức 2 được duyệt và áp dụng: bỏ eyebrow Sections 2–8, đặt icon cạnh tiêu đề Section 2, dùng nền trắng, sửa xuống dòng. `npx impeccable detect http://localhost:4173` báo 4 cảnh báo có chủ đích (không vi phạm WCAG AA chữ thường): (1) `[low-contrast]` `#a3d5d3` trên `#ffffff` (1.6:1) ở 3 số thứ tự bước trang trí `aria-hidden="true"` trong `ProcessSection`; (2–4) 3 cảnh báo `[gray-on-color]` `#b7c8cb` trên `#072b36` trong `SiteFooter` (độ tương phản thực tế 8.62:1, đạt WCAG AA). Frontend lint/build, 10 test và backend 80 test đạt; AVIF chưa tối ưu theo phạm vi cwebp đã duyệt. |
 
 Trạng thái hợp lệ: Chưa làm \| Đang làm \| Chờ xác nhận \| Xong \| Bị chặn
