@@ -1621,7 +1621,7 @@
 }
 
 .auth-card {
-  width: min(100%, 36rem);
+  width: min(100%, var(--width-auth-card));
   margin-inline: auto;
   display: grid;
   gap: var(--space-6);
@@ -1680,7 +1680,14 @@
   border-radius: var(--radius-lg);
   background: var(--color-white);
   cursor: pointer;
-  transition: border-color 160ms ease-out, background-color 160ms ease-out;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.auth-role-card:focus-within {
+  outline: 3px solid var(--color-link);
+  outline-offset: 2px;
 }
 
 .auth-role-card:hover {
@@ -1693,9 +1700,9 @@
 }
 
 .auth-role-card__input {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: 0.2rem 0 0;
+  width: var(--size-choice-indicator);
+  height: var(--size-choice-indicator);
+  margin: var(--space-1) 0 0;
   flex: none;
   accent-color: var(--color-brand-navy);
 }
@@ -1759,7 +1766,7 @@
 }
 
 .auth-password-wrap input {
-  padding-right: 3.25rem;
+  padding-right: calc(var(--tap-target-min) + var(--space-2));
 }
 
 .auth-password-toggle {
@@ -1807,7 +1814,7 @@
 }
 
 .auth-submit-button:disabled {
-  opacity: 0.65;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
   transform: none;
 }
@@ -1824,6 +1831,12 @@
 .auth-card__footer a {
   color: var(--color-brand-navy);
   font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-role-card {
+    transition: none;
+  }
 }
 
 @media (max-width: 40rem) {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ErrorState, LoadingState } from '../../../components/feedback'
@@ -8,6 +8,9 @@ import { registerAccount } from '../api/authApi'
 import { RoleSelector } from '../components/RoleSelector'
 import { useAuth } from '../hooks/useAuth'
 import { mapServerFieldErrors, validateRegisterForm } from '../utils/registerValidation'
+
+// Trường lỗi đầu tiên theo thứ tự DOM: nhóm vai trò (radio), rồi các ô nhập.
+const FIRST_INVALID_CONTROL_SELECTOR = 'input[aria-invalid="true"], fieldset[aria-invalid="true"] input'
 
 const INITIAL_VALUES = {
   role: '',
@@ -30,6 +33,14 @@ export function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false)
+  const [focusRequestId, setFocusRequestId] = useState(0)
+  const formRef = useRef(null)
+
+  useEffect(() => {
+    if (focusRequestId > 0) {
+      formRef.current?.querySelector(FIRST_INVALID_CONTROL_SELECTOR)?.focus()
+    }
+  }, [focusRequestId])
 
   if (isLoading) {
     return (
@@ -69,6 +80,7 @@ export function RegisterPage() {
     if (!validation.isValid) {
       setFieldErrors(validation.errors)
       setSubmitError('')
+      setFocusRequestId((id) => id + 1)
       return
     }
 
@@ -88,6 +100,7 @@ export function RegisterPage() {
       if (error instanceof ApiError) {
         if (error.status === 422) {
           setFieldErrors(mapServerFieldErrors(error.errors))
+          setFocusRequestId((id) => id + 1)
         }
         setSubmitError(error.message)
       } else {
@@ -112,7 +125,7 @@ export function RegisterPage() {
           <ErrorState title="Không thể tạo tài khoản" message={submitError} />
         ) : null}
 
-        <form className="auth-form" noValidate onSubmit={handleSubmit}>
+        <form ref={formRef} className="auth-form" noValidate onSubmit={handleSubmit}>
           <RoleSelector
             value={values.role}
             onChange={(roleCode) => updateField('role', roleCode)}

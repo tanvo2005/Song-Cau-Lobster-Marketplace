@@ -80,6 +80,48 @@ describe('RegisterPage', () => {
     expect(screen.getByText(/mật khẩu xác nhận không khớp/i)).toBeInTheDocument()
   })
 
+  it('moves keyboard focus to the first invalid field after a failed submit', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(globalThis, 'fetch')
+
+    renderRegisterRoute()
+
+    await user.click(screen.getByRole('button', { name: /tạo tài khoản/i }))
+    expect(screen.getByRole('radio', { name: /hộ nuôi/i })).toHaveFocus()
+
+    await user.click(screen.getByRole('radio', { name: /hộ nuôi/i }))
+    await user.type(screen.getByLabelText(/họ và tên/i), 'A')
+    await user.click(screen.getByRole('button', { name: /tạo tài khoản/i }))
+    expect(screen.getByLabelText(/họ và tên/i)).toHaveFocus()
+  })
+
+  it('moves focus to the field rejected by the server', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: 'Dữ liệu gửi lên không hợp lệ.',
+          errors: { email: ['email đã được sử dụng.'] },
+        }),
+        { status: 422 },
+      ),
+    )
+
+    renderRegisterRoute()
+
+    await user.click(screen.getByRole('radio', { name: /hộ nuôi/i }))
+    await user.type(screen.getByLabelText(/họ và tên/i), 'Nguyễn Văn An')
+    await user.type(screen.getByLabelText(/^email/i), 'an@example.com')
+    await user.type(screen.getByLabelText(/số điện thoại/i), '0912345678')
+    await user.type(screen.getByLabelText(/^mật khẩu$/i), 'Matkhau123')
+    await user.type(screen.getByLabelText(/xác nhận mật khẩu/i), 'Matkhau123')
+    await user.click(screen.getByRole('button', { name: /tạo tài khoản/i }))
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^email/i)).toHaveFocus()
+    })
+  })
+
   it('submits normalized payload, prevents double submit, auto-logs in, and navigates home', async () => {
     const user = userEvent.setup()
     let resolveFetch
