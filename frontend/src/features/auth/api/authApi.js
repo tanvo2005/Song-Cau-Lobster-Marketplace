@@ -94,3 +94,37 @@ export async function registerAccount(payload) {
     message: typeof response.message === 'string' ? response.message : 'Đăng ký thành công.',
   }
 }
+
+/**
+ * Đăng nhập bằng email và mật khẩu qua POST /api/v1/auth/login.
+ * @param {import('../utils/loginValidation').LoginFormValues} payload
+ * @returns {Promise<{ user: AuthUser, token: string, message: string }>}
+ */
+export async function loginAccount(payload) {
+  const response = await httpClient.post('/auth/login', payload, {
+    skipAuth: true,
+    skipUnauthorizedHandler: true,
+    skipForbiddenHandler: true,
+  })
+  const data = response && typeof response === 'object' ? response.data : null
+
+  if (
+    !data
+    || typeof data !== 'object'
+    || !data.user
+    || typeof data.user !== 'object'
+    || typeof data.token !== 'string'
+    || data.token.trim() === ''
+  ) {
+    throw new ApiError({
+      status: 500,
+      message: AUTH_MESSAGES.unknownError,
+    })
+  }
+
+  return {
+    user: /** @type {AuthUser} */ (data.user),
+    token: data.token,
+    message: typeof response.message === 'string' ? response.message : 'Đăng nhập thành công.',
+  }
+}

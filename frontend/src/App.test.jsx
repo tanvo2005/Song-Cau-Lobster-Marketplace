@@ -35,11 +35,12 @@ describe('public SC-Lobster pages', () => {
     expect(screen.getByRole('button', { name: /tạo tài khoản/i })).toBeInTheDocument()
   })
 
-  it('provides a sign-in placeholder at the public route', () => {
+  it('renders the login form at the public sign-in route', () => {
     window.history.replaceState({}, '', '/dang-nhap')
     render(<App />)
 
-    expect(screen.getByRole('heading', { name: /đăng nhập/i })).toBeInTheDocument()
-    expect(screen.getByText(/chưa.*(tích hợp|khả dụng)/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^đăng nhập$/i })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^đăng nhập$/i })).toBeInTheDocument()
   })
 })

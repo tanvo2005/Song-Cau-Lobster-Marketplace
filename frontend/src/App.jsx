@@ -1,7 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './App.css'
-import { AuthProvider, RegisterPage } from './features/auth'
-import AuthPlaceholderPage from './pages/AuthPlaceholderPage'
+import { AuthProvider, LoginPage, RegisterPage } from './features/auth'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 import SiteLayout from './components/SiteLayout'
@@ -13,7 +12,7 @@ function App() {
         <Routes>
           <Route element={<SiteLayout />}>
             <Route index element={<HomePage />} />
-            <Route path="dang-nhap" element={<AuthPlaceholderPage mode="login" />} />
+            <Route path="dang-nhap" element={<LoginPage />} />
             <Route path="dang-ky" element={<RegisterPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

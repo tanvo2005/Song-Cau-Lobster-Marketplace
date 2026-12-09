@@ -1833,6 +1833,60 @@
   font-weight: 700;
 }
 
+.auth-notice {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-brand-navy);
+  border-radius: var(--radius-lg);
+  color: var(--color-brand-navy);
+  background: var(--color-mint);
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.site-header__status {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.site-header__user {
+  display: grid;
+  gap: 0;
+  padding-inline: var(--space-2);
+  text-align: right;
+}
+
+.site-header__user-name {
+  color: var(--color-brand-navy);
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.site-header__user-role {
+  color: var(--color-muted);
+  font-size: var(--text-eyebrow);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+@media (max-width: 70rem) {
+  .site-header__user {
+    grid-column: 1 / -1;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-white);
+    text-align: left;
+  }
+
+  .site-header__actions button {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-role-card {
     transition: none;

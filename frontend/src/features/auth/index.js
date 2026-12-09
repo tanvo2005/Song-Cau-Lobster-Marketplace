@@ -1,4 +1,5 @@
-export { fetchCurrentUser, logoutSession, registerAccount } from './api/authApi'
+export { fetchCurrentUser, loginAccount, logoutSession, registerAccount } from './api/authApi'
 export { AuthProvider } from './context/AuthContext'
 export { useAuth } from './hooks/useAuth'
+export { LoginPage } from './pages/LoginPage'
 export { RegisterPage } from './pages/RegisterPage'

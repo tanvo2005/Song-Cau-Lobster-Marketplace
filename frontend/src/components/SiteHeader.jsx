@@ -1,14 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import wordmark from '../assets/brand/sc-lobster-wordmark.webp'
 import { homepageContent } from '../content/homepageContent'
+import { useAuth } from '../features/auth'
 
 function SiteHeader() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
   const menuToggleRef = useRef(null)
+  const navigate = useNavigate()
+  const { isAuthenticated, isLoading, user, logout } = useAuth()
   const { header } = homepageContent
   const closeMenu = () => setIsMenuOpen(false)
+
+  const handleLogout = async () => {
+    if (isLoggingOut) {
+      return
+    }
+
+    setIsLoggingOut(true)
+    try {
+      await logout()
+      closeMenu()
+      navigate('/', { replace: true })
+    } finally {
+      setIsLoggingOut(false)
+    }
+  }
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -67,12 +86,37 @@ function SiteHeader() {
             <a className="button button--small button--outline" href="#nguon-cung" onClick={closeMenu}>
               {header.discoverLabel}
             </a>
-            <Link className="button button--small button--outline" to="/dang-nhap" onClick={closeMenu}>
-              {header.loginLabel}
-            </Link>
-            <Link className="button button--small" to="/dang-ky" onClick={closeMenu}>
-              {header.registerLabel}
-            </Link>
+            {isLoading ? (
+              <span className="site-header__status" role="status">
+                Đang kiểm tra...
+              </span>
+            ) : isAuthenticated && user ? (
+              <>
+                <div className="site-header__user">
+                  <span className="site-header__user-name">{user.full_name}</span>
+                  {user.role?.name ? (
+                    <span className="site-header__user-role">{user.role.name}</span>
+                  ) : null}
+                </div>
+                <button
+                  className="button button--small button--outline"
+                  type="button"
+                  disabled={isLoggingOut}
+                  onClick={handleLogout}
+                >
+                  {isLoggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
+                </button>
+              </>
+            ) : (
+              <>
+                <Link className="button button--small button--outline" to="/dang-nhap" onClick={closeMenu}>
+                  {header.loginLabel}
+                </Link>
+                <Link className="button button--small" to="/dang-ky" onClick={closeMenu}>
+                  {header.registerLabel}
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
