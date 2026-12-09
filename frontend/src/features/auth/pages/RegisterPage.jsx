@@ -115,7 +115,7 @@ export function RegisterPage() {
     <section className="auth-page page-container" aria-labelledby="register-heading">
       <div className="auth-card">
         <div className="auth-card__header">
-          <h1 id="register-heading">Đăng ký tài khoản</h1>
+          <h1 id="register-heading">Đăng Ký Tài Khoản</h1>
           <p>
             Tham gia SC-Lobster với vai trò phù hợp để giới thiệu nguồn cung hoặc kết nối thu mua tôm hùm Sông Cầu.
           </p>
