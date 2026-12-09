@@ -20,7 +20,7 @@ describe('public SC-Lobster pages', () => {
     ).toBe(true)
   })
 
-  it('navigates to a sign-up placeholder without pretending registration is available', async () => {
+  it('navigates to the registration page from the header link', async () => {
     const user = userEvent.setup()
     render(<App />)
 
@@ -31,8 +31,8 @@ describe('public SC-Lobster pages', () => {
 
     await user.click(registerLink)
 
-    expect(screen.getByRole('heading', { name: /đăng ký/i })).toBeInTheDocument()
-    expect(screen.getByText(/chưa.*(tích hợp|khả dụng)/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /đăng ký tài khoản/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /tạo tài khoản/i })).toBeInTheDocument()
   })
 
   it('provides a sign-in placeholder at the public route', () => {

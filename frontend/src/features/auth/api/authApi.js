@@ -61,3 +61,36 @@ export function logoutSession() {
     skipUnauthorizedHandler: true,
   })
 }
+
+/**
+ * Đăng ký tài khoản mới qua POST /api/v1/auth/register.
+ * @param {import('../utils/registerValidation').RegisterFormValues} payload
+ * @returns {Promise<{ user: AuthUser, token: string, message: string }>}
+ */
+export async function registerAccount(payload) {
+  const response = await httpClient.post('/auth/register', payload, {
+    skipAuth: true,
+    skipUnauthorizedHandler: true,
+  })
+  const data = response && typeof response === 'object' ? response.data : null
+
+  if (
+    !data
+    || typeof data !== 'object'
+    || !data.user
+    || typeof data.user !== 'object'
+    || typeof data.token !== 'string'
+    || data.token.trim() === ''
+  ) {
+    throw new ApiError({
+      status: 500,
+      message: AUTH_MESSAGES.unknownError,
+    })
+  }
+
+  return {
+    user: /** @type {AuthUser} */ (data.user),
+    token: data.token,
+    message: typeof response.message === 'string' ? response.message : 'Đăng ký thành công.',
+  }
+}
