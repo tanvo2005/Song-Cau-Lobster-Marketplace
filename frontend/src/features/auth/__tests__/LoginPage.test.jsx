@@ -47,7 +47,11 @@ describe('LoginPage', () => {
     renderLoginRoute()
 
     expect(screen.getByRole('heading', { level: 1, name: /^đăng nhập$/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument()
+    const emailInput = screen.getByLabelText(/^email$/i)
+    expect(emailInput).toBeInTheDocument()
+    expect(emailInput).toHaveAttribute('inputmode', 'email')
+    expect(emailInput).toHaveAttribute('autocapitalize', 'none')
+    expect(emailInput).toHaveAttribute('spellcheck', 'false')
     expect(screen.getByLabelText(/^mật khẩu$/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^đăng nhập$/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /đăng ký/i })).toHaveAttribute('href', '/dang-ky')
@@ -91,6 +95,7 @@ describe('LoginPage', () => {
     await user.click(submitButton)
 
     expect(submitButton).toBeDisabled()
+    expect(screen.getByRole('button', { name: /hiện mật khẩu/i })).toBeDisabled()
     expect(fetchSpy).toHaveBeenCalledTimes(1)
 
     const [url, options] = fetchSpy.mock.calls[0]
@@ -144,6 +149,7 @@ describe('LoginPage', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng.')
     })
+    expect(screen.getByLabelText(/^email$/i)).toHaveFocus()
     expect(getToken()).toBeNull()
   })
 
@@ -163,6 +169,7 @@ describe('LoginPage', () => {
       const alert = screen.getByRole('alert')
       expect(alert).toHaveTextContent(/tài khoản không thể đăng nhập/i)
       expect(alert).toHaveTextContent('Tài khoản đã bị khóa.')
+      expect(alert).toHaveTextContent(/liên hệ quản trị viên/i)
     })
     expect(getToken()).toBeNull()
   })

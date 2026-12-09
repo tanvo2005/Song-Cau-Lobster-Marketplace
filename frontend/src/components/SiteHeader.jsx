@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import wordmark from '../assets/brand/sc-lobster-wordmark.webp'
 import { homepageContent } from '../content/homepageContent'
@@ -10,6 +10,8 @@ function SiteHeader() {
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const menuToggleRef = useRef(null)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const isHomePage = pathname === '/'
   const { isAuthenticated, isLoading, user, logout } = useAuth()
   const { header } = homepageContent
   const closeMenu = () => setIsMenuOpen(false)
@@ -73,19 +75,33 @@ function SiteHeader() {
           id="site-menu"
         >
           <nav className="site-nav" aria-label={header.navigationLabel}>
-            {header.links.map((item) => item.href ? (
-              <a className="site-nav__link" href={item.href} key={item.label} onClick={closeMenu}>
-                {item.label}
-              </a>
-            ) : (
-              <span className="site-nav__plain" key={item.label}>{item.label}</span>
-            ))}
+            {header.links.map((item) => {
+              if (!item.href) {
+                return <span className="site-nav__plain" key={item.label}>{item.label}</span>
+              }
+
+              return isHomePage ? (
+                <a className="site-nav__link" href={item.href} key={item.label} onClick={closeMenu}>
+                  {item.label}
+                </a>
+              ) : (
+                <Link className="site-nav__link" to={`/${item.href}`} key={item.label} onClick={closeMenu}>
+                  {item.label}
+                </Link>
+              )
+            })}
           </nav>
 
           <div className="site-header__actions">
-            <a className="button button--small button--outline" href="#nguon-cung" onClick={closeMenu}>
-              {header.discoverLabel}
-            </a>
+            {isHomePage ? (
+              <a className="button button--small button--outline" href="#nguon-cung" onClick={closeMenu}>
+                {header.discoverLabel}
+              </a>
+            ) : (
+              <Link className="button button--small button--outline" to="/#nguon-cung" onClick={closeMenu}>
+                {header.discoverLabel}
+              </Link>
+            )}
             {isLoading ? (
               <span className="site-header__status" role="status">
                 Đang kiểm tra...
@@ -93,7 +109,9 @@ function SiteHeader() {
             ) : isAuthenticated && user ? (
               <>
                 <div className="site-header__user">
-                  <span className="site-header__user-name">{user.full_name}</span>
+                  <span className="site-header__user-name" title={user.full_name}>
+                    {user.full_name}
+                  </span>
                   {user.role?.name ? (
                     <span className="site-header__user-role">{user.role.name}</span>
                   ) : null}
@@ -109,10 +127,20 @@ function SiteHeader() {
               </>
             ) : (
               <>
-                <Link className="button button--small button--outline" to="/dang-nhap" onClick={closeMenu}>
+                <Link
+                  className={`button button--small button--outline${pathname === '/dang-nhap' ? ' button--current' : ''}`}
+                  to="/dang-nhap"
+                  aria-current={pathname === '/dang-nhap' ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
                   {header.loginLabel}
                 </Link>
-                <Link className="button button--small" to="/dang-ky" onClick={closeMenu}>
+                <Link
+                  className="button button--small"
+                  to="/dang-ky"
+                  aria-current={pathname === '/dang-ky' ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
                   {header.registerLabel}
                 </Link>
               </>

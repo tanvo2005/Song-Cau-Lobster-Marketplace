@@ -10,6 +10,7 @@ import { validateLoginForm } from '../utils/loginValidation'
 import { mapServerFieldErrors } from '../utils/registerValidation'
 
 const FIRST_INVALID_INPUT_SELECTOR = 'input[aria-invalid="true"]'
+const LOCKED_SUPPORT_GUIDANCE = 'Vui lòng liên hệ quản trị viên để được hỗ trợ.'
 
 const INITIAL_VALUES = {
   email: '',
@@ -28,13 +29,21 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [focusRequestId, setFocusRequestId] = useState(0)
+  const [focusEmailRequestId, setFocusEmailRequestId] = useState(0)
   const formRef = useRef(null)
+  const emailInputRef = useRef(null)
 
   useEffect(() => {
     if (focusRequestId > 0) {
       formRef.current?.querySelector(FIRST_INVALID_INPUT_SELECTOR)?.focus()
     }
   }, [focusRequestId])
+
+  useEffect(() => {
+    if (focusEmailRequestId > 0) {
+      emailInputRef.current?.focus()
+    }
+  }, [focusEmailRequestId])
 
   if (isLoading) {
     return (
@@ -98,12 +107,18 @@ export function LoginPage() {
         if (error.status === 422) {
           setFieldErrors(mapServerFieldErrors(error.errors))
           setFocusRequestId((id) => id + 1)
+        } else if (error.status === 401) {
+          setFocusEmailRequestId((id) => id + 1)
         }
 
-        const title = error.status === 403
+        const isLockedOrInactive = error.status === 403
+        const title = isLockedOrInactive
           ? 'Tài khoản không thể đăng nhập'
           : 'Không thể đăng nhập'
-        setSubmitError({ title, message: error.message })
+        const message = isLockedOrInactive
+          ? `${error.message} ${LOCKED_SUPPORT_GUIDANCE}`
+          : error.message
+        setSubmitError({ title, message })
       } else {
         setSubmitError({
           title: 'Không thể đăng nhập',
@@ -119,7 +134,7 @@ export function LoginPage() {
     <section className="auth-page page-container" aria-labelledby="login-heading">
       <div className="auth-card">
         <div className="auth-card__header">
-          <h1 id="login-heading">Đăng nhập</h1>
+          <h1 id="login-heading">Đăng Nhập</h1>
           <p>
             Đăng nhập bằng email đã đăng ký để quản lý nguồn cung và giao dịch tôm hùm Sông Cầu.
           </p>
@@ -141,10 +156,14 @@ export function LoginPage() {
               Email
             </label>
             <input
+              ref={emailInputRef}
               id="login-email"
               name="email"
               type="email"
+              inputMode="email"
               autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
               value={values.email}
               disabled={isSubmitting}
               aria-invalid={fieldErrors.email ? 'true' : undefined}
@@ -177,6 +196,7 @@ export function LoginPage() {
               <button
                 className="auth-password-toggle"
                 type="button"
+                disabled={isSubmitting}
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((visible) => !visible)}

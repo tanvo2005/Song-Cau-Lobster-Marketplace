@@ -82,4 +82,42 @@ describe('SiteHeader authentication state', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2)
     expect(fetchSpy.mock.calls[1][0]).toMatch(/\/api\/v1\/auth\/logout$/)
   })
+
+  it('points section links back to homepage and marks current page on /dang-nhap', () => {
+    renderHeader('/dang-nhap')
+
+    expect(screen.getByRole('link', { name: 'Khám phá nguồn cung ↗' })).toHaveAttribute(
+      'href',
+      '/#nguon-cung',
+    )
+    expect(screen.getByRole('link', { name: 'Về chúng tôi' })).toHaveAttribute('href', '/#cau-chuyen')
+    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Đăng ký' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('exposes full user name via title attribute for long-name truncation', async () => {
+    const longName = 'Nguyễn Thị Phương Thảo Sông Cầu Phú Yên'
+    setToken('long-name-token')
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            user: {
+              id: 21,
+              full_name: longName,
+              role: { code: 'TRADER', name: 'Thương lái / Người mua sỉ' },
+            },
+            trader_profile: null,
+          },
+        }),
+        { status: 200 },
+      ),
+    )
+
+    renderHeader('/')
+
+    await waitFor(() => {
+      expect(screen.getByText(longName)).toHaveAttribute('title', longName)
+    })
+  })
 })

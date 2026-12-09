@@ -49,7 +49,7 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 - Cards use the restrained `card` shadow. Use the `raised` shadow only for elements that need clear elevation.
 - Shared content width is 76rem. Controls have a minimum 44px target.
 - The shared brand mark, footer mark, and photo-card height use `width-brand`, `width-footer-logo`, and `height-photo-card` tokens.
-- Application forms (auth screens) use `width-auth-card`, `size-choice-indicator`, `opacity-disabled`, `duration-fast`, and `ease-standard`. After a failed submit, move focus to the first invalid control; selectable cards show a visible `:focus-within` ring.
+- Application forms (auth screens) use `width-auth-card`, `width-user-name`, `size-choice-indicator`, `opacity-disabled`, `duration-fast`, and `ease-standard`. After a failed submit, move focus to the first invalid control; selectable cards show a visible `:focus-within` ring.
 
 ## Layout and interaction
 

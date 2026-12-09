@@ -1788,6 +1788,11 @@
   color: var(--color-brand-navy);
 }
 
+.auth-password-toggle:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
 .auth-password-toggle svg {
   width: var(--space-5);
   height: var(--space-5);
@@ -1857,7 +1862,16 @@
   text-align: right;
 }
 
+.site-header__actions .button--current {
+  border-color: var(--color-brand-navy);
+  background: var(--color-mint);
+  color: var(--color-brand-navy);
+}
+
 .site-header__user-name {
+  max-width: var(--width-user-name);
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-brand-navy);
   font-size: var(--text-small);
   font-weight: 700;
@@ -1880,6 +1894,10 @@
     border-radius: var(--radius-lg);
     background: var(--color-white);
     text-align: left;
+  }
+
+  .site-header__user-name {
+    max-width: 100%;
   }
 
   .site-header__actions button {
