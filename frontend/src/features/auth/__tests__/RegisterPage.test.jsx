@@ -23,6 +23,8 @@ function renderRegisterRoute() {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<HomeProbe />} />
+          <Route path="/ho-nuoi" element={<HomeProbe />} />
+          <Route path="/thuong-lai" element={<HomeProbe />} />
           <Route path="/dang-ky" element={<RegisterPage />} />
           <Route path="/dang-nhap" element={<p>Trang đăng nhập</p>} />
         </Routes>
@@ -180,7 +182,7 @@ describe('RegisterPage', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('probe-path')).toHaveTextContent('/')
+      expect(screen.getByTestId('probe-path')).toHaveTextContent('/thuong-lai')
     })
     expect(getToken()).toBe('issued-register-token')
     expect(screen.getByTestId('probe-auth')).toHaveTextContent('logged-in:Trần Thị Bích:TRADER')
@@ -269,7 +271,7 @@ describe('RegisterPage', () => {
     renderRegisterRoute()
 
     await waitFor(() => {
-      expect(screen.getByTestId('probe-path')).toHaveTextContent('/')
+      expect(screen.getByTestId('probe-path')).toHaveTextContent('/ho-nuoi')
     })
   })
 })

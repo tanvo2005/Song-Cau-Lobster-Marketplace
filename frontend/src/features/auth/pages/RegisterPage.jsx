@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ErrorState, LoadingState } from '../../../components/feedback'
-import { AUTH_MESSAGES } from '../../../constants/auth'
+import { AUTH_MESSAGES, getRoleHomePath } from '../../../constants/auth'
 import { ApiError } from '../../../lib/httpClient'
 import { registerAccount } from '../api/authApi'
 import { RoleSelector } from '../components/RoleSelector'
@@ -26,7 +26,7 @@ const INITIAL_VALUES = {
  */
 export function RegisterPage() {
   const navigate = useNavigate()
-  const { isAuthenticated, isLoading, setSession } = useAuth()
+  const { isAuthenticated, isLoading, user, setSession } = useAuth()
   const [values, setValues] = useState(INITIAL_VALUES)
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
@@ -53,7 +53,7 @@ export function RegisterPage() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to={getRoleHomePath(user?.role?.code)} replace />
   }
 
   const updateField = (fieldName, nextValue) => {
@@ -95,7 +95,7 @@ export function RegisterPage() {
         token: result.token,
         traderProfile: null,
       })
-      navigate('/', { replace: true })
+      navigate(getRoleHomePath(result.user.role?.code), { replace: true })
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 422) {

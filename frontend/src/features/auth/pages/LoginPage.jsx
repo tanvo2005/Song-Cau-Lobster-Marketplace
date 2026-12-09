@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorState, LoadingState } from '../../../components/feedback'
-import { AUTH_MESSAGES } from '../../../constants/auth'
+import { AUTH_MESSAGES, getRoleHomePath, resolveSafeInternalPath } from '../../../constants/auth'
 import { ApiError } from '../../../lib/httpClient'
 import { loginAccount } from '../api/authApi'
 import { useAuth } from '../hooks/useAuth'
@@ -22,7 +22,8 @@ const INITIAL_VALUES = {
  */
 export function LoginPage() {
   const navigate = useNavigate()
-  const { isAuthenticated, isLoading, authNotice, setSession, clearAuthNotice } = useAuth()
+  const location = useLocation()
+  const { isAuthenticated, isLoading, user, authNotice, setSession, clearAuthNotice } = useAuth()
   const [values, setValues] = useState(INITIAL_VALUES)
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitError, setSubmitError] = useState(null)
@@ -56,7 +57,7 @@ export function LoginPage() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to={getRoleHomePath(user?.role?.code)} replace />
   }
 
   const updateField = (fieldName, nextValue) => {
@@ -101,7 +102,11 @@ export function LoginPage() {
         token: result.token,
         traderProfile: null,
       })
-      navigate('/', { replace: true })
+      const destination = resolveSafeInternalPath(
+        location.state?.from,
+        getRoleHomePath(result.user.role?.code),
+      )
+      navigate(destination, { replace: true })
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 422) {

@@ -7,6 +7,11 @@ const pageTitles = {
   '/': 'SC-Lobster | Marketplace tôm hùm Sông Cầu',
   '/dang-nhap': 'Đăng nhập | SC-Lobster',
   '/dang-ky': 'Đăng ký | SC-Lobster',
+  '/ho-nuoi': 'Khu vực Hộ nuôi | SC-Lobster',
+  '/thuong-lai': 'Khu vực Thương lái | SC-Lobster',
+  '/khach-hang': 'Khu vực Khách hàng | SC-Lobster',
+  '/quan-tri': 'Khu vực Quản trị | SC-Lobster',
+  '/khong-co-quyen': 'Không có quyền truy cập | SC-Lobster',
 }
 
 function SiteLayout() {

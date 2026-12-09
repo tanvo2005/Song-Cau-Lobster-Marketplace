@@ -29,6 +29,8 @@ function renderLoginRoute(initialEntry = '/dang-nhap') {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<HomeProbe />} />
+          <Route path="/ho-nuoi" element={<HomeProbe />} />
+          <Route path="/thuong-lai" element={<HomeProbe />} />
           <Route path="/dang-nhap" element={<LoginPage />} />
           <Route path="/dang-ky" element={<p>Trang đăng ký</p>} />
         </Routes>
@@ -128,10 +130,44 @@ describe('LoginPage', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('probe-path')).toHaveTextContent('/')
+      expect(screen.getByTestId('probe-path')).toHaveTextContent('/ho-nuoi')
     })
     expect(getToken()).toBe('issued-login-token')
     expect(screen.getByTestId('probe-auth')).toHaveTextContent('logged-in:Nguyễn Văn Hải:FARMER')
+  })
+
+  it('returns to saved internal destination after login when redirected from a protected route', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            user: {
+              id: 11,
+              full_name: 'Thương Lái C',
+              email: 'trader@example.com',
+              phone: '0901234567',
+              status: 'active',
+              role: { code: 'TRADER', name: 'Thương lái / Người mua sỉ' },
+            },
+            token: 'trader-token',
+            token_type: 'Bearer',
+          },
+          message: 'Đăng nhập thành công.',
+        }),
+        { status: 200 },
+      ),
+    )
+
+    renderLoginRoute({ pathname: '/dang-nhap', state: { from: '/thuong-lai' } })
+
+    await user.type(screen.getByLabelText(/^email$/i), 'trader@example.com')
+    await user.type(screen.getByLabelText(/^mật khẩu$/i), 'Matkhau123')
+    await user.click(screen.getByRole('button', { name: /^đăng nhập$/i }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('probe-path')).toHaveTextContent('/thuong-lai')
+    })
   })
 
   it('shows generic unauthorized message on 401 without storing token', async () => {
@@ -232,7 +268,7 @@ describe('LoginPage', () => {
     renderLoginRoute('/dang-nhap')
 
     await waitFor(() => {
-      expect(screen.getByTestId('probe-path')).toHaveTextContent('/')
+      expect(screen.getByTestId('probe-path')).toHaveTextContent('/ho-nuoi')
     })
   })
 })

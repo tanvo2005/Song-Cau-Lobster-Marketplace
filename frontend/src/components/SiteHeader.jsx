@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import wordmark from '../assets/brand/sc-lobster-wordmark.webp'
+import { getRoleHomePath } from '../constants/auth'
 import { homepageContent } from '../content/homepageContent'
 import { useAuth } from '../features/auth'
 
@@ -13,6 +14,7 @@ function SiteHeader() {
   const { pathname } = useLocation()
   const isHomePage = pathname === '/'
   const { isAuthenticated, isLoading, user, logout } = useAuth()
+  const workspacePath = getRoleHomePath(user?.role?.code)
   const { header } = homepageContent
   const closeMenu = () => setIsMenuOpen(false)
 
@@ -116,6 +118,16 @@ function SiteHeader() {
                     <span className="site-header__user-role">{user.role.name}</span>
                   ) : null}
                 </div>
+                {workspacePath !== '/' ? (
+                  <Link
+                    className={`button button--small button--outline${pathname === workspacePath ? ' button--current' : ''}`}
+                    to={workspacePath}
+                    aria-current={pathname === workspacePath ? 'page' : undefined}
+                    onClick={closeMenu}
+                  >
+                    Khu vực làm việc
+                  </Link>
+                ) : null}
                 <button
                   className="button button--small button--outline"
                   type="button"

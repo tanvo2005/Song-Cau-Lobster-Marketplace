@@ -1,4 +1,5 @@
 export { fetchCurrentUser, loginAccount, logoutSession, registerAccount } from './api/authApi'
+export { ProtectedRoute } from './components/ProtectedRoute'
 export { AuthProvider } from './context/AuthContext'
 export { useAuth } from './hooks/useAuth'
 export { LoginPage } from './pages/LoginPage'
