@@ -14,6 +14,7 @@ function SiteHeader() {
   const { pathname } = useLocation()
   const isHomePage = pathname === '/'
   const { isAuthenticated, isLoading, user, logout } = useAuth()
+  const isLoggedIn = isAuthenticated && Boolean(user)
   const workspacePath = getRoleHomePath(user?.role?.code)
   const { header } = homepageContent
   const closeMenu = () => setIsMenuOpen(false)
@@ -50,7 +51,7 @@ function SiteHeader() {
   }, [isMenuOpen])
 
   return (
-    <header className="site-header">
+    <header className={`site-header${isLoggedIn ? ' site-header--authenticated' : ''}`}>
       <div className="site-header__inner page-container">
         <Link className="site-brand" to="/" aria-label={header.brandLabel} onClick={closeMenu}>
           <img src={wordmark} alt={header.logoAlt} width="1642" height="683" />
@@ -95,20 +96,22 @@ function SiteHeader() {
           </nav>
 
           <div className="site-header__actions">
-            {isHomePage ? (
-              <a className="button button--small button--outline" href="#nguon-cung" onClick={closeMenu}>
-                {header.discoverLabel}
-              </a>
-            ) : (
-              <Link className="button button--small button--outline" to="/#nguon-cung" onClick={closeMenu}>
-                {header.discoverLabel}
-              </Link>
-            )}
+            {!isLoggedIn ? (
+              isHomePage ? (
+                <a className="button button--small button--outline" href="#nguon-cung" onClick={closeMenu}>
+                  {header.discoverLabel}
+                </a>
+              ) : (
+                <Link className="button button--small button--outline" to="/#nguon-cung" onClick={closeMenu}>
+                  {header.discoverLabel}
+                </Link>
+              )
+            ) : null}
             {isLoading ? (
               <span className="site-header__status" role="status">
                 Đang kiểm tra...
               </span>
-            ) : isAuthenticated && user ? (
+            ) : isLoggedIn ? (
               <>
                 <div className="site-header__user">
                   <span className="site-header__user-name" title={user.full_name}>
@@ -120,7 +123,7 @@ function SiteHeader() {
                 </div>
                 {workspacePath !== '/' ? (
                   <Link
-                    className={`button button--small button--outline${pathname === workspacePath ? ' button--current' : ''}`}
+                    className={`button button--small site-header__primary-action${pathname === workspacePath ? ' button--current-primary' : ''}`}
                     to={workspacePath}
                     aria-current={pathname === workspacePath ? 'page' : undefined}
                     onClick={closeMenu}

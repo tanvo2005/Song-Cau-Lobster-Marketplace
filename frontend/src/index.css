@@ -46,6 +46,7 @@
   --shadow-card: 0 0.25rem 1.25rem rgb(7 43 54 / 8%);
   --shadow-raised: 0 0.75rem 2rem rgb(7 43 54 / 12%);
   --container-content: 76rem;
+  --container-header-wide: 90rem;
   --width-auth-card: 36rem;
   --width-user-name: 11rem;
   --size-choice-indicator: 1.125rem;

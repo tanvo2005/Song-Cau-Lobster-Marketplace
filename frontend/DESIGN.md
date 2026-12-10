@@ -48,6 +48,7 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 - Buttons use the `lg` radius; cards use `2xl`; larger feature/CTA surfaces use `3xl`; pill actions use the full radius.
 - Cards use the restrained `card` shadow. Use the `raised` shadow only for elements that need clear elevation.
 - Shared content width is 76rem. Controls have a minimum 44px target.
+- The authenticated header may expand up to `container-header-wide` (90rem) to accommodate role actions without overlapping the logo or navigation; it hides the duplicate “Khám phá nguồn cung” CTA and collapses to the hamburger menu at `<= 85rem` (1360px), while the guest header retains its `70rem` (1120px) breakpoint unchanged.
 - The shared brand mark, footer mark, and photo-card height use `width-brand`, `width-footer-logo`, and `height-photo-card` tokens.
 - Application forms (auth screens) use `width-auth-card`, `width-user-name`, `size-choice-indicator`, `opacity-disabled`, `duration-fast`, and `ease-standard`. After a failed submit, move focus to the first invalid control; selectable cards show a visible `:focus-within` ring.
 
