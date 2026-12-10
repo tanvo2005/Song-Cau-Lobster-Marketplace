@@ -70,6 +70,7 @@ describe('SiteHeader authentication state', () => {
     expect(screen.getByText('Lê Minh Tuấn')).toBeInTheDocument()
     expect(screen.getByText('Hộ nuôi')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Khu vực làm việc' })).toHaveAttribute('href', '/ho-nuoi')
+    expect(screen.getByRole('link', { name: 'Hồ sơ cá nhân' })).toHaveAttribute('href', '/ho-so')
     expect(screen.queryByRole('link', { name: 'Đăng nhập' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Đăng ký' })).not.toBeInTheDocument()
 

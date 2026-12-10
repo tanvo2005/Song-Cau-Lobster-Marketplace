@@ -3,6 +3,7 @@ import './App.css'
 import { ROLE_CODES } from './constants/auth'
 import { AuthProvider, LoginPage, ProtectedRoute, RegisterPage } from './features/auth'
 import { RoleDashboardPage } from './features/dashboard'
+import { ProfilePage } from './features/profile'
 import ForbiddenPage from './pages/ForbiddenPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -18,6 +19,10 @@ function App() {
             <Route path="dang-nhap" element={<LoginPage />} />
             <Route path="dang-ky" element={<RegisterPage />} />
             <Route path="khong-co-quyen" element={<ForbiddenPage />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="ho-so" element={<ProfilePage />} />
+            </Route>
 
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.FARMER]} />}>
               <Route path="ho-nuoi" element={<RoleDashboardPage roleCode={ROLE_CODES.FARMER} />} />

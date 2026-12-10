@@ -128,6 +128,14 @@ function SiteHeader() {
                     Khu vực làm việc
                   </Link>
                 ) : null}
+                <Link
+                  className={`button button--small button--outline${pathname === '/ho-so' ? ' button--current' : ''}`}
+                  to="/ho-so"
+                  aria-current={pathname === '/ho-so' ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
+                  Hồ sơ cá nhân
+                </Link>
                 <button
                   className="button button--small button--outline"
                   type="button"
