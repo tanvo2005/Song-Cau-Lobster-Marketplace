@@ -24,7 +24,7 @@ final class LoginUserService
     public function login(LoginUserData $loginUserData): AuthenticatedUserResult
     {
         $user = User::query()->where('email', $loginUserData->email)->first();
-        $passwordHash = $user?->password ?? self::DUMMY_PASSWORD_HASH;
+        $passwordHash = $user !== null ? $user->password : self::DUMMY_PASSWORD_HASH;
         $passwordIsValid = Hash::check($loginUserData->password, $passwordHash);
 
         if ($user === null || ! $passwordIsValid) {

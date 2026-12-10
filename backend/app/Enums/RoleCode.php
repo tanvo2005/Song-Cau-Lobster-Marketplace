@@ -9,7 +9,11 @@ enum RoleCode: string
     case Customer = 'CUSTOMER';
     case Admin = 'ADMIN';
 
-    /** Vai trò được phép tự đăng ký (Admin thì không). */
+    /**
+     * Vai trò được phép tự đăng ký (Admin thì không).
+     *
+     * @return list<self>
+     */
     public static function selfRegistrable(): array
     {
         return [self::Farmer, self::Trader, self::Customer];

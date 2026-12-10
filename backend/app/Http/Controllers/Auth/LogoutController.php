@@ -21,6 +21,7 @@ final class LogoutController
         $user = $request->user();
         abort_unless($user instanceof User, Response::HTTP_UNAUTHORIZED);
 
+        /** @var mixed $token */
         $token = $user->currentAccessToken();
         abort_unless($token instanceof PersonalAccessToken, Response::HTTP_UNAUTHORIZED);
 

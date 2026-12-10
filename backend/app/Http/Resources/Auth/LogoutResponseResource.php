@@ -16,6 +16,9 @@ final class LogoutResponseResource extends JsonResource
         parent::__construct(null);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(Request $request): array
     {
         return ['message' => __('auth.logged_out')];

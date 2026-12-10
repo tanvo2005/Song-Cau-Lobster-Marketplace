@@ -51,6 +51,9 @@ final class UpdateProfileRequest extends FormRequest
         $this->merge($input);
     }
 
+    /**
+     * @return array<string, array<int, mixed>>
+     */
     public function rules(): array
     {
         $rules = [

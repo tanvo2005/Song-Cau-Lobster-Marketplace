@@ -9,8 +9,23 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 
+/**
+ * @property int $id
+ * @property int $role_id
+ * @property string $full_name
+ * @property string $phone
+ * @property string|null $email
+ * @property string $password
+ * @property UserStatus $status
+ * @property Carbon|null $last_login_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Role|null $role
+ * @property-read TraderProfile|null $traderProfile
+ */
 class User extends Authenticatable
 {
     use HasApiTokens, Notifiable, SoftDeletes;
@@ -32,11 +47,17 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * @return BelongsTo<Role, $this>
+     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /**
+     * @return HasOne<TraderProfile, $this>
+     */
     public function traderProfile(): HasOne
     {
         return $this->hasOne(TraderProfile::class);

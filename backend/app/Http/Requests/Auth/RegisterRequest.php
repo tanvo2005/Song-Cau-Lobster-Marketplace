@@ -55,6 +55,9 @@ final class RegisterRequest extends FormRequest
         $this->merge($input);
     }
 
+    /**
+     * @return array<string, array<int, mixed>>
+     */
     public function rules(): array
     {
         return [
