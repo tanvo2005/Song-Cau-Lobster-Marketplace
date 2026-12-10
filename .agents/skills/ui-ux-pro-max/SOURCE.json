@@ -1,0 +1,9 @@
+{
+  "name": "ui-ux-pro-max",
+  "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+  "tag": "v2.15.0",
+  "commit": "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5",
+  "platform": "antigravity",
+  "pythonRuntime": "Python 3 (stdlib only, no third-party packages)",
+  "projectPolicy": "CONVENTIONS.md section 6.3: use for UX rule lookup and pre-delivery checklist only; do NOT override DESIGN.md or run --persist without owner approval."
+}

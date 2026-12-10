@@ -26,3 +26,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python bytecode (UI/UX Pro Max skill scripts)
+__pycache__/
+*.py[cod]
