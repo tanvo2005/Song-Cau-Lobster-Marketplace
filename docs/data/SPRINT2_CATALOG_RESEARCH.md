@@ -31,13 +31,13 @@
 
 ### 1.2. Danh sách 5 bản ghi `areas` đã chốt
 
-| `code` | `name` | `level` | `parent_code` | `latitude` / `longitude` | Mức tin cậy | Nguồn pháp lý trực tiếp |
-|---|---|---|---|---|---|---|
-| `PHUONG_XUAN_DAI` | Phường Xuân Đài | `ward` | `NULL` | `NULL` | **Đã xác minh** | NQ 1660/NQ-UBTVQH15 (từ phường Xuân Thành và phường Xuân Đài cũ) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
-| `PHUONG_SONG_CAU` | Phường Sông Cầu | `ward` | `NULL` | `NULL` | **Đã xác minh** | Khoản 93 Điều 1 NQ 1660/NQ-UBTVQH15 (từ phường Xuân Yên, phường Xuân Phú, xã Xuân Phương, xã Xuân Thịnh) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
-| `XA_XUAN_THO` | Xã Xuân Thọ | `ward` | `NULL` | `NULL` | **Đã xác minh** | NQ 1660/NQ-UBTVQH15 (từ xã Xuân Lâm, xã Xuân Thọ 1, xã Xuân Thọ 2) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
-| `XA_XUAN_CANH` | Xã Xuân Cảnh | `ward` | `NULL` | `NULL` | **Đã xác minh** | NQ 1660/NQ-UBTVQH15 (từ xã Xuân Bình và xã Xuân Cảnh cũ) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
-| `XA_XUAN_LOC` | Xã Xuân Lộc | `ward` | `NULL` | `NULL` | **Đã xác minh** | NQ 1660/NQ-UBTVQH15 (từ xã Xuân Hải và xã Xuân Lộc cũ) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
+| `code` | `name` | `level` | `parent_code` | `sort_order` | `latitude` / `longitude` | Mức tin cậy | Nguồn pháp lý trực tiếp |
+|---|---|---|---|---:|---|---|---|
+| `PHUONG_XUAN_DAI` | Phường Xuân Đài | `ward` | `NULL` | 1 | `NULL` | **Đã xác minh** | NQ 1660/NQ-UBTVQH15 (từ phường Xuân Thành và phường Xuân Đài cũ) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
+| `PHUONG_SONG_CAU` | Phường Sông Cầu | `ward` | `NULL` | 2 | `NULL` | **Đã xác minh** | Khoản 93 Điều 1 NQ 1660/NQ-UBTVQH15 (từ phường Xuân Yên, phường Xuân Phú, xã Xuân Phương, xã Xuân Thịnh) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
+| `XA_XUAN_THO` | Xã Xuân Thọ | `ward` | `NULL` | 3 | `NULL` | **Đã xác minh** | NQ 1660/NQ-UBTVQH15 (từ xã Xuân Lâm, xã Xuân Thọ 1, xã Xuân Thọ 2) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
+| `XA_XUAN_CANH` | Xã Xuân Cảnh | `ward` | `NULL` | 4 | `NULL` | **Đã xác minh** | NQ 1660/NQ-UBTVQH15 (từ xã Xuân Bình và xã Xuân Cảnh cũ) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
+| `XA_XUAN_LOC` | Xã Xuân Lộc | `ward` | `NULL` | 5 | `NULL` | **Đã xác minh** | NQ 1660/NQ-UBTVQH15 (từ xã Xuân Hải và xã Xuân Lộc cũ) — `chinhphu.vn`, `daklak.gov.vn`, `thuvienphapluat.vn` |
 
 ---
 

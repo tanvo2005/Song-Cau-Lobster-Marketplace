@@ -14,7 +14,8 @@
     },
     "geographic_scope_note": "Phạm vi nền tảng bao phủ 5 đơn vị hành chính cấp xã mới trên địa bàn thị xã Sông Cầu cũ (tỉnh Phú Yên cũ; từ 01/07/2025 thuộc tỉnh Đắk Lắk theo Nghị quyết 1660/NQ-UBTVQH15). Không dùng SONG_CAU làm đơn vị hành chính cấp huyện.",
     "schema_notes": {
-      "is_active_column": "Cột is_active TINYINT(1) NOT NULL DEFAULT 1 đã có sẵn trong cả 3 bảng areas, lobster_species, size_grades của docs/database/sc_lobster_schema.sql (dòng 73, 86, 98); không sửa schema.",
+      "is_active_column": "Cột is_active TINYINT(1) NOT NULL DEFAULT 1 đã có sẵn trong cả 3 bảng areas, lobster_species, size_grades của docs/database/sc_lobster_schema.sql (dòng 73, 86, 98).",
+      "areas_sort_order": "Bổ sung cột sort_order SMALLINT NOT NULL DEFAULT 0 vào bảng areas theo quyết định điều chỉnh đặc tả Lát 2.1 của chủ dự án (11/12/2026) để kiểm soát thứ tự hiển thị 5 khu vực hành chính.",
       "level_enum": "Với 5 đơn vị hành chính cấp xã (gồm phường và xã) theo mô hình chính quyền địa phương 2 cấp, sử dụng giá trị level='ward' theo enum hiện tại (district | ward | zone), không thêm giá trị enum mới."
     }
   },
@@ -26,6 +27,7 @@
       "parent_code": null,
       "latitude": null,
       "longitude": null,
+      "sort_order": 1,
       "is_active": true,
       "_verification": {
         "approval_status": "APPROVED_BY_OWNER",
@@ -42,6 +44,7 @@
       "parent_code": null,
       "latitude": null,
       "longitude": null,
+      "sort_order": 2,
       "is_active": true,
       "_verification": {
         "approval_status": "APPROVED_BY_OWNER",
@@ -58,6 +61,7 @@
       "parent_code": null,
       "latitude": null,
       "longitude": null,
+      "sort_order": 3,
       "is_active": true,
       "_verification": {
         "approval_status": "APPROVED_BY_OWNER",
@@ -74,6 +78,7 @@
       "parent_code": null,
       "latitude": null,
       "longitude": null,
+      "sort_order": 4,
       "is_active": true,
       "_verification": {
         "approval_status": "APPROVED_BY_OWNER",
@@ -90,6 +95,7 @@
       "parent_code": null,
       "latitude": null,
       "longitude": null,
+      "sort_order": 5,
       "is_active": true,
       "_verification": {
         "approval_status": "APPROVED_BY_OWNER",

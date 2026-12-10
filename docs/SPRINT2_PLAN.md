@@ -62,13 +62,13 @@ Frontend (sau API tương ứng):
 
 - **Yêu cầu:** `FR09`, `FR16`, `FR20–FR23` (nền tảng danh mục), `FR50` (phần đọc công khai).
 - **Phụ thuộc:** Lát 7B (`Xong`); `S2-Q1` **đã chốt đầy đủ** tại `docs/data/sprint2_catalog_proposal.json` (5 ĐVHC 2025, 2 loài MVP, 8 hạng kích cỡ Phương án B; tọa độ `NULL`). Sẵn sàng triển khai khi có lệnh chính thức của chủ dự án.
-- **Migration cần tạo (khớp `sc_lobster_schema.sql`):**
-  1. `create_areas_table`: `id` (`INT UNSIGNED`), `parent_id` (`INT UNSIGNED NULL`, FK self), `code` (`VARCHAR(30) UNIQUE`), `name` (`VARCHAR(120)`), `level` (`VARCHAR(20) DEFAULT 'ward'`), `latitude` (`DECIMAL(10,7) NULL`), `longitude` (`DECIMAL(10,7) NULL`), `is_active` (`TINYINT(1) DEFAULT 1`). *(Ghi chú: schema không có `CHECK` trên `level`, nhưng giữ chuẩn cột đúng schema và validate enum `AreaLevel: district|ward|zone` ở ứng dụng.)*
+- **Migration cần tạo (khớp `sc_lobster_schema.sql`, kèm bổ sung `areas.sort_order` đã được chủ dự án duyệt):**
+  1. `create_areas_table`: `id` (`INT UNSIGNED`), `parent_id` (`INT UNSIGNED NULL`, FK self), `code` (`VARCHAR(30) UNIQUE`), `name` (`VARCHAR(120)`), `level` (`VARCHAR(20) DEFAULT 'ward'`), `latitude` (`DECIMAL(10,7) NULL`), `longitude` (`DECIMAL(10,7) NULL`), `sort_order` (`SMALLINT NOT NULL DEFAULT 0`), `is_active` (`TINYINT(1) DEFAULT 1`). *(Ghi chú: schema không có `CHECK` trên `level`, giữ chuẩn cột và validate enum `AreaLevel: district|ward|zone` ở ứng dụng.)*
   2. `create_lobster_species_table`: `id` (`SMALLINT UNSIGNED`), `code` (`VARCHAR(30) UNIQUE`), `name` (`VARCHAR(100)`), `scientific_name` (`VARCHAR(150) NULL`), `description` (`VARCHAR(500) NULL`), `sort_order` (`SMALLINT DEFAULT 0`), `is_active` (`TINYINT(1) DEFAULT 1`).
   3. `create_size_grades_table`: `id` (`SMALLINT UNSIGNED`), `code` (`VARCHAR(30) UNIQUE`), `name` (`VARCHAR(100)`), `min_weight_g` (`INT UNSIGNED NULL`), `max_weight_g` (`INT UNSIGNED NULL`), `sort_order` (`SMALLINT DEFAULT 0`), `is_active` (`TINYINT(1) DEFAULT 1`), `CHECK ck_size_range (max_weight_g IS NULL OR min_weight_g IS NULL OR max_weight_g >= min_weight_g)`.
-  - Seeder riêng `CatalogSeeder` thiết kế **idempotent dùng `code` làm khóa nhận diện** (`updateOrCreate` / `insertOrIgnore`), chỉ nạp dữ liệu chính thức sau khi chủ dự án xác nhận `S2-Q1`; tọa độ chưa xác minh bắt buộc để `NULL`.
+  - Seeder riêng `CatalogSeeder` thiết kế **idempotent dùng `code` làm khóa nhận diện** (`updateOrCreate` / `insertOrIgnore`), nạp dữ liệu chính thức S2-Q1 gồm `sort_order` 1..5 cho 5 khu vực; tọa độ chưa xác minh để `NULL`.
 - **Endpoint:**
-  - `GET /api/v1/areas` — Công khai (không cần đăng nhập) — Trả danh sách khu vực đang `is_active = 1` (hỗ trợ lọc `?level=...`, `?parent_id=...`, phân trang mặc định 20 / tối đa 100 hoặc toàn bộ có giới hạn an toàn `<= 100`). Mã: `200`, `422` (tham số lọc sai).
+  - `GET /api/v1/areas` — Công khai (không cần đăng nhập) — Trả danh sách khu vực đang `is_active = 1`, sắp xếp mặc định `sort_order ASC, id ASC` (trả `sort_order`, không trả `is_active`), hỗ trợ lọc `?level=...`, `?parent_id=...`, phân trang mặc định 20 / tối đa 100. Mã: `200`, `422` (tham số lọc/phân trang sai).
   - `GET /api/v1/lobster-species` — Công khai — Danh sách loại tôm `is_active = 1`, sắp xếp theo `sort_order, id`. Mã: `200`.
   - `GET /api/v1/size-grades` — Công khai — Danh sách phân hạng kích cỡ `is_active = 1`, sắp xếp theo `sort_order, id`. Mã: `200`.
 - **Quyền & chống IDOR:** Dữ liệu danh mục công khai, chỉ đọc; ẩn bản ghi `is_active = 0` khỏi API công khai; dùng Resource tường minh.

@@ -7,12 +7,15 @@ return [
     'confirmed' => ':attribute xác nhận không khớp.',
     'email' => ':attribute phải là địa chỉ email hợp lệ.',
     'in' => ':attribute không hợp lệ.',
+    'integer' => ':attribute phải là số nguyên.',
     'invalid' => 'Dữ liệu gửi lên không hợp lệ.',
     'profile_update_empty' => 'Vui lòng cung cấp ít nhất một thông tin hợp lệ để cập nhật.',
     'max' => [
+        'numeric' => ':attribute không được lớn hơn :max.',
         'string' => ':attribute không được dài hơn :max ký tự.',
     ],
     'min' => [
+        'numeric' => ':attribute phải lớn hơn hoặc bằng :min.',
         'string' => ':attribute phải có ít nhất :min ký tự.',
     ],
     'password' => [
@@ -36,5 +39,9 @@ return [
         'address' => 'địa chỉ',
         'note' => 'ghi chú',
         'profile' => 'hồ sơ',
+        'level' => 'cấp khu vực',
+        'parent_id' => 'khu vực cha',
+        'per_page' => 'số bản ghi mỗi trang',
+        'page' => 'số trang',
     ],
 ];
