@@ -1,0 +1,69 @@
+{
+  "_meta": {
+    "purpose": "Mẫu trống dữ liệu danh mục S2-Q1 chờ chủ dự án điền và xác nhận trước khi viết Seeder chính thức (Lát 2.1).",
+    "status": "TEMPLATE_ONLY_NOT_OFFICIAL_DATA",
+    "rules": [
+      "KHÔNG coi các giá trị placeholder <...> trong file này là dữ liệu chính thức.",
+      "Seeder chính thức sẽ chạy idempotent theo trường 'code' (updateOrCreate / insertOrIgnore).",
+      "Khu vực chưa có tọa độ tâm xác thực bắt buộc để latitude: null và longitude: null.",
+      "areas.level chỉ nhận một trong ba giá trị: district | ward | zone.",
+      "size_grades.min_weight_g và max_weight_g tính bằng gram (số nguyên >= 0 hoặc null); nếu cả hai khác null thì bắt buộc max_weight_g >= min_weight_g."
+    ]
+  },
+  "areas": [
+    {
+      "code": "<MA_KHU_VUC_CHA>",
+      "name": "<Tên khu vực cấp trên>",
+      "level": "district",
+      "parent_code": null,
+      "latitude": null,
+      "longitude": null,
+      "is_active": true
+    },
+    {
+      "code": "<MA_KHU_VUC_CON_1>",
+      "name": "<Tên khu vực con 1>",
+      "level": "ward",
+      "parent_code": "<MA_KHU_VUC_CHA>",
+      "latitude": null,
+      "longitude": null,
+      "is_active": true
+    }
+  ],
+  "lobster_species": [
+    {
+      "code": "<MA_LOAI_TOM_1>",
+      "name": "<Tên loại tôm 1>",
+      "scientific_name": null,
+      "description": null,
+      "sort_order": 1,
+      "is_active": true
+    },
+    {
+      "code": "<MA_LOAI_TOM_2>",
+      "name": "<Tên loại tôm 2>",
+      "scientific_name": null,
+      "description": null,
+      "sort_order": 2,
+      "is_active": true
+    }
+  ],
+  "size_grades": [
+    {
+      "code": "<MA_PHAN_HANG_1>",
+      "name": "<Tên hiển thị phân hạng kích cỡ 1>",
+      "min_weight_g": null,
+      "max_weight_g": null,
+      "sort_order": 1,
+      "is_active": true
+    },
+    {
+      "code": "<MA_PHAN_HANG_2>",
+      "name": "<Tên hiển thị phân hạng kích cỡ 2>",
+      "min_weight_g": null,
+      "max_weight_g": null,
+      "sort_order": 2,
+      "is_active": true
+    }
+  ]
+}
