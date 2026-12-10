@@ -31,7 +31,7 @@ trait ProfileTestSupport
             ];
         }
 
-        DB::table('roles')->insert($roleFixtures);
+        DB::table('roles')->insertOrIgnore($roleFixtures);
     }
 
     protected function createUser(

@@ -57,3 +57,17 @@ PATCH accepts partial updates to `full_name` and `phone` for every role. TRADER
 accounts can also update `business_name`, `address`, and `note`; empty strings
 clear those values. Identity, role, status, password, and unknown fields are
 ignored. A request without an editable field returns `422`.
+
+## Admin provisioning (Artisan CLI)
+
+ADMIN accounts cannot be registered via HTTP API (`POST /api/v1/auth/register`
+always rejects `ADMIN`). Provision administrators from the server CLI after
+running `php artisan db:seed --class=RoleSeeder`:
+
+```bash
+php artisan sc-lobster:create-admin
+```
+
+Optional non-secret flags `--name`, `--email`, and `--phone` may be provided;
+passwords are always prompted securely via hidden input (`secret`) and are never
+accepted as CLI arguments or printed to output.
