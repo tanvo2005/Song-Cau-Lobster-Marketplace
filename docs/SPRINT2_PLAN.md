@@ -1,7 +1,8 @@
 # Kế hoạch triển khai Sprint 2 – Hộ nuôi và Nguồn cung (SC-Lobster)
 
 > **Loại tài liệu:** Kế hoạch triển khai chi tiết Sprint 2 (chỉ lập kế hoạch, chưa viết code/migration).
-> **Ngày lập:** 10/12/2026
+> **Trạng thái:** Đã được chủ dự án phê duyệt phân rã 12 lát (2.1–2.12) và đã chốt `S2-Q2` đến `S2-Q8`; **đang chờ dữ liệu danh mục chính thức `S2-Q1`** trước khi bắt đầu Lát 2.1.
+> **Ngày cập nhật:** 10/12/2026
 > **Nguồn đối chiếu:** `CONVENTIONS.md`, `AI_WORKFLOW.md`, `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/API_AUTH.md`, `docs/adr/0001-javascript-frontend.md`, `docs/adr/0002-auth-token-local-storage.md`, `docs/PRD_SC-Lobster_v1.1.docx`, `docs/SDPS_SC-Lobster_v1.1.docx`, `docs/database/sc_lobster_schema.sql`, và mã nguồn hiện có (`backend/routes/api.php`, `backend/bootstrap/app.php`, `backend/app/Providers/AppServiceProvider.php`, `backend/app/Http/Middleware/*`, `backend/app/Services/User/ProfileService.php`, `backend/app/Support/VietnamesePhoneNumber.php`, `backend/config/filesystems.php`, `backend/tests/TestCase.php`, `backend/tests/Feature/User/Concerns/ProfileTestSupport.php`, `frontend/src/App.jsx`, `frontend/src/features/dashboard/`).
 > **Quy ước hệ mã:** Dùng hệ mã yêu cầu của **PRD v1.1** (`US05–US09`, `US23–US24`, `FR07–FR18`, `FR48–FR50`, `BR04–BR08`, `BR23–BR24`, `NFR04`, `NFR05`, `NFR14`, `NFR15`, `AC03–AC07`, `AC18`).
 
@@ -60,7 +61,7 @@ Frontend (sau API tương ứng):
 ### Lát 2.1 (ROADMAP: S2-01) — Danh mục nền tảng (`areas`, `lobster_species`, `size_grades`)
 
 - **Yêu cầu:** `FR09`, `FR16`, `FR20–FR23` (nền tảng danh mục), `FR50` (phần đọc công khai).
-- **Phụ thuộc:** Lát 7B đã xác nhận `Xong`; **bị chặn bởi** dữ liệu danh mục thật do chủ dự án cung cấp (`S2-Q1`).
+- **Phụ thuộc:** Lát 7B (`Xong`); **còn bị chặn duy nhất bởi `S2-Q1`** (chờ chủ dự án cung cấp và xác nhận dữ liệu danh mục chính thức ở mục 5.2).
 - **Migration cần tạo (khớp `sc_lobster_schema.sql`):**
   1. `create_areas_table`: `id` (`INT UNSIGNED`), `parent_id` (`INT UNSIGNED NULL`, FK self), `code` (`VARCHAR(30) UNIQUE`), `name` (`VARCHAR(120)`), `level` (`VARCHAR(20) DEFAULT 'ward'`), `latitude` (`DECIMAL(10,7) NULL`), `longitude` (`DECIMAL(10,7) NULL`), `is_active` (`TINYINT(1) DEFAULT 1`). *(Ghi chú: schema không có `CHECK` trên `level`, nhưng đề xuất giữ chuẩn cột đúng schema và validate enum `AreaLevel: district|ward|zone` ở ứng dụng.)*
   2. `create_lobster_species_table`: `id` (`SMALLINT UNSIGNED`), `code` (`VARCHAR(30) UNIQUE`), `name` (`VARCHAR(100)`), `scientific_name` (`VARCHAR(150) NULL`), `description` (`VARCHAR(500) NULL`), `sort_order` (`SMALLINT DEFAULT 0`), `is_active` (`TINYINT(1) DEFAULT 1`).
@@ -103,7 +104,7 @@ Frontend (sau API tương ứng):
   - `TRADER`, `CUSTOMER`, `ADMIN` bị chặn `403`; chưa đăng nhập `401`; tài khoản `locked` bị chặn `403`.
   - IDOR: Farmer B gọi `GET`/`PATCH /api/v1/farmer/farm` không bao giờ thấy hoặc sửa được farm của Farmer A.
 - **Cố ý không làm:** Xóa hộ nuôi (do ràng buộc `UNIQUE owner_user_id` + soft delete), API xem hộ nuôi công khai (thuộc Sprint 3), đa hộ nuôi trên 1 tài khoản.
-- **Rủi ro:** Quy tắc khi hộ đã `verified` sửa thông tin định danh (`S2-Q8`).
+- **Rủi ro & lưu ý đã chốt (`S2-Q8`):** Khi hộ nuôi đã ở trạng thái `verified` mà cập nhật thông tin định danh (`name`, `representative_name`, `address`, `area_id`), vẫn giữ nguyên `verified` nhưng **bắt buộc ghi `audit_logs`** với action `farm.updated_after_verified` (`old_values`/`new_values`). Do thứ tự lát giữ nguyên `2.1 -> 2.12` (và trước Lát 2.6 chưa có luồng chuyển hộ sang `verified`), cơ chế ghi audit này được nối vào `FarmService` ngay sau khi Lát 2.4 (`audit_logs`) và Lát 2.6 hoàn tất (hoặc có test riêng tại Lát 2.6).
 - **Độ lớn ước lượng:** **M** (~280–340 dòng).
 
 ---
@@ -111,7 +112,7 @@ Frontend (sau API tương ứng):
 ### Lát 2.3 (ROADMAP: S2-03) — Bè nuôi (`rafts`) & riêng tư tọa độ
 
 - **Yêu cầu:** `US06`, `FR08`, `FR09`, `BR24`, `NFR15`, `AC04`, `AC18` (phần vị trí).
-- **Phụ thuộc:** Lát 2.2 (`farms`). **Chờ chốt trước khi code:** `S2-Q5` (hành vi khi ngừng sử dụng bè đang có tin), `S2-Q6` (khóa `location_visibility = area_only` trong MVP).
+- **Phụ thuộc:** Lát 2.2 (`farms`). *(Đã chốt `S2-Q5`, `S2-Q6`: không cung cấp API xóa bè, dùng `active/inactive`; cho phép ngừng sử dụng bè đang gắn tin hiện có nhưng không cho gắn bè `inactive` vào tin mới; khóa cứng `location_visibility = 'area_only'` ở API MVP.)*
 - **Migration cần tạo (khớp `sc_lobster_schema.sql`):**
   - `create_rafts_table`: `id`, `farm_id` (`BIGINT UNSIGNED`, FK `farms.id`), `code` (`VARCHAR(30)`), `name` (`VARCHAR(120) NULL`), `area_id` (`INT UNSIGNED`, FK `areas.id`), `latitude` (`DECIMAL(10,7) NULL`), `longitude` (`DECIMAL(10,7) NULL`), `location_visibility` (`VARCHAR(15) DEFAULT 'area_only'`), `status` (`VARCHAR(15) DEFAULT 'active'`), `note` (`VARCHAR(500) NULL`), `timestamps`, `softDeletes`; `UNIQUE uq_rafts_farm_code (farm_id, code)`; `KEY idx_rafts_area (area_id)`; `CHECK ck_rafts_vis`, `CHECK ck_rafts_status`, `CHECK ck_rafts_exact`.
 - **Endpoint:**
@@ -161,7 +162,7 @@ Frontend (sau API tương ứng):
 ### Lát 2.5 (ROADMAP: S2-05) — Gửi hồ sơ xác minh hộ nuôi & lưu trữ tài liệu riêng tư
 
 - **Yêu cầu:** `US07`, `FR10`, `FR12`, `BR23`, `NFR05`, `AC18` (phần tài liệu xác minh).
-- **Phụ thuộc:** Lát 2.2 (`farms`), Lát 2.4 (`audit_logs`). **Chờ chốt trước khi code:** `S2-Q8` (bộ loại tài liệu xác minh bắt buộc nếu có).
+- **Phụ thuộc:** Lát 2.2 (`farms`), Lát 2.4 (`audit_logs`). *(Đã chốt `S2-Q8`: yêu cầu tối thiểu 1, tối đa 5 tệp thuộc `id_card`, `license`, `raft_photo`, `other`; chưa bắt buộc đủ từng loại.)*
 - **Cấu hình hạ tầng:**
   - Thêm disk `'private'` vào `backend/config/filesystems.php` (`driver => 'local'`, `root => storage_path('app/private')`, `serve => false`, `visibility => 'private'`).
   - Đăng ký `RateLimiter::for('verification-upload', ...)` trong `AppServiceProvider`.
@@ -198,7 +199,7 @@ Frontend (sau API tương ứng):
   - `GET /api/v1/admin/verification-requests/{verificationRequest}` — `auth:sanctum`, `active`, `role:ADMIN` — Xem chi tiết hồ sơ (thông tin hộ nuôi, danh sách tài liệu kèm link tải qua `/api/v1/verification-documents/{document}/download`). Mã: `200`, `403`, `404`.
   - `POST /api/v1/admin/verification-requests/{verificationRequest}/approve` — `auth:sanctum`, `active`, `role:ADMIN` — Duyệt hồ sơ (`review_note` tùy chọn). Trong transaction + `lockForUpdate()` trên `verification_requests` và `farms`: chuyển request `pending -> approved`, đặt `reviewed_by`, `reviewed_at`; cập nhật `farms.verification_status = 'verified'`, `farms.verified_at = now()`; ghi `audit_logs`. Mã: `200`, `403`, `404`, `409` (hồ sơ không ở trạng thái `pending`).
   - `POST /api/v1/admin/verification-requests/{verificationRequest}/reject` — `auth:sanctum`, `active`, `role:ADMIN` — Từ chối hồ sơ (`review_note` **bắt buộc**, 5–500 ký tự). Trong transaction + `lockForUpdate()`: chuyển request `pending -> rejected`, đặt `reviewed_by`, `reviewed_at`, `review_note`; cập nhật `farms.verification_status = 'rejected'`, `farms.verified_at = null`; ghi `audit_logs`. Mã: `200`, `403`, `404`, `409` (không ở `pending`), `422` (thiếu/sai `review_note`).
-- **Quyền & chống IDOR:** Chỉ `ADMIN` (kiểm tra bởi `role:ADMIN` ở server theo `BR04`). `FARMER` (kể cả chủ hộ), `TRADER`, `CUSTOMER` nhận `403`. Khi Admin tải tài liệu xác minh qua endpoint Lát 2.5, ghi `audit_logs` (`verification.document.view`).
+- **Quyền & chống IDOR:** Chỉ `ADMIN` (kiểm tra bởi `role:ADMIN` ở server theo `BR04`). `FARMER` (kể cả chủ hộ), `TRADER`, `CUSTOMER` nhận `403`. Khi Admin tải tài liệu xác minh qua endpoint Lát 2.5, ghi `audit_logs` (`verification.document.view`). Đồng thời hoàn thiện kết nối ghi `audit_logs` (`farm.updated_after_verified`) khi hộ đã `verified` cập nhật thông tin định danh theo `S2-Q8`.
 - **Test cần có:**
   - Admin liệt kê và lọc hàng đợi `pending/approved/rejected` có phân trang.
   - Admin duyệt hồ sơ `pending` → `200`, `farms.verification_status = verified`, `verified_at != null`, `pending_farm_id = null`, có `audit_logs`.
@@ -215,15 +216,15 @@ Frontend (sau API tương ứng):
 ### Lát 2.7 (ROADMAP: S2-07 + S2-09) — Tin đăng nguồn cung phía Hộ nuôi (CRUD, số lượng, chuyển trạng thái)
 
 - **Yêu cầu:** `US08`, `US09`, `FR13`, `FR14`, `FR15`, `FR16` (phần thông tin sản phẩm & giá tham khảo), `FR17`, `BR05`, `BR06`, `BR07`, `BR08`, `AC06`, `AC07`.
-- **Phụ thuộc:** Lát 2.3 (`rafts`). **Chờ chốt trước khi code:** `S2-Q2` (`area_id` đồng bộ), `S2-Q3` (sửa tin đã `open`), `S2-Q4` (tự chuyển `sold_out` khi `available_quantity_kg = 0`), `S2-Q5` (xóa mềm tin nháp & bè `inactive`).
+- **Phụ thuộc:** Lát 2.3 (`rafts`). *(Đã chốt `S2-Q2`, `S2-Q3`, `S2-Q4`, `S2-Q5`: server tự suy `area_id` và đồng bộ các tin chưa `closed` trong cùng transaction khi bè đổi khu vực; sửa số lượng/ngày thu hoạch giữ trạng thái, sửa nội dung cốt lõi chuyển `pending_review`; `available_quantity_kg = 0` tự chuyển `sold_out`, ràng buộc `available_quantity_kg <= expected_quantity_kg`; chỉ xóa mềm khi `draft`.)*
 - **Migration cần tạo (khớp `sc_lobster_schema.sql`):**
   - `create_supply_listings_table`: đủ toàn bộ cột `id`, `farm_id`, `raft_id` (`NULL`), `species_id`, `size_grade_id`, `area_id`, `title` (`VARCHAR(200)`), `description` (`TEXT NULL`), `reference_price` (`DECIMAL(15,0) NULL`), `expected_quantity_kg` (`DECIMAL(12,3)`), `available_quantity_kg` (`DECIMAL(12,3)`), `expected_harvest_date` (`DATE NULL`), `status` (`VARCHAR(20) DEFAULT 'draft'`), `rejected_reason` (`VARCHAR(500) NULL`), `published_at` (`DATETIME NULL`), `closed_at` (`DATETIME NULL`), `timestamps`, `softDeletes`; các index `idx_listing_search`, `idx_listing_qty`, `idx_listing_farm`, `FULLTEXT KEY ft_listing_text (title, description) WITH PARSER ngram`; 5 FK; `CHECK ck_listing_status`, `CHECK ck_listing_qty (expected_quantity_kg > 0 AND available_quantity_kg >= 0)`, `CHECK ck_listing_price (reference_price IS NULL OR reference_price >= 0)`.
 - **Endpoint (tất cả thuộc `auth:sanctum`, `active`, `role:FARMER`):**
   - `GET /api/v1/farmer/supply-listings` — Danh sách tin của chính hộ nuôi (phân trang, lọc `?status=...`, `?species_id=...`). Mã: `200`, `409` (chưa có farm).
   - `POST /api/v1/farmer/supply-listings` — Tạo tin đăng mới (mặc định `status = 'draft'`; `area_id` tự suy từ bè nếu có `raft_id`, ngược lại từ `farm.area_id`; hộ chưa xác minh vẫn được tạo theo QĐ #4; `raft_id` nếu truyền phải thuộc chính hộ và đang `active`). Mã: `201`, `409` (chưa có farm), `422` (số lượng âm/`<= 0`, giá âm, `raft_id` của hộ khác hoặc `inactive`, `species_id`/`size_grade_id` không tồn tại hoặc `is_active = 0`).
   - `GET /api/v1/farmer/supply-listings/{listing}` — Xem chi tiết tin của mình (`SupplyListingPolicy::view`). Mã: `200`, `403`, `404`.
-  - `PATCH /api/v1/farmer/supply-listings/{listing}` — Cập nhật thông tin tin đăng (`SupplyListingPolicy::update`). Nếu đang `draft`/`rejected`: sửa thẳng; nếu đang `open`/`sold_out`: sửa trường vận hành giữ trạng thái, sửa trường nội dung cốt lõi chuyển về `pending_review` (chờ xác nhận `S2-Q3`); cấm sửa khi `pending_review`, `closed`, `hidden` (`409`). Mã: `200`, `403`, `404`, `409`, `422`.
-  - `PATCH /api/v1/farmer/supply-listings/{listing}/quantity` — Cập nhật nhanh `available_quantity_kg` (và tùy chọn `expected_quantity_kg`) cho tin `open`/`sold_out`/`draft` (BR06, BR07; không âm; xử lý tự chuyển `sold_out` khi `= 0` theo `S2-Q4`). Mã: `200`, `403`, `409`, `422`.
+  - `PATCH /api/v1/farmer/supply-listings/{listing}` — Cập nhật thông tin tin đăng (`SupplyListingPolicy::update`). Nếu đang `draft`/`rejected`: sửa thẳng; nếu đang `open`/`sold_out`: sửa trường số lượng hoặc `expected_harvest_date` giữ nguyên trạng thái (riêng `available_quantity_kg = 0` tự chuyển `sold_out`), còn sửa nội dung cốt lõi (`title`, `description`, `species_id`, `size_grade_id`, `raft_id`, `reference_price`) sẽ tự chuyển về `pending_review` (`S2-Q3`); cấm sửa khi `pending_review`, `closed`, `hidden` (`409`). Mã: `200`, `403`, `404`, `409`, `422`.
+  - `PATCH /api/v1/farmer/supply-listings/{listing}/quantity` — Cập nhật nhanh `available_quantity_kg` (và tùy chọn `expected_quantity_kg`) cho tin `open`/`sold_out`/`draft` (BR06, BR07; không âm; bắt buộc `available_quantity_kg <= expected_quantity_kg`; khi tin `open` cập nhật về `0` tự chuyển `sold_out` theo `S2-Q4`). Mã: `200`, `403`, `409`, `422`.
   - `POST /api/v1/farmer/supply-listings/{listing}/submit` — Gửi duyệt (`draft -> pending_review` hoặc `rejected -> pending_review`; yêu cầu `available_quantity_kg > 0`; xóa `rejected_reason`). Mã: `200`, `403`, `409`, `422`.
   - `POST /api/v1/farmer/supply-listings/{listing}/mark-sold-out` — Đánh dấu tạm hết (`open -> sold_out`). Mã: `200`, `403`, `409`.
   - `POST /api/v1/farmer/supply-listings/{listing}/reopen` — Mở lại khi có hàng (`sold_out -> open`, yêu cầu `available_quantity_kg > 0` hoặc nhận số lượng mới `> 0`). Mã: `200`, `403`, `409`, `422`.
@@ -241,7 +242,7 @@ Frontend (sau API tương ứng):
   - IDOR: Farmer B không xem/sửa/gửi duyệt/đóng/xóa được tin của Farmer A (`403`); Farmer A không gắn được `raft_id` của Farmer B vào tin của mình.
   - Không ai khác ngoài `FARMER` gọi được `/farmer/supply-listings*` (`403`).
 - **Cố ý không làm:** Tìm kiếm/lọc công khai (`S3-01`), chi tiết công khai (`S3-02`), upload ảnh (`2.8`), Admin duyệt tin (`2.9`).
-- **Rủi ro:** Bè nuôi đổi `area_id` sau khi đã tạo tin (cần chốt đồng bộ ở `S2-Q2`); số thập phân khối lượng 3 chữ số lẻ (`DECIMAL(12,3)`).
+- **Rủi ro:** Số thập phân khối lượng 3 chữ số lẻ (`DECIMAL(12,3)`) cần so sánh chính xác bằng `bcmath`/chuỗi thập phân (không dùng float PHP); đồng bộ `area_id` khi bè đổi khu vực phải bọc trong cùng `DB::transaction` (`S2-Q2`).
 - **Độ lớn ước lượng:** **L** (~360–400 dòng).
 
 ---
@@ -249,13 +250,13 @@ Frontend (sau API tương ứng):
 ### Lát 2.8 (ROADMAP: S2-08) — Ảnh tin đăng nguồn cung (`supply_images`)
 
 - **Yêu cầu:** `FR16` (lưu hình ảnh nguồn cung), `NFR04`, `NFR05`.
-- **Phụ thuộc:** Lát 2.7 (`supply_listings`). **Chờ chốt trước khi code:** `S2-Q7` (số ảnh tối đa/tin, dung lượng tối đa/ảnh).
+- **Phụ thuộc:** Lát 2.7 (`supply_listings`). *(Đã chốt `S2-Q3`, `S2-Q7`: `JPG/JPEG/PNG/WEBP`, cấm `SVG`, tối đa 5 MB/ảnh và 8 ảnh/tin, lưu đường dẫn tương đối trên disk `public`, đổi tên UUID, kiểm MIME thật & nội dung ảnh ở server; thay đổi ảnh trên tin `open`/`sold_out` tự chuyển tin về `pending_review` để Admin duyệt lại.)*
 - **Migration cần tạo (khớp `sc_lobster_schema.sql`):**
   - `create_supply_images_table`: `id`, `listing_id` (`BIGINT UNSIGNED`, FK `supply_listings.id ON DELETE CASCADE`), `url` (`VARCHAR(500)`), `cloudinary_public_id` (`VARCHAR(255) NULL`), `sort_order` (`SMALLINT DEFAULT 0`), `is_cover` (`TINYINT(1) DEFAULT 0`), `created_at` (`TIMESTAMP NULL`); `KEY idx_simg_listing (listing_id, sort_order)`.
 - **Endpoint (tất cả thuộc `auth:sanctum`, `active`, `role:FARMER` + `SupplyListingPolicy::update`):**
-  - `POST /api/v1/farmer/supply-listings/{listing}/images` (`throttle:supply-image-upload`) — Tải lên 1 hoặc nhiều ảnh (`multipart/form-data`), kiểm MIME thật (`image/jpeg`, `image/png`, `image/webp`) + `getimagesize()`, đổi tên UUID lưu vào disk `public` (`supply-images/{listing_id}/{uuid}.{ext}`). Ảnh đầu tiên của tin tự động đặt `is_cover = true`; tổng số ảnh của tin không vượt ngưỡng (đề xuất 8 ảnh). Mã: `201`, `403`, `404`, `409` (tin đang `pending_review`/`closed`/`hidden`), `422` (sai định dạng/SVG, vượt dung lượng, vượt tổng số ảnh), `429`.
-  - `PATCH /api/v1/farmer/supply-listings/{listing}/images/{image}` — Đặt làm ảnh bìa (`is_cover = true` tự bỏ cờ `is_cover` các ảnh khác trong transaction) và/hoặc đổi `sort_order`. Mã: `200`, `403`, `404` (`image` không thuộc `listing`), `409`, `422`.
-  - `DELETE /api/v1/farmer/supply-listings/{listing}/images/{image}` — Xóa bản ghi DB trong transaction rồi xóa file vật lý trên disk `public`; nếu xóa ảnh đang là `is_cover`, tự chuyển `is_cover = true` sang ảnh kế tiếp theo `sort_order`. Mã: `204`, `403`, `404`, `409`.
+  - `POST /api/v1/farmer/supply-listings/{listing}/images` (`throttle:supply-image-upload`) — Tải lên 1 hoặc nhiều ảnh (`multipart/form-data`), kiểm MIME thật (`image/jpeg`, `image/png`, `image/webp`) + `getimagesize()`, đổi tên UUID lưu đường dẫn tương đối vào disk `public` (`supply-images/{listing_id}/{uuid}.{ext}`). Ảnh đầu tiên của tin tự động đặt `is_cover = true`; tổng số ảnh của tin `<= 8`, mỗi ảnh `<= 5 MB`. Nếu tin đang `open`/`sold_out`, tự chuyển về `pending_review` trong cùng transaction (`S2-Q3`). Mã: `201`, `403`, `404`, `409` (tin đang `pending_review`/`closed`/`hidden`), `422` (sai định dạng/SVG, vượt dung lượng, vượt 8 ảnh), `429`.
+  - `PATCH /api/v1/farmer/supply-listings/{listing}/images/{image}` — Đặt làm ảnh bìa (`is_cover = true` tự bỏ cờ `is_cover` các ảnh khác trong transaction) và/hoặc đổi `sort_order`; nếu tin đang `open`/`sold_out`, tự chuyển về `pending_review` (`S2-Q3`). Mã: `200`, `403`, `404` (`image` không thuộc `listing`), `409`, `422`.
+  - `DELETE /api/v1/farmer/supply-listings/{listing}/images/{image}` — Xóa bản ghi DB trong transaction rồi xóa file vật lý trên disk `public`; nếu xóa ảnh đang là `is_cover`, tự chuyển `is_cover = true` sang ảnh kế tiếp theo `sort_order`; nếu tin đang `open`/`sold_out`, tự chuyển về `pending_review` (`S2-Q3`). Mã: `204`, `403`, `404`, `409`.
 - **Quyền & chống IDOR:**
   - Kiểm tra cả sở hữu `$listing->farm->owner_user_id === $user->id` lẫn ràng buộc `$image->listing_id === $listing->id` (tránh IDOR sửa/xóa ảnh của tin khác qua đường dẫn lồng nhau).
 - **Test cần có:**
@@ -376,13 +377,13 @@ Frontend (sau API tương ứng):
 
 | Từ trạng thái | Sang trạng thái | Ai được chuyển | Endpoint | Điều kiện & Tác dụng phụ |
 |---|---|---|---|---|
-| *(chưa có)* | `draft` | `FARMER` (chủ hộ) | `POST /api/v1/farmer/supply-listings` | Hộ đã có `farms`; `expected_quantity_kg > 0`, `available_quantity_kg >= 0`. |
+| *(chưa có)* | `draft` | `FARMER` (chủ hộ) | `POST /api/v1/farmer/supply-listings` | Hộ đã có `farms`; `expected_quantity_kg > 0`, `0 <= available_quantity_kg <= expected_quantity_kg` (`S2-Q4`). |
 | `draft` | `pending_review` | `FARMER` (chủ tin) | `POST /api/v1/farmer/supply-listings/{id}/submit` | `available_quantity_kg > 0`; xóa `rejected_reason`. |
 | `rejected` | `pending_review` | `FARMER` (chủ tin) | `POST /api/v1/farmer/supply-listings/{id}/submit` | Sau khi hộ nuôi sửa tin; `available_quantity_kg > 0`; xóa `rejected_reason`. |
 | `pending_review` | `open` | `ADMIN` | `POST /api/v1/admin/supply-listings/{id}/approve` | Đặt `published_at = now()`, xóa `rejected_reason`; ghi `listing_reviews(approve)` + `audit_logs`. |
 | `pending_review` | `rejected` | `ADMIN` | `POST /api/v1/admin/supply-listings/{id}/reject` | `reason` **bắt buộc**; lưu `rejected_reason`; ghi `listing_reviews(reject)` + `audit_logs`. |
-| `open` | `pending_review` | `FARMER` (chủ tin) | `PATCH /api/v1/farmer/supply-listings/{id}` | *(Theo đề xuất `S2-Q3`)* Tự chuyển khi sửa nội dung cốt lõi (tiêu đề, mô tả, loại tôm, kích cỡ, bè, giá tham khảo) để đảm bảo `BR05`. |
-| `open` | `sold_out` | `FARMER` (chủ tin) | `POST .../mark-sold-out` *(hoặc tự động qua `PATCH .../quantity` khi `available_quantity_kg = 0` theo `S2-Q4`)* | `BR06`, `BR07`. |
+| `open`, `sold_out` | `pending_review` | `FARMER` (chủ tin) | `PATCH /api/v1/farmer/supply-listings/{id}` hoặc `POST/PATCH/DELETE .../images*` | *(Đã chốt `S2-Q3`)* Tự chuyển khi sửa nội dung cốt lõi (`title`, `description`, `species_id`, `size_grade_id`, `raft_id`, `reference_price`) hoặc thay đổi hình ảnh để đảm bảo `BR05`. |
+| `open` | `sold_out` | `FARMER` (chủ tin) | `POST .../mark-sold-out` hoặc tự động qua `PATCH .../quantity` khi `available_quantity_kg = 0` | *(Đã chốt `S2-Q4`)* `BR06`, `BR07`. |
 | `sold_out` | `open` | `FARMER` (chủ tin) | `POST /api/v1/farmer/supply-listings/{id}/reopen` | Yêu cầu `available_quantity_kg > 0` (giữ hoặc truyền số lượng mới `> 0`). |
 | `open`, `sold_out` | `hidden` | `ADMIN` | `POST /api/v1/admin/supply-listings/{id}/hide` | `reason` **bắt buộc**; ghi `listing_reviews(hide)` + `audit_logs`. |
 | `hidden` | `open` hoặc `sold_out` | `ADMIN` | `POST /api/v1/admin/supply-listings/{id}/unhide` | Về `open` nếu `available_quantity_kg > 0`, ngược lại về `sold_out`; ghi `listing_reviews(unhide)` + `audit_logs`. |
@@ -395,48 +396,67 @@ Frontend (sau API tương ứng):
 
 ## 4. Các điểm mơ hồ / mâu thuẫn giữa PRD, SDPS, Schema và Quy ước
 
-| # | Điểm mơ hồ / mâu thuẫn | Nguồn liên quan | Đề xuất xử lý |
+| # | Điểm mơ hồ / mâu thuẫn | Nguồn liên quan | Hướng xử lý / Quyết định |
 |---|---|---|---|
-| 1 | **`area_id` xuất hiện ở cả 3 bảng `farms`, `rafts`, `supply_listings`:** Schema ghi `supply_listings.area_id` là denormalize từ bè/hộ, nhưng chưa chốt khi tin chọn `raft_id` thì client có được gửi `area_id` tự do không, và khi bè (hoặc hộ) đổi `area_id` thì các tin đã tạo có tự cập nhật không. | `sc_lobster_schema.sql` (dòng 114, 135, 198), `FR09`, `FR23` | **Đề xuất:** Server tự suy ra `listing.area_id` (`raft.area_id` nếu có `raft_id`, ngược lại `farm.area_id`), không cho client ghi đè tùy ý. Khi bè đổi `area_id`, tự đồng bộ `area_id` cho các tin chưa kết thúc (`status != 'closed'`) gắn với bè đó trong cùng transaction; giữ nguyên tin `closed` như lịch sử. |
-| 2 | **Sửa tin đang `open` / `sold_out`:** `FR14` cho phép sửa tin, nhưng `BR05` bắt buộc chỉ tin được duyệt mới công khai. Nếu cho sửa thẳng tiêu đề/mô tả/loại tôm/giá khi đang `open`, người bán có thể lách kiểm duyệt. | `PRD FR14, FR15, BR05, BR06` | **Đề xuất:** (a) Các trường vận hành (`available_quantity_kg`, `expected_quantity_kg`, `expected_harvest_date`, `open <-> sold_out`, `-> closed`) sửa thẳng không mất trạng thái `open`. (b) Sửa nội dung cốt lõi (`title`, `description`, `species_id`, `size_grade_id`, `raft_id`, `reference_price`) khi tin đang `open`/`sold_out` sẽ tự chuyển về `pending_review` để Admin duyệt lại. Tin đang `pending_review`/`closed`/`hidden` không cho sửa nội dung. |
-| 3 | **`available_quantity_kg = 0` và quan hệ với `expected_quantity_kg`:** Schema chỉ kiểm `expected_quantity_kg > 0 AND available_quantity_kg >= 0`, không ràng buộc `available_quantity_kg <= expected_quantity_kg` và chưa nêu khi cập nhật về `0` có tự chuyển `sold_out` không. | `sc_lobster_schema.sql` (dòng 223), `FR15`, `FR17`, `BR06`, `BR07` | **Đề xuất:** Khi tin `open` được cập nhật `available_quantity_kg = 0`, tự chuyển `sold_out` (và khi `sold_out` được cập nhật `available_quantity_kg > 0` qua `reopen`, tự chuyển lại `open`). Ràng buộc ở tầng ứng dụng `available_quantity_kg <= expected_quantity_kg` (cho phép tăng cả hai cùng lúc nếu thực thu nhiều hơn dự kiến). |
-| 4 | **Hạn chế của `FULLTEXT KEY ft_listing_text (title, description) WITH PARSER ngram`:** MySQL 8 hỗ trợ `ngram`, nhưng tìm kiếm tiếng Việt không dấu/có dấu có thể nhạy cảm với `ngram_token_size=2` và collation; ngoài ra trên SQLite (nếu ai đó đổi driver test) sẽ lỗi cú pháp. | `sc_lobster_schema.sql` (dòng 216), `FR19`, `NFR02` | **Đề xuất:** Giữ nguyên `FULLTEXT ... WITH PARSER ngram` trong migration Lát 2.7 đúng schema (dự án đang test trực tiếp trên MySQL 8 `sc_lobster_test`). Ghi nhận rủi ro tìm tiếng Việt không dấu để kiểm thử & tinh chỉnh ở Sprint 3 (`S3-01`, `S3-07`). |
-| 5 | **Quyền Admin xem/tải `verification_documents`:** Cần làm rõ phạm vi tải tệp xác minh của Admin và việc ghi vết khi xem tài liệu nhạy cảm. | `BR23`, `NFR05`, `NFR14`, `CONVENTIONS.md` mục 3 | **Đề xuất:** Chỉ chủ hộ sở hữu và `ADMIN` được tải qua `GET /api/v1/verification-documents/{document}/download`. Mọi lượt tải của Admin đều ghi `audit_logs` (`verification.document.view`, không lưu nội dung tệp hay `storage_path`). |
-| 6 | **Xóa mềm (`deleted_at`) với dữ liệu đang có tham chiếu (`farms`, `rafts`, `supply_listings`):** Bảng `farms` có `UNIQUE(owner_user_id)` và `rafts` có `UNIQUE(farm_id, code)` sẽ va chạm với bản ghi đã xóa mềm; xóa mềm bè đang gắn tin `open` hoặc xóa mềm tin đã công khai làm đứt tham chiếu. | `sc_lobster_schema.sql` (dòng 120–122, 143–145, 211), `FR08` | **Đề xuất:** (a) Không mở API xóa `farms` ở Sprint 2. (b) Với `rafts`: dùng `status = inactive` (`FR08` "ngừng sử dụng"), không mở API xóa mềm; không cho gắn bè `inactive` vào tin mới (và hỏi chủ dự án: có chặn `deactivate` bè đang có tin `open`/`pending_review` không). (c) Với `supply_listings`: chỉ cho xóa mềm khi `status = 'draft'`; tin đã từng duyệt/mở chỉ được chuyển `closed`. |
-| 7 | **`rafts.location_visibility` (`area_only \| exact`) mâu thuẫn nhẹ giữa schema và `CONVENTIONS.md`:** Schema cho phép giá trị `'exact'`, `NFR15` nói "nếu chưa được chủ sở hữu cho phép và chưa có chính sách phù hợp", trong khi `CONVENTIONS.md` mục 3 cấm tuyệt đối trả `rafts.latitude/longitude` ra Resource công khai. | `sc_lobster_schema.sql` (dòng 138, 149), `CONVENTIONS.md` mục 3, `BR24`, `NFR15` | **Đề xuất:** Khóa `location_visibility = 'area_only'` ở tầng API trong toàn bộ MVP (vẫn giữ cột và `CHECK` đúng schema; chủ hộ vẫn được lưu `latitude/longitude` riêng tư cho chính mình quản lý nhưng không bao giờ lộ ra API công khai). |
-| 8 | **Tên disk `private` trong schema vs `config/filesystems.php`:** Schema dùng `DEFAULT 'private'`, còn Laravel 12 mặc định chỉ có disk `local` (`root => storage/app/private`, `serve => true`). | `sc_lobster_schema.sql` (dòng 178), `backend/config/filesystems.php` | **Đề xuất:** Thêm disk `'private'` với `'root' => storage_path('app/private')`, `'serve' => false`, `'visibility' => 'private'`. |
-| 9 | **Định dạng lưu `supply_images.url` khi không dùng Cloudinary:** Nếu lưu nguyên URL tuyệt đối `http://localhost:8000/storage/...` vào DB, khi đổi domain/HTTPS sẽ vỡ toàn bộ ảnh cũ. | `sc_lobster_schema.sql` (dòng 230–231), Quyết định #2 | **Đề xuất:** Lưu đường dẫn tương đối (`supply-images/{listing_id}/{uuid}.jpg`) trong cột `url`, giữ `cloudinary_public_id = NULL`, và ghép URL đầy đủ tại `SupplyImageResource` bằng `Storage::disk('public')->url(...)`. |
-| 10 | **Hộ nuôi đã `verified` sửa thông tin định danh (`name`, `representative_name`, `address`, `area_id`):** PRD/Schema không nói rõ sửa xong có bị mất dấu `verified` hay không. | `PRD FR07, FR10–FR12` | **Đề xuất:** MVP giữ nguyên `verified` và ghi `audit_logs` (`farm.updated_after_verified`) kèm `old_values`/`new_values` để Admin kiểm tra khi cần, tránh mất huy hiệu vì sửa lỗi chính tả; chờ chủ dự án chốt (`S2-Q8`). |
-| 11 | **Bộ loại tài liệu bắt buộc khi gửi xác minh (`doc_type`):** PRD mục 11 ghi "chưa quyết định"; schema chỉ chú thích `id_card \| license \| raft_photo \| other`. | `PRD` mục 11, `sc_lobster_schema.sql` (dòng 177) | **Đề xuất:** Validate `doc_type` nằm trong 4 mã trên, yêu cầu tối thiểu 1 tệp và tối đa 5 tệp/lần gửi, chưa ép bắt buộc đồng thời đủ loại giấy tờ nào cho tới khi có quy định chính thức. |
+| 1 | **`area_id` xuất hiện ở cả 3 bảng `farms`, `rafts`, `supply_listings`:** Schema ghi `supply_listings.area_id` là denormalize từ bè/hộ, nhưng chưa chốt khi tin chọn `raft_id` thì client có được gửi `area_id` tự do không, và khi bè (hoặc hộ) đổi `area_id` thì các tin đã tạo có tự cập nhật không. | `sc_lobster_schema.sql` (dòng 114, 135, 198), `FR09`, `FR23` | **Đã chốt (`S2-Q2`):** Server tự suy ra `listing.area_id` (`raft.area_id` nếu có `raft_id`, ngược lại `farm.area_id`), không cho client ghi đè. Khi bè đổi `area_id`, tự đồng bộ `area_id` cho các tin chưa `closed` gắn với bè đó trong cùng transaction; giữ nguyên tin `closed` như lịch sử. |
+| 2 | **Sửa tin đang `open` / `sold_out`:** `FR14` cho phép sửa tin, nhưng `BR05` bắt buộc chỉ tin được duyệt mới công khai. Nếu cho sửa thẳng tiêu đề/mô tả/loại tôm/giá khi đang `open`, người bán có thể lách kiểm duyệt. | `PRD FR14, FR15, BR05, BR06` | **Đã chốt (`S2-Q3`):** (a) Các trường số lượng và `expected_harvest_date` sửa thẳng không mất trạng thái `open`/`sold_out`. (b) Sửa nội dung cốt lõi (`title`, `description`, `species_id`, `size_grade_id`, `raft_id`, `reference_price`) hoặc thay đổi hình ảnh khi tin đang `open`/`sold_out` sẽ tự chuyển về `pending_review` để Admin duyệt lại. Cấm sửa nội dung tin `pending_review`/`closed`/`hidden`. |
+| 3 | **`available_quantity_kg = 0` và quan hệ với `expected_quantity_kg`:** Schema chỉ kiểm `expected_quantity_kg > 0 AND available_quantity_kg >= 0`, không ràng buộc `available_quantity_kg <= expected_quantity_kg` và chưa nêu khi cập nhật về `0` có tự chuyển `sold_out` không. | `sc_lobster_schema.sql` (dòng 223), `FR15`, `FR17`, `BR06`, `BR07` | **Đã chốt (`S2-Q4`):** Khi tin `open` được cập nhật `available_quantity_kg = 0`, tự chuyển `sold_out` (muốn mở lại phải có `available_quantity_kg > 0`). Ràng buộc ở tầng ứng dụng `available_quantity_kg <= expected_quantity_kg`. |
+| 4 | **Hạn chế của `FULLTEXT KEY ft_listing_text (title, description) WITH PARSER ngram`:** MySQL 8 hỗ trợ `ngram`, nhưng tìm kiếm tiếng Việt không dấu/có dấu có thể nhạy cảm với `ngram_token_size=2` và collation; ngoài ra trên SQLite (nếu ai đó đổi driver test) sẽ lỗi cú pháp. | `sc_lobster_schema.sql` (dòng 216), `FR19`, `NFR02` | **Giữ đúng schema & theo dõi ở Sprint 3:** Giữ nguyên `FULLTEXT ... WITH PARSER ngram` trong migration Lát 2.7 đúng schema (dự án test trực tiếp trên MySQL 8 `sc_lobster_test`). Kiểm nghiệm `EXPLAIN` và xử lý dấu tiếng Việt tại Sprint 3 (`S3-01`, `S3-07`). |
+| 5 | **Quyền Admin xem/tải `verification_documents`:** Cần làm rõ phạm vi tải tệp xác minh của Admin và việc ghi vết khi xem tài liệu nhạy cảm. | `BR23`, `NFR05`, `NFR14`, `CONVENTIONS.md` mục 3 | **Thống nhất theo QĐ #2 & NFR05:** Chỉ chủ hộ sở hữu và `ADMIN` được tải qua `GET /api/v1/verification-documents/{document}/download`. Mọi lượt tải của Admin đều ghi `audit_logs` (`verification.document.view`, không lưu nội dung tệp hay `storage_path`). |
+| 6 | **Xóa mềm (`deleted_at`) với dữ liệu đang có tham chiếu (`farms`, `rafts`, `supply_listings`):** Bảng `farms` có `UNIQUE(owner_user_id)` và `rafts` có `UNIQUE(farm_id, code)` sẽ va chạm với bản ghi đã xóa mềm; xóa mềm bè đang gắn tin `open` hoặc xóa mềm tin đã công khai làm đứt tham chiếu. | `sc_lobster_schema.sql` (dòng 120–122, 143–145, 211), `FR08` | **Đã chốt (`S2-Q5`):** (a) Không mở API xóa `farms` ở Sprint 2. (b) Không mở API xóa `rafts`, dùng `active`/`inactive`; cho phép ngừng sử dụng bè đang gắn tin hiện có, nhưng không cho gắn bè `inactive` vào tin mới. (c) Với `supply_listings`: chỉ cho xóa mềm khi `status = 'draft'`; tin đã công khai chỉ được chuyển `closed`. |
+| 7 | **`rafts.location_visibility` (`area_only \| exact`) mâu thuẫn nhẹ giữa schema và `CONVENTIONS.md`:** Schema cho phép giá trị `'exact'`, `NFR15` nói "nếu chưa được chủ sở hữu cho phép và chưa có chính sách phù hợp", trong khi `CONVENTIONS.md` mục 3 cấm tuyệt đối trả `rafts.latitude/longitude` ra Resource công khai. | `sc_lobster_schema.sql` (dòng 138, 149), `CONVENTIONS.md` mục 3, `BR24`, `NFR15` | **Đã chốt (`S2-Q6`):** Khóa cứng `location_visibility = 'area_only'` ở tầng API trong MVP (vẫn giữ cột và `CHECK` đúng schema; chủ hộ được quản lý tọa độ riêng tư nhưng tuyệt đối không trả tọa độ chính xác qua API công khai). |
+| 8 | **Tên disk `private` trong schema vs `config/filesystems.php`:** Schema dùng `DEFAULT 'private'`, còn Laravel 12 mặc định chỉ có disk `local` (`root => storage/app/private`, `serve => true`). | `sc_lobster_schema.sql` (dòng 178), `backend/config/filesystems.php` | **Thống nhất theo QĐ #2:** Thêm disk `'private'` với `'root' => storage_path('app/private')`, `'serve' => false`, `'visibility' => 'private'`. |
+| 9 | **Định dạng lưu `supply_images.url` khi không dùng Cloudinary:** Nếu lưu nguyên URL tuyệt đối `http://localhost:8000/storage/...` vào DB, khi đổi domain/HTTPS sẽ vỡ toàn bộ ảnh cũ. | `sc_lobster_schema.sql` (dòng 230–231), Quyết định #2 | **Đã chốt (`S2-Q7`):** Lưu đường dẫn tương đối (`supply-images/{listing_id}/{uuid}.jpg`) trong cột `url`, giữ `cloudinary_public_id = NULL`, và ghép URL đầy đủ tại `SupplyImageResource` bằng `Storage::disk('public')->url(...)`. |
+| 10 | **Hộ nuôi đã `verified` sửa thông tin định danh (`name`, `representative_name`, `address`, `area_id`):** PRD/Schema không nói rõ sửa xong có bị mất dấu `verified` hay không. | `PRD FR07, FR10–FR12` | **Đã chốt (`S2-Q8`):** Giữ nguyên `verified` và bắt buộc ghi `audit_logs` với action `farm.updated_after_verified` kèm `old_values`/`new_values`. |
+| 11 | **Bộ loại tài liệu bắt buộc khi gửi xác minh (`doc_type`):** PRD mục 11 ghi "chưa quyết định"; schema chỉ chú thích `id_card \| license \| raft_photo \| other`. | `PRD` mục 11, `sc_lobster_schema.sql` (dòng 177) | **Đã chốt (`S2-Q8`):** Validate `doc_type` thuộc 4 mã `id_card \| license \| raft_photo \| other`, yêu cầu tối thiểu 1 và tối đa 5 tệp/lần gửi; chưa bắt buộc phải có đủ từng loại. |
 | 12 | **Khác biệt SDPS vs PRD v1.1 (hệ mã FR & bật/tắt kiểm duyệt):** SDPS mục 4.2/21 nhắc chế độ bật/tắt kiểm duyệt và bảng `system_settings`; SDPS dùng mã FR lệch PRD từ FR04 trở đi. | `SDPS` mục 4.2, 21, Phụ lục D3; `PRD v1.1`; `ROADMAP.md` Q6 | **Đã giải quyết theo QĐ #3:** MVP luôn kiểm duyệt mọi tin đăng (không tạo `system_settings`) và thống nhất dùng hệ mã **PRD v1.1** cho toàn bộ kế hoạch, code và test. |
 
 ---
 
-## 5. Câu hỏi cần chủ dự án chốt & dữ liệu cần cung cấp
+## 5. Trạng thái quyết định `S2-Q1` – `S2-Q8` & mẫu dữ liệu danh mục
 
-### 5.1. Danh sách câu hỏi cần quyết định
+### 5.1. Bảng quyết định chính thức
 
-| Mã | Câu hỏi | Phương án đề xuất | Chặn lát |
+| Mã | Trạng thái | Quyết định đã chốt / Hiện trạng | Chặn lát |
 |---|---|---|---|
-| **S2-Q1** | Danh sách dữ liệu khởi tạo cho `areas`, `lobster_species`, `size_grades` (xem mẫu ở mục 5.2)? | Chủ dự án cung cấp danh sách chính thức; khu vực chưa có tọa độ tâm xác thực để `NULL`. | **2.1** (và gián tiếp toàn bộ Sprint 2) |
-| **S2-Q2** | `supply_listings.area_id` lấy tự động từ bè/hộ hay cho người bán tự chọn? Khi bè đổi `area_id`, có tự đồng bộ các tin chưa đóng (`status != 'closed'`) gắn bè đó không? | **(Đề xuất)** Server tự suy từ `raft.area_id` (nếu có `raft_id`) hoặc `farm.area_id`; tự đồng bộ các tin chưa đóng khi bè đổi khu vực. | **2.7** |
-| **S2-Q3** | Khi tin đang `open`/`sold_out`, sửa trường nào được giữ thẳng trạng thái và sửa trường nào phải quay về `pending_review`? | **(Đề xuất)** Số lượng, ngày dự kiến thu hoạch, trạng thái `open <-> sold_out` sửa thẳng; sửa tiêu đề, mô tả, loại tôm, kích cỡ, bè, giá tham khảo, hoặc đổi ảnh thì chuyển về `pending_review`. | **2.7**, **2.8** |
-| **S2-Q4** | Khi `available_quantity_kg` cập nhật về `0`, tin đang `open` có tự chuyển `sold_out` không? Có ràng buộc `available_quantity_kg <= expected_quantity_kg` không? | **(Đề xuất)** Tự chuyển `sold_out` khi về `0` (và phải `> 0` khi gửi duyệt hoặc mở lại); ràng buộc `available_quantity_kg <= expected_quantity_kg`. | **2.7** |
-| **S2-Q5** | Khi bè đang gắn với tin `open` hoặc `pending_review`, có cho phép chuyển bè sang `inactive` không? Và tin đăng chỉ được xóa mềm khi ở `draft`? | **(Đề xuất)** Cho phép `inactive` bè (tin đang mở giữ lịch sử bè nhưng không gắn được bè `inactive` vào tin mới); tin đăng chỉ xóa mềm khi `draft`, tin đã mở chỉ `close`. | **2.3**, **2.7** |
-| **S2-Q6** | Trong MVP có khóa cứng `rafts.location_visibility = 'area_only'` (vẫn cho chủ hộ lưu tọa độ riêng tư để tự quản lý) theo `CONVENTIONS.md` mục 3 không? | **(Đề xuất)** Có, khóa cứng `area_only` ở API MVP; tuyệt đối không trả tọa độ bè ra API công khai. | **2.3** |
-| **S2-Q7** | Quy tắc ảnh tin đăng (`supply_images`): định dạng, dung lượng tối đa/ảnh, số ảnh tối đa/tin? | **(Đề xuất)** `jpg, jpeg, png, webp` (cấm `svg`), tối đa **5 MB/ảnh**, tối đa **8 ảnh/tin**, lưu đường dẫn tương đối trên disk `public`. | **2.8** |
-| **S2-Q8** | (a) Hộ đã `verified` sửa thông tin định danh (`name`, `representative_name`, `address`, `area_id`) thì giữ nguyên `verified` (có ghi `audit_logs`) hay hạ về `unsubmitted`? (b) Khi gửi xác minh có bắt buộc tối thiểu loại tài liệu nào (`id_card`, `raft_photo`...) hay chỉ cần 1–5 tệp thuộc 4 loại? | **(Đề xuất)** (a) Giữ `verified` + ghi `audit_logs`; (b) Tối thiểu 1 tệp, tối đa 5 tệp thuộc `id_card \| license \| raft_photo \| other`, chưa ép cứng từng loại ở MVP. | **2.2**, **2.5** |
+| **S2-Q1** | **Chờ dữ liệu chính thức** | Đã chốt cấu trúc 3 bảng `areas`, `lobster_species`, `size_grades`, nhưng **chưa có dữ liệu chính thức** từ chủ dự án. Không tự bịa địa danh, loại tôm, kích cỡ hay tọa độ; khu vực chưa có tọa độ xác thực để `NULL`. | **Chặn Lát 2.1** (và các lát phụ thuộc 2.1) |
+| **S2-Q2** | **Đã chốt** | Server tự suy `supply_listings.area_id` từ bè nếu có `raft_id`, ngược lại lấy từ `farms.area_id`; không cho client ghi đè. Khi bè đổi `area_id`, tự đồng bộ các tin chưa `closed` gắn bè đó trong cùng transaction. | Không còn chặn (`2.7`) |
+| **S2-Q3** | **Đã chốt** | Tin `open`/`sold_out` sửa trực tiếp các trường số lượng và `expected_harvest_date`. Sửa `title`, `description`, `species_id`, `size_grade_id`, `raft_id`, `reference_price` hoặc thay đổi hình ảnh thì tự chuyển về `pending_review` để Admin duyệt lại. Cấm sửa nội dung tin `pending_review`, `closed`, `hidden`. | Không còn chặn (`2.7`, `2.8`) |
+| **S2-Q4** | **Đã chốt** | Khi `available_quantity_kg = 0`, tin `open` tự chuyển `sold_out`. Muốn mở lại (`reopen`) phải có `available_quantity_kg > 0`. Ràng buộc `available_quantity_kg <= expected_quantity_kg` ở tầng ứng dụng. | Không còn chặn (`2.7`) |
+| **S2-Q5** | **Đã chốt** | Không cung cấp API xóa bè; dùng `active`/`inactive`. Cho phép ngừng sử dụng bè đang gắn tin hiện có, nhưng không cho gắn bè `inactive` vào tin mới. Tin đăng chỉ xóa mềm khi `draft`; tin đã công khai chỉ chuyển `closed`. | Không còn chặn (`2.3`, `2.7`) |
+| **S2-Q6** | **Đã chốt** | Khóa cứng `rafts.location_visibility = 'area_only'` trong MVP. Chủ hộ được quản lý tọa độ riêng tư nhưng tuyệt đối không trả tọa độ chính xác qua API công khai. | Không còn chặn (`2.3`) |
+| **S2-Q7** | **Đã chốt** | Ảnh tin đăng (`supply_images`) nhận `JPG/JPEG/PNG/WEBP`, tối đa **5 MB/ảnh** và **8 ảnh/tin**, cấm `SVG`; lưu disk `public`, đổi tên UUID, lưu đường dẫn tương đối; kiểm MIME thật và nội dung ảnh ở server. | Không còn chặn (`2.8`) |
+| **S2-Q8** | **Đã chốt** | Hộ đã `verified` sửa thông tin định danh vẫn giữ `verified`, nhưng bắt buộc ghi `audit_logs` với action `farm.updated_after_verified`. Hồ sơ xác minh yêu cầu tối thiểu 1, tối đa 5 tệp thuộc `id_card`, `license`, `raft_photo`, `other`; chưa bắt buộc phải có đủ từng loại. | Không còn chặn (`2.2`, `2.5`, `2.6`) |
 
-*(Ghi chú: Sau khi bạn chốt các câu hỏi mang tính quyết định dài hạn như QĐ lưu trữ ảnh/tài liệu, đồng bộ trạng thái xác minh/kiểm duyệt, hoặc quy tắc sửa tin đã mở, sẽ ghi thành ADR mới trong `docs/adr/` theo `CONVENTIONS.md` mục 12.)*
+### 5.2. Mẫu biểu dữ liệu `S2-Q1` chờ chủ dự án điền và xác nhận (trước Lát 2.1)
 
-### 5.2. Dữ liệu danh mục chủ dự án cần cung cấp trước Lát 2.1
+> **Lưu ý:** Các dòng dưới đây là **khung mẫu trống** (KHÔNG phải dữ liệu chính thức). Bạn điền hoặc dán danh sách thật vào 3 bảng rồi xác nhận để AI nạp đúng nguyên văn vào `CatalogSeeder`. Khu vực nào chưa có tọa độ tâm xác thực cứ để trống (`NULL`).
 
-1. **Bảng `areas` (Khu vực thuộc Sông Cầu):**
-   - Các cột: `code` (ví dụ `SONG_CAU`, `XUAN_DAI`…), `name`, `level` (`district` | `ward` | `zone`), `parent_code` (nếu có cấp cha), `latitude`, `longitude` *(để trống nếu chưa có tọa độ tâm xác thực — AI không tự điền)*.
-2. **Bảng `lobster_species` (Loại tôm hùm):**
-   - Các cột: `code` (ví dụ `BONG`, `XANH`…), `name`, `scientific_name` (tùy chọn), `description` (tùy chọn), `sort_order`.
-3. **Bảng `size_grades` (Phân hạng kích cỡ):**
-   - Các cột: `code`, `name` (ví dụ `"Size 0.5–0.7 kg/con"`), `min_weight_g` (gram, số nguyên), `max_weight_g` (gram, số nguyên hoặc trống cho hạng lớn nhất), `sort_order`.
+#### Bảng A — `areas` (Khu vực nuôi thuộc Sông Cầu)
+- Quy tắc cột: `code` (`VARCHAR(30)`, duy nhất, chữ IN HOA không dấu + `_`); `name` (`VARCHAR(120)`); `level` (`district` | `ward` | `zone`); `parent_code` (`code` của khu vực cha hoặc để trống nếu cấp cao nhất); `latitude` (`DECIMAL(10,7)` hoặc `NULL`); `longitude` (`DECIMAL(10,7)` hoặc `NULL`).
+
+| code | name | level | parent_code | latitude | longitude |
+|---|---|---|---|---|---|
+| `<MA_KHU_VUC_CHA>` | `<Tên khu vực cấp trên>` | `district` | *(trống)* | `NULL` | `NULL` |
+| `<MA_PHUONG_XA_1>` | `<Tên phường/xã/vịnh/đầm 1>` | `ward` / `zone` | `<MA_KHU_VUC_CHA>` | `NULL` | `NULL` |
+| `<MA_PHUONG_XA_2>` | `<Tên phường/xã/vịnh/đầm 2>` | `ward` / `zone` | `<MA_KHU_VUC_CHA>` | `NULL` | `NULL` |
+
+#### Bảng B — `lobster_species` (Loại tôm hùm)
+- Quy tắc cột: `code` (`VARCHAR(30)`, duy nhất); `name` (`VARCHAR(100)`); `scientific_name` (`VARCHAR(150)` hoặc `NULL`); `description` (`VARCHAR(500)` hoặc `NULL`); `sort_order` (số nguyên tăng dần: `1, 2, ...`).
+
+| code | name | scientific_name | description | sort_order |
+|---|---|---|---|---|
+| `<MA_LOAI_1>` | `<Tên loại tôm 1>` | `<Tên khoa học hoặc NULL>` | `<Mô tả ngắn hoặc NULL>` | `1` |
+| `<MA_LOAI_2>` | `<Tên loại tôm 2>` | `<Tên khoa học hoặc NULL>` | `<Mô tả ngắn hoặc NULL>` | `2` |
+
+#### Bảng C — `size_grades` (Phân hạng kích cỡ)
+- Quy tắc cột: `code` (`VARCHAR(30)`, duy nhất); `name` (`VARCHAR(100)`, nhãn hiển thị cho hộ nuôi & người mua); `min_weight_g` (gram, số nguyên `>= 0` hoặc `NULL`); `max_weight_g` (gram, `>= min_weight_g` hoặc `NULL` cho hạng lớn nhất); `sort_order` (`1, 2, ...`).
+
+| code | name | min_weight_g | max_weight_g | sort_order |
+|---|---|---|---|---|
+| `<MA_SIZE_1>` | `<Tên hiển thị kích cỡ 1>` | `<số gram hoặc NULL>` | `<số gram hoặc NULL>` | `1` |
+| `<MA_SIZE_2>` | `<Tên hiển thị kích cỡ 2>` | `<số gram hoặc NULL>` | `<số gram hoặc NULL>` | `2` |
+| `<MA_SIZE_3>` | `<Tên hiển thị kích cỡ 3>` | `<số gram hoặc NULL>` | `NULL` | `3` |
 
 ---
 
@@ -472,4 +492,4 @@ Frontend (sau API tương ứng):
   - `throttle:verification-upload`: đề xuất **10 yêu cầu / 15 phút / tài khoản** (chống spam upload làm đầy ổ đĩa `private`).
   - `throttle:supply-image-upload`: đề xuất **30 yêu cầu / 10 phút / tài khoản**.
   - Trả `429` JSON tiếng Việt thống nhất như `throttle:login`.
-- **Audit (`audit_logs`):** Ghi vết đầy đủ `actor_user_id`, `action`, `entity_type`, `entity_id`, `old_values`, `new_values`, `ip_address` cho: `farm.verification.submit`, `farm.verification.approve`, `farm.verification.reject`, `farm.verification.document.view` (khi Admin tải), `listing.approve`, `listing.reject`, `listing.hide`, `listing.unhide` (và `farm.updated_after_verified` nếu chốt `S2-Q8`). Không log token, mật khẩu, nội dung tệp hay SĐT đầy đủ vào log hệ thống.
+- **Audit (`audit_logs`):** Ghi vết đầy đủ `actor_user_id`, `action`, `entity_type`, `entity_id`, `old_values`, `new_values`, `ip_address` cho: `farm.verification.submit`, `farm.verification.approve`, `farm.verification.reject`, `farm.verification.document.view` (khi Admin tải), `farm.updated_after_verified` (đã chốt `S2-Q8`), `listing.approve`, `listing.reject`, `listing.hide`, `listing.unhide`. Không log token, mật khẩu, nội dung tệp hay SĐT đầy đủ vào log hệ thống.
