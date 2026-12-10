@@ -1,8 +1,8 @@
 # Kế hoạch triển khai Sprint 2 – Hộ nuôi và Nguồn cung (SC-Lobster)
 
 > **Loại tài liệu:** Kế hoạch triển khai chi tiết Sprint 2 (chỉ lập kế hoạch, chưa viết code/migration).
-> **Trạng thái:** Đã được chủ dự án phê duyệt phân rã 12 lát (2.1–2.12) và đã chốt `S2-Q2` đến `S2-Q8`; **đang chờ dữ liệu danh mục chính thức `S2-Q1`** trước khi bắt đầu Lát 2.1.
-> **Ngày cập nhật:** 10/12/2026
+> **Trạng thái:** Đã được chủ dự án phê duyệt phân rã 12 lát (2.1–2.12), `ADR-0003`, `ADR-0004`, và **đã chốt toàn bộ `S2-Q1` đến `S2-Q8`** (chờ lệnh triển khai chính thức của chủ dự án để bắt đầu Lát 2.1).
+> **Ngày cập nhật:** 11/12/2026
 > **Nguồn đối chiếu:** `CONVENTIONS.md`, `AI_WORKFLOW.md`, `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/API_AUTH.md`, `docs/adr/0001-javascript-frontend.md`, `docs/adr/0002-auth-token-local-storage.md`, `docs/adr/0003-sprint2-file-storage-and-upload-policy.md`, `docs/adr/0004-farm-listing-moderation-and-location-privacy.md`, `docs/PRD_SC-Lobster_v1.1.docx`, `docs/SDPS_SC-Lobster_v1.1.docx`, `docs/database/sc_lobster_schema.sql`, và mã nguồn hiện có (`backend/routes/api.php`, `backend/bootstrap/app.php`, `backend/app/Providers/AppServiceProvider.php`, `backend/app/Http/Middleware/*`, `backend/app/Services/User/ProfileService.php`, `backend/app/Support/VietnamesePhoneNumber.php`, `backend/config/filesystems.php`, `backend/tests/TestCase.php`, `backend/tests/Feature/User/Concerns/ProfileTestSupport.php`, `frontend/src/App.jsx`, `frontend/src/features/dashboard/`).
 > **Quy ước hệ mã:** Dùng hệ mã yêu cầu của **PRD v1.1** (`US05–US09`, `US23–US24`, `FR07–FR18`, `FR48–FR50`, `BR04–BR08`, `BR23–BR24`, `NFR04`, `NFR05`, `NFR14`, `NFR15`, `AC03–AC07`, `AC18`).
 
@@ -61,7 +61,7 @@ Frontend (sau API tương ứng):
 ### Lát 2.1 (ROADMAP: S2-01) — Danh mục nền tảng (`areas`, `lobster_species`, `size_grades`)
 
 - **Yêu cầu:** `FR09`, `FR16`, `FR20–FR23` (nền tảng danh mục), `FR50` (phần đọc công khai).
-- **Phụ thuộc:** Lát 7B (`Xong`); **còn bị chặn duy nhất bởi `S2-Q1`** (chờ chủ dự án điền & xác nhận dữ liệu danh mục chính thức tại mục 5.2 hoặc file mẫu `docs/data/sprint2_catalog_template.json`).
+- **Phụ thuộc:** Lát 7B (`Xong`); `S2-Q1` **đã chốt đầy đủ** tại `docs/data/sprint2_catalog_proposal.json` (5 ĐVHC 2025, 2 loài MVP, 8 hạng kích cỡ Phương án B; tọa độ `NULL`). Sẵn sàng triển khai khi có lệnh chính thức của chủ dự án.
 - **Migration cần tạo (khớp `sc_lobster_schema.sql`):**
   1. `create_areas_table`: `id` (`INT UNSIGNED`), `parent_id` (`INT UNSIGNED NULL`, FK self), `code` (`VARCHAR(30) UNIQUE`), `name` (`VARCHAR(120)`), `level` (`VARCHAR(20) DEFAULT 'ward'`), `latitude` (`DECIMAL(10,7) NULL`), `longitude` (`DECIMAL(10,7) NULL`), `is_active` (`TINYINT(1) DEFAULT 1`). *(Ghi chú: schema không có `CHECK` trên `level`, nhưng giữ chuẩn cột đúng schema và validate enum `AreaLevel: district|ward|zone` ở ứng dụng.)*
   2. `create_lobster_species_table`: `id` (`SMALLINT UNSIGNED`), `code` (`VARCHAR(30) UNIQUE`), `name` (`VARCHAR(100)`), `scientific_name` (`VARCHAR(150) NULL`), `description` (`VARCHAR(500) NULL`), `sort_order` (`SMALLINT DEFAULT 0`), `is_active` (`TINYINT(1) DEFAULT 1`).
@@ -423,7 +423,7 @@ Frontend (sau API tương ứng):
 
 | Mã | Trạng thái | Quyết định đã chốt / Hiện trạng | Chặn lát |
 |---|---|---|---|
-| **S2-Q1** | **Chờ dữ liệu chính thức** | Đã chốt cấu trúc 3 bảng `areas`, `lobster_species`, `size_grades`, nhưng **chưa có dữ liệu chính thức** từ chủ dự án. Không tự bịa địa danh, loại tôm, kích cỡ hay tọa độ; khu vực chưa có tọa độ xác thực để `NULL`. | **Chặn Lát 2.1** (và các lát phụ thuộc 2.1) |
+| **S2-Q1** | **Đã chốt** | Chốt đủ 3 bảng tại `docs/data/sprint2_catalog_proposal.json` (và phân tích nguồn tại `docs/data/SPRINT2_CATALOG_RESEARCH.md`): (1) `areas`: 5 ĐVHC cấp xã 2025 (`PHUONG_XUAN_DAI`, `PHUONG_SONG_CAU`, `XA_XUAN_THO`, `XA_XUAN_CANH`, `XA_XUAN_LOC`), `level='ward'`, `parent_code=NULL`, `latitude/longitude=NULL`, không có `SONG_CAU` cấp huyện và chưa đưa tiểu vùng nuôi; (2) `lobster_species`: 2 loài chủ lực MVP (`TOM_HUM_BONG`, `TOM_HUM_XANH`); (3) `size_grades`: **Phương án B (8 hạng liên tiếp theo gram)**: `UNDER_200G` (1–199), `G200_299` (200–299), `G300_399` (300–399), `G400_499` (400–499), `G500_699` (500–699), `G700_999` (700–999), `G1000_1999` (1000–1999), `G2000_UP` (≥ 2000, `max=NULL`). | Không còn chặn (`2.1`) |
 | **S2-Q2** | **Đã chốt (`ADR-0004`)** | Server tự suy `supply_listings.area_id` từ bè nếu có `raft_id`, ngược lại lấy từ `farms.area_id`; không cho client ghi đè. Đồng bộ các tin chưa `closed` trong cùng transaction khi `raft.area_id` thay đổi (tin gắn bè) **và** khi `farm.area_id` thay đổi (tin không gắn bè `raft_id IS NULL`). | Không còn chặn (`2.2`, `2.7`) |
 | **S2-Q3** | **Đã chốt (`ADR-0004`)** | Tin `open`/`sold_out` sửa trực tiếp các trường số lượng và `expected_harvest_date`. Sửa `title`, `description`, `species_id`, `size_grade_id`, `raft_id`, `reference_price` hoặc thay đổi hình ảnh thì tự chuyển về `pending_review` để Admin duyệt lại. Cấm sửa nội dung tin `pending_review`, `closed`, `hidden`. | Không còn chặn (`2.7`, `2.8`) |
 | **S2-Q4** | **Đã chốt (`ADR-0004`)** | Khi `available_quantity_kg = 0`, tin `open` tự chuyển `sold_out`. Muốn mở lại (`reopen`) phải có `available_quantity_kg > 0`. Ràng buộc `available_quantity_kg <= expected_quantity_kg` ở tầng ứng dụng. | Không còn chặn (`2.7`) |

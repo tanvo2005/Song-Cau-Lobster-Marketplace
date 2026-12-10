@@ -1,0 +1,291 @@
+{
+  "_meta": {
+    "status": "APPROVED_BY_OWNER",
+    "s2_q1_complete": true,
+    "ready_for_seeder": true,
+    "updated_at": "2026-12-11",
+    "purpose": "Bộ dữ liệu danh mục chính thức S2-Q1 đã được chủ dự án phê duyệt đầy đủ cả 3 bảng (areas: 5 ĐVHC 2025, lobster_species: 2 loài chủ lực MVP, size_grades: Phương án B 8 hạng). Dùng làm nguồn sự thật duy nhất cho CatalogSeeder (idempotent theo code) khi triển khai Lát 2.1.",
+    "template_reference": "docs/data/sprint2_catalog_template.json",
+    "research_report": "docs/data/SPRINT2_CATALOG_RESEARCH.md",
+    "section_status": {
+      "areas": "APPROVED_BY_OWNER",
+      "lobster_species": "APPROVED_BY_OWNER",
+      "size_grades": "APPROVED_BY_OWNER (OPTION_B_8_GRADES)"
+    },
+    "geographic_scope_note": "Phạm vi nền tảng bao phủ 5 đơn vị hành chính cấp xã mới trên địa bàn thị xã Sông Cầu cũ (tỉnh Phú Yên cũ; từ 01/07/2025 thuộc tỉnh Đắk Lắk theo Nghị quyết 1660/NQ-UBTVQH15). Không dùng SONG_CAU làm đơn vị hành chính cấp huyện.",
+    "schema_notes": {
+      "is_active_column": "Cột is_active TINYINT(1) NOT NULL DEFAULT 1 đã có sẵn trong cả 3 bảng areas, lobster_species, size_grades của docs/database/sc_lobster_schema.sql (dòng 73, 86, 98); không sửa schema.",
+      "level_enum": "Với 5 đơn vị hành chính cấp xã (gồm phường và xã) theo mô hình chính quyền địa phương 2 cấp, sử dụng giá trị level='ward' theo enum hiện tại (district | ward | zone), không thêm giá trị enum mới."
+    }
+  },
+  "areas": [
+    {
+      "code": "PHUONG_XUAN_DAI",
+      "name": "Phường Xuân Đài",
+      "level": "ward",
+      "parent_code": null,
+      "latitude": null,
+      "longitude": null,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "confidence": "da_xac_minh",
+        "sources": [
+          "Nghị quyết 1660/NQ-UBTVQH15 (16/06/2025, hiệu lực 01/07/2025): hợp nhất phường Xuân Thành và phường Xuân Đài cũ — chinhphu.vn, daklak.gov.vn, thuvienphapluat.vn"
+        ]
+      }
+    },
+    {
+      "code": "PHUONG_SONG_CAU",
+      "name": "Phường Sông Cầu",
+      "level": "ward",
+      "parent_code": null,
+      "latitude": null,
+      "longitude": null,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "confidence": "da_xac_minh",
+        "sources": [
+          "Khoản 93 Điều 1 Nghị quyết 1660/NQ-UBTVQH15 (16/06/2025, hiệu lực 01/07/2025): hợp nhất phường Xuân Yên, phường Xuân Phú, xã Xuân Phương và xã Xuân Thịnh — chinhphu.vn, daklak.gov.vn, thuvienphapluat.vn"
+        ]
+      }
+    },
+    {
+      "code": "XA_XUAN_THO",
+      "name": "Xã Xuân Thọ",
+      "level": "ward",
+      "parent_code": null,
+      "latitude": null,
+      "longitude": null,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "confidence": "da_xac_minh",
+        "sources": [
+          "Nghị quyết 1660/NQ-UBTVQH15 (16/06/2025, hiệu lực 01/07/2025): hợp nhất xã Xuân Lâm, xã Xuân Thọ 1 và xã Xuân Thọ 2 — chinhphu.vn, daklak.gov.vn, thuvienphapluat.vn"
+        ]
+      }
+    },
+    {
+      "code": "XA_XUAN_CANH",
+      "name": "Xã Xuân Cảnh",
+      "level": "ward",
+      "parent_code": null,
+      "latitude": null,
+      "longitude": null,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "confidence": "da_xac_minh",
+        "sources": [
+          "Nghị quyết 1660/NQ-UBTVQH15 (16/06/2025, hiệu lực 01/07/2025): hợp nhất xã Xuân Bình và xã Xuân Cảnh cũ — chinhphu.vn, daklak.gov.vn, thuvienphapluat.vn"
+        ]
+      }
+    },
+    {
+      "code": "XA_XUAN_LOC",
+      "name": "Xã Xuân Lộc",
+      "level": "ward",
+      "parent_code": null,
+      "latitude": null,
+      "longitude": null,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "confidence": "da_xac_minh",
+        "sources": [
+          "Nghị quyết 1660/NQ-UBTVQH15 (16/06/2025, hiệu lực 01/07/2025): hợp nhất xã Xuân Hải và xã Xuân Lộc cũ — chinhphu.vn, daklak.gov.vn, thuvienphapluat.vn"
+        ]
+      }
+    }
+  ],
+  "_deferred_areas_not_in_slice_2_1": {
+    "reason": "Tách bạch ĐVHC với vùng/tiểu vùng nuôi; chỉ bổ sung dưới level='zone' khi xác minh đầy đủ tên gọi, phạm vi địa lý và quan hệ với ĐVHC tương ứng (không suy đoán parent_code).",
+    "excluded_root": "SONG_CAU (không còn cấp huyện từ 01/07/2025)",
+    "deferred_zones": [
+      "Vịnh Xuân Đài",
+      "Đầm Cù Mông",
+      "Vũng La",
+      "Vũng Chào",
+      "Vũng Sứ",
+      "Vũng Lắm",
+      "Vũng Mắm"
+    ]
+  },
+  "lobster_species": [
+    {
+      "code": "TOM_HUM_BONG",
+      "name": "Tôm hùm bông",
+      "scientific_name": "Panulirus ornatus",
+      "description": "Tên thông dụng khác: tôm hùm sao. Thuộc danh mục sản phẩm MVP của SC-Lobster; nguồn cung thực tế biến động theo mùa vụ và thị trường, hộ nuôi chỉ đăng sản phẩm thực tế đang nuôi hoặc có thể cung cấp.",
+      "sort_order": 1,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "confidence": "da_xac_minh",
+        "sources": [
+          "Trung tâm Khuyến nông Quốc gia (khuyennongvn.gov.vn), Tạp chí KH-CN Thủy sản ĐH Nha Trang (jfst.vn), VASEP (vasep.com.vn), Báo Nhân Dân (nhandan.vn), Báo Thanh Niên (thanhnien.vn)"
+        ]
+      }
+    },
+    {
+      "code": "TOM_HUM_XANH",
+      "name": "Tôm hùm xanh",
+      "scientific_name": "Panulirus homarus",
+      "description": "Còn gọi là tôm hùm đá trong tài liệu kỹ thuật thủy sản. Đối tượng nuôi chủ lực tại địa bàn Sông Cầu; hộ nuôi chỉ đăng nguồn cung thực tế đang nuôi hoặc có thể cung cấp.",
+      "sort_order": 2,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "confidence": "da_xac_minh",
+        "sources": [
+          "Trung tâm Khuyến nông Quốc gia (khuyennongvn.gov.vn), FAO (fao.org), Tạp chí KH-CN Thủy sản ĐH Nha Trang (jfst.vn), VASEP (vasep.com.vn), Báo Nhân Dân (nhandan.vn)"
+        ]
+      }
+    }
+  ],
+  "_excluded_species_not_in_mvp": [
+    "TOM_HUM_TRE (Panulirus polyphagus)",
+    "TOM_HUM_DO (Panulirus longipes)",
+    "TOM_HUM_SOI (Panulirus stimpsoni)"
+  ],
+  "size_grades": [
+    {
+      "code": "UNDER_200G",
+      "name": "Dưới 200g/con (< 0,2 kg)",
+      "min_weight_g": 1,
+      "max_weight_g": 199,
+      "sort_order": 1,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "option_selected": "OPTION_B_8_GRADES",
+        "confidence": "co_can_cu_da_chot_mvp",
+        "commercial_meaning": "Tôm hùm xanh cỡ nhỏ/baby (≥ 5 con/kg) hoặc tôm nhỏ dưới ngưỡng thương phẩm 200g.",
+        "sources": [
+          "Xác minh pháp lý: không có TCVN/QCVN bắt buộc về gram cho tôm sống thương phẩm (luatvietnam.vn, thuvienphapluat.vn); thực tế thị trường Sông Cầu (tomhumviet.com, nongnghiepmoitruong.vn, thanhnien.vn)"
+        ]
+      }
+    },
+    {
+      "code": "G200_299",
+      "name": "200g – 299g/con (0,2 – dưới 0,3 kg)",
+      "min_weight_g": 200,
+      "max_weight_g": 299,
+      "sort_order": 2,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "option_selected": "OPTION_B_8_GRADES",
+        "confidence": "co_can_cu_da_chot_mvp",
+        "commercial_meaning": "Phân khúc xuất khẩu chủ lực (Loại 1 xuất khẩu Trung Quốc, ~3,3–5 con/kg) của tôm hùm xanh tại bè Sông Cầu.",
+        "sources": [
+          "Báo Thanh Niên (thanhnien.vn) & VASEP (vasep.com.vn) 2024–2025"
+        ]
+      }
+    },
+    {
+      "code": "G300_399",
+      "name": "300g – 399g/con (0,3 – dưới 0,4 kg)",
+      "min_weight_g": 300,
+      "max_weight_g": 399,
+      "sort_order": 3,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "option_selected": "OPTION_B_8_GRADES",
+        "confidence": "co_can_cu_da_chot_mvp",
+        "commercial_meaning": "Tôm hùm xanh cỡ trung phổ biến (~2,5–3,3 con/kg, nhóm 3 con/kg) cho nhà hàng nội địa và một phần xuất khẩu.",
+        "sources": [
+          "Báo Thanh Niên (thanhnien.vn), ghesong.vn, tomhumviet.com, jfst.vn"
+        ]
+      }
+    },
+    {
+      "code": "G400_499",
+      "name": "400g – 499g/con (0,4 – dưới 0,5 kg)",
+      "min_weight_g": 400,
+      "max_weight_g": 499,
+      "sort_order": 4,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "option_selected": "OPTION_B_8_GRADES",
+        "confidence": "co_can_cu_da_chot_mvp",
+        "commercial_meaning": "Tôm hùm xanh cỡ lớn/hàng tuyển (~2–2,5 con/kg, nhà hàng nội địa); ngưỡng dưới của tôm hùm bông cỡ nhỏ.",
+        "sources": [
+          "Tạp chí KH-CN Thủy sản ĐH Nha Trang (jfst.vn), Báo Thanh Niên (thanhnien.vn), ghesong.vn, tomhumviet.com"
+        ]
+      }
+    },
+    {
+      "code": "G500_699",
+      "name": "500g – 699g/con (0,5 – dưới 0,7 kg)",
+      "min_weight_g": 500,
+      "max_weight_g": 699,
+      "sort_order": 5,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "option_selected": "OPTION_B_8_GRADES",
+        "confidence": "co_can_cu_da_chot_mvp",
+        "commercial_meaning": "Tôm hùm bông Loại 3 / cỡ vừa (0,5–0,7 kg/con) và tôm hùm xanh hàng đại tuyển chọn.",
+        "sources": [
+          "Báo Lao Động (laodong.vn), Tạp chí Thủy sản Việt Nam (thuysanvietnam.com.vn), thuonghieusanpham.vn, tomhumviet.com"
+        ]
+      }
+    },
+    {
+      "code": "G700_999",
+      "name": "700g – 999g/con (0,7 – dưới 1,0 kg)",
+      "min_weight_g": 700,
+      "max_weight_g": 999,
+      "sort_order": 6,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "option_selected": "OPTION_B_8_GRADES",
+        "confidence": "co_can_cu_da_chot_mvp",
+        "commercial_meaning": "Tôm hùm bông Loại 2 thương phẩm phổ biến (~0,7 đến dưới 1,0 kg/con).",
+        "sources": [
+          "Báo Lao Động (laodong.vn), CafeF (cafef.vn), Tạp chí KH-CN Thủy sản ĐH Nha Trang (jfst.vn), thuysanvietnam.com.vn"
+        ]
+      }
+    },
+    {
+      "code": "G1000_1999",
+      "name": "1.000g – 1.999g/con (1,0 – dưới 2,0 kg)",
+      "min_weight_g": 1000,
+      "max_weight_g": 1999,
+      "sort_order": 7,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "option_selected": "OPTION_B_8_GRADES",
+        "confidence": "co_can_cu_da_chot_mvp",
+        "commercial_meaning": "Tôm hùm bông Loại 1 (hàng 1 kg up — phân khúc giá trị cao chủ lực cho nhà hàng cao cấp và xuất khẩu).",
+        "sources": [
+          "Báo Lao Động (laodong.vn), CafeF (cafef.vn), thuysanvietnam.com.vn, newfreshfoods.com.vn"
+        ]
+      }
+    },
+    {
+      "code": "G2000_UP",
+      "name": "Từ 2.000g/con trở lên (≥ 2,0 kg)",
+      "min_weight_g": 2000,
+      "max_weight_g": null,
+      "sort_order": 8,
+      "is_active": true,
+      "_verification": {
+        "approval_status": "APPROVED_BY_OWNER",
+        "option_selected": "OPTION_B_8_GRADES",
+        "confidence": "co_can_cu_da_chot_mvp",
+        "commercial_meaning": "Tôm hùm bông cỡ đại / VIP (nuôi lâu năm hoặc tự nhiên, phân khúc đặc biệt).",
+        "sources": [
+          "locbien.com, daihaisan.com, thuysanvietnam.com.vn"
+        ]
+      }
+    }
+  ]
+}
