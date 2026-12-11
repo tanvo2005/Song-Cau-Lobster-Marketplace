@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Anchor,
@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { FARMER_SIDEBAR_ITEMS } from '../constants/farmConstants'
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 import '../farm.css'
 
 const SIDEBAR_ICONS = {
@@ -80,31 +81,19 @@ export function FarmerWorkspaceLayout({
   children,
 }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
-  const triggerRef = useRef(null)
+  const drawerRef = useRef(null)
   const closeRef = useRef(null)
-
-  useEffect(() => {
-    if (!isDrawerOpen) {
-      return undefined
-    }
-
-    closeRef.current?.focus()
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setIsDrawerOpen(false)
-        triggerRef.current?.focus()
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isDrawerOpen])
 
   const closeDrawer = () => {
     setIsDrawerOpen(false)
-    triggerRef.current?.focus()
   }
+
+  useDialogFocusTrap({
+    isOpen: isDrawerOpen,
+    containerRef: drawerRef,
+    initialFocusRef: closeRef,
+    onClose: closeDrawer,
+  })
 
   return (
     <section className="farm-workspace page-container" aria-labelledby="farmer-page-heading">
@@ -133,7 +122,6 @@ export function FarmerWorkspaceLayout({
             </nav>
 
             <button
-              ref={triggerRef}
               type="button"
               className="farm-btn farm-btn--secondary farm-btn--compact farm-mobile-bar__trigger"
               aria-expanded={isDrawerOpen}
@@ -170,11 +158,13 @@ export function FarmerWorkspaceLayout({
           }}
         >
           <div
+            ref={drawerRef}
             id="farmer-mobile-drawer"
             className="farm-drawer"
             role="dialog"
             aria-modal="true"
             aria-label="Danh mục hộ nuôi"
+            tabIndex={-1}
           >
             <div className="farm-drawer__header">
               <p className="farm-drawer__title">Danh mục hộ nuôi</p>

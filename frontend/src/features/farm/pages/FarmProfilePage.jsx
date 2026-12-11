@@ -143,10 +143,10 @@ export function FarmProfilePage() {
         </div>
       ) : loadError ? (
         <div className="farm-card farm-card--centered" role="alert">
-          <span className="farm-empty-icon" aria-hidden="true">
-            <AlertTriangle size={24} focusable="false" />
-          </span>
-          <h2 className="farm-card__heading">Không thể tải hồ sơ hộ nuôi</h2>
+          <div className="farm-state-heading">
+            <AlertTriangle className="farm-state-heading__icon" size={22} aria-hidden="true" focusable="false" />
+            <h2 className="farm-card__heading">Không thể tải hồ sơ hộ nuôi</h2>
+          </div>
           <p className="farm-copy">{loadError}</p>
           <button
             type="button"
@@ -158,10 +158,10 @@ export function FarmProfilePage() {
         </div>
       ) : !farm && !isCreating ? (
         <div className="farm-card farm-card--centered">
-          <span className="farm-empty-icon" aria-hidden="true">
-            <Anchor size={24} focusable="false" />
-          </span>
-          <h2 className="farm-card__heading">Bạn chưa khai báo hồ sơ hộ nuôi</h2>
+          <div className="farm-state-heading">
+            <Anchor className="farm-state-heading__icon" size={22} aria-hidden="true" focusable="false" />
+            <h2 className="farm-card__heading">Bạn chưa khai báo hồ sơ hộ nuôi</h2>
+          </div>
           <p className="farm-copy">
             Khai báo thông tin hộ nuôi một lần để bắt đầu quản lý bè nuôi, gửi hồ sơ xác minh và
             đăng tin nguồn cung tôm hùm Sông Cầu.

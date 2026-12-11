@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useRef } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 
 /**
  * Modal xác nhận Ngừng sử dụng (kèm cảnh báo ADR-0004) hoặc Kích hoạt lại bè nuôi.
@@ -12,20 +13,16 @@ export function RaftToggleStatusModal({
   onClose,
   onConfirm,
 }) {
-  useEffect(() => {
-    if (!raft) {
-      return undefined
-    }
+  const modalRef = useRef(null)
+  const cancelBtnRef = useRef(null)
 
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !isSubmitting) {
-        onClose()
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [raft, isSubmitting, onClose])
+  useDialogFocusTrap({
+    isOpen: Boolean(raft),
+    containerRef: modalRef,
+    initialFocusRef: cancelBtnRef,
+    canClose: !isSubmitting,
+    onClose,
+  })
 
   if (!raft) {
     return null
@@ -45,10 +42,12 @@ export function RaftToggleStatusModal({
       }}
     >
       <div
+        ref={modalRef}
         className="farm-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="raft-toggle-modal-title"
+        tabIndex={-1}
       >
         <div className="farm-modal__header">
           <h2 id="raft-toggle-modal-title" className="farm-card__heading">
@@ -98,6 +97,7 @@ export function RaftToggleStatusModal({
 
         <div className="farm-actions">
           <button
+            ref={cancelBtnRef}
             type="button"
             className="farm-btn farm-btn--secondary"
             disabled={isSubmitting}

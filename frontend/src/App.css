@@ -2200,6 +2200,7 @@
   color: var(--color-body);
   font-size: var(--text-small);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .dashboard-badge {
@@ -2245,6 +2246,12 @@
 
 .dashboard-module__link:focus-visible {
   outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-module--interactive {
+    transition: none;
+  }
 }
 
 @media (max-width: 48rem) {

@@ -353,6 +353,44 @@ describe('FarmProfilePage', () => {
     })
   })
 
+  it('exposes semantic autoComplete attributes on farm inputs and traps focus inside mobile drawer', async () => {
+    const user = userEvent.setup()
+
+    mockAuthAndCatalog(FARMER_USER, ({ method, path }) => {
+      if (method === 'GET' && path === '/api/v1/farmer/farm') {
+        return Promise.resolve(jsonResponse({ data: VERIFIED_FARM }))
+      }
+
+      return Promise.resolve(jsonResponse({ message: 'Not found' }, 404))
+    })
+
+    renderFarmProfileRoute()
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Hộ nuôi Tôm hùm Xuân Đài')).toBeInTheDocument()
+    })
+
+    expect(screen.getByLabelText(/tên hộ nuôi/i)).toHaveAttribute('autocomplete', 'organization')
+    expect(screen.getByLabelText(/người đại diện/i)).toHaveAttribute('autocomplete', 'name')
+    expect(screen.getByLabelText(/số điện thoại liên hệ/i)).toHaveAttribute('autocomplete', 'tel')
+    expect(screen.getByLabelText(/địa chỉ chi tiết/i)).toHaveAttribute('autocomplete', 'street-address')
+
+    const drawerTrigger = screen.getByRole('button', { name: /danh mục hộ nuôi/i })
+    await user.click(drawerTrigger)
+
+    const drawer = screen.getByRole('dialog', { name: /danh mục hộ nuôi/i })
+    const closeBtn = within(drawer).getByRole('button', { name: /đóng danh mục/i })
+    expect(document.activeElement).toBe(closeBtn)
+
+    await user.tab({ shift: true })
+    expect(drawer.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).not.toBe(closeBtn)
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: /danh mục hộ nuôi/i })).not.toBeInTheDocument()
+    expect(document.activeElement).toBe(drawerTrigger)
+  })
+
   it.each([
     [ROLE_CODES.TRADER, 'Thương lái'],
     [ROLE_CODES.CUSTOMER, 'Khách hàng cá nhân'],

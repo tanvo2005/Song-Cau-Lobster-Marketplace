@@ -33,6 +33,8 @@ All new homepage colors, type sizes, spacing, radii, and shadows must use the to
 | `status-warning-bg` / `status-warning-text` | `#FEF3C7` / `#78350F` | Warning/pending status badges and ADR-0004 moderation notices (>= 4.5:1 AA) |
 | `status-success-bg` / `status-success-text` | `#DCFCE7` / `#14532D` | Verified farm, active raft, and success feedback banners (>= 4.5:1 AA) |
 | `status-danger-bg` / `status-danger-text` | `#FEECE8` / `#9A3412` | Rejected verification and destructive/error status badges (>= 4.5:1 AA) |
+| `input-border` | `#7F8B96` | Interactive control borders on white/mint surfaces (>= 3:1 WCAG 1.4.11 non-text contrast) |
+| `scrim` | `rgb(14 50 71 / 48%)` | Modal and mobile drawer backdrop overlay |
 
 Use the full-strength coral as a background or decorative accent, not as normal-sized text on a light background. Pair coral controls with navy text, not white text. Recheck text over photography against the rendered image and overlay.
 
@@ -44,7 +46,7 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 - Section headings stand without eyebrow labels in Sections 2–8, and Section 2 participant icons sit beside their titles without tile backgrounds (approved M2 revision).
 - Preserve the Hero's badge/origin row and the closing CTA label; these were not part of the approved M2 change.
 - Use the `font-*` and `text-*` theme tokens rather than literal font names or sizes in section styles.
-- Card headings and process-step numbers use `text-card-heading` and `text-step-number` tokens.
+- Card headings and process-step numbers use `text-card-heading` and `text-step-number` tokens. Application workspace titles use `text-workspace-heading`.
 
 ### Spacing, shape, and elevation
 

@@ -27,6 +27,8 @@
   --color-glass: rgb(255 255 255 / 14%);
   --color-glass-border: rgb(255 255 255 / 45%);
   --color-line: #d7d0c7;
+  --color-input-border: #7f8b96;
+  --color-scrim: rgb(14 50 71 / 48%);
   --font-sans: "Be Vietnam Pro", sans-serif;
   --font-display: "Playfair Display", serif;
   --text-eyebrow: 0.75rem;
@@ -35,6 +37,7 @@
   --text-body: 1rem;
   --text-lead: 1.125rem;
   --text-card-heading: clamp(1.125rem, 1.8vw, 1.5rem);
+  --text-workspace-heading: clamp(1.5rem, 2.2vw, 1.875rem);
   --text-section-heading: clamp(2rem, 3.5vw, 3rem);
   --text-step-number: clamp(2rem, 3vw, 3rem);
   --color-step-number: #a3d5d3;

@@ -136,6 +136,7 @@ export function FarmForm({
               id="farm-name"
               name="name"
               type="text"
+              autoComplete="organization"
               className="farm-input"
               placeholder="Ví dụ: Hộ nuôi Tôm hùm Xuân Đài"
               value={values.name}
@@ -160,6 +161,7 @@ export function FarmForm({
               id="farm-representative-name"
               name="representative_name"
               type="text"
+              autoComplete="name"
               className="farm-input"
               placeholder="Ví dụ: Nguyễn Văn Hải"
               value={values.representative_name}
@@ -187,6 +189,7 @@ export function FarmForm({
               name="phone"
               type="tel"
               inputMode="tel"
+              autoComplete="tel"
               className="farm-input"
               placeholder="0905123456 hoặc +84905123456"
               value={values.phone}
@@ -240,6 +243,7 @@ export function FarmForm({
               id="farm-address"
               name="address"
               type="text"
+              autoComplete="street-address"
               className="farm-input"
               placeholder="Thôn / Khu phố, Phường / Xã..."
               value={values.address}

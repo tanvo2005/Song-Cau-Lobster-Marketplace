@@ -459,6 +459,144 @@ describe('RaftManagementPage', () => {
     })
   })
 
+  it('traps focus inside RaftFormModal, preserves hint in aria-describedby on error, and restores focus on close', async () => {
+    const user = userEvent.setup()
+
+    mockAuthAndCatalog(FARMER_USER, ({ method, path }) => {
+      if (method === 'GET' && path === '/api/v1/farmer/rafts') {
+        return Promise.resolve(
+          jsonResponse({
+            data: RAFTS_FIXTURE,
+            meta: { current_page: 1, last_page: 1, per_page: 10, total: RAFTS_FIXTURE.length },
+          }),
+        )
+      }
+
+      return Promise.resolve(jsonResponse({ message: 'Not found' }, 404))
+    })
+
+    renderRaftManagementRoute()
+
+    await waitFor(() => {
+      expect(screen.getAllByText('BE-01').length).toBeGreaterThan(0)
+    })
+
+    const addTrigger = screen.getByRole('button', { name: /thêm bè nuôi/i })
+    addTrigger.focus()
+    await user.click(addTrigger)
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(document.body.style.overflow).toBe('hidden')
+
+    const closeBtn = within(dialog).getByRole('button', { name: /đóng hộp thoại/i })
+    closeBtn.focus()
+    await user.tab({ shift: true })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: /thêm bè nuôi/i }))
+
+    await user.click(within(dialog).getByRole('button', { name: /thêm bè nuôi/i }))
+    const codeInput = within(dialog).getByLabelText(/mã bè/i)
+    expect(codeInput).toHaveAttribute('aria-invalid', 'true')
+    expect(codeInput).toHaveAttribute('aria-describedby', 'raft-code-hint raft-code-error')
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(document.body.style.overflow).toBe('')
+    expect(document.activeElement).toBe(addTrigger)
+  })
+
+  it('traps focus in RaftToggleStatusModal and restores focus to trigger button on Escape', async () => {
+    const user = userEvent.setup()
+
+    mockAuthAndCatalog(FARMER_USER, ({ method, path }) => {
+      if (method === 'GET' && path === '/api/v1/farmer/rafts') {
+        return Promise.resolve(
+          jsonResponse({
+            data: RAFTS_FIXTURE,
+            meta: { current_page: 1, last_page: 1, per_page: 10, total: RAFTS_FIXTURE.length },
+          }),
+        )
+      }
+
+      return Promise.resolve(jsonResponse({ message: 'Not found' }, 404))
+    })
+
+    renderRaftManagementRoute()
+
+    await waitFor(() => {
+      expect(screen.getAllByText('BE-01').length).toBeGreaterThan(0)
+    })
+
+    const be01Row = screen.getByRole('cell', { name: 'BE-01' }).closest('tr')
+    const deactivateTrigger = within(be01Row).getByRole('button', { name: /ngừng sử dụng/i })
+    deactivateTrigger.focus()
+    await user.click(deactivateTrigger)
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.contains(document.activeElement)).toBe(true)
+
+    const closeBtn = within(dialog).getByRole('button', { name: /đóng hộp thoại/i })
+    closeBtn.focus()
+    await user.tab({ shift: true })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(document.activeElement).toBe(deactivateTrigger)
+  })
+
+  it('shows error alert with retry when loading areas catalog fails on raft page', async () => {
+    const user = userEvent.setup()
+    let areaAttempts = 0
+    setToken('raft-test-token')
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init = {}) => {
+      const url = new URL(String(input))
+      const method = (init.method || 'GET').toUpperCase()
+      const path = url.pathname
+
+      if (method === 'GET' && path === '/api/v1/me') {
+        return Promise.resolve(jsonResponse({ data: { user: FARMER_USER, trader_profile: null } }))
+      }
+
+      if (method === 'GET' && path === '/api/v1/areas') {
+        areaAttempts += 1
+        if (areaAttempts === 1) {
+          return Promise.resolve(jsonResponse({ message: 'Không thể tải danh mục khu vực.' }, 500))
+        }
+        return Promise.resolve(jsonResponse({ data: AREAS_FIXTURE }))
+      }
+
+      if (method === 'GET' && path === '/api/v1/farmer/rafts') {
+        return Promise.resolve(
+          jsonResponse({
+            data: RAFTS_FIXTURE,
+            meta: { current_page: 1, last_page: 1, per_page: 10, total: RAFTS_FIXTURE.length },
+          }),
+        )
+      }
+
+      return Promise.resolve(jsonResponse({ message: 'Not found' }, 404))
+    })
+
+    renderRaftManagementRoute()
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/không thể tải danh mục khu vực/i)
+    })
+
+    await user.click(screen.getByRole('button', { name: /tải lại khu vực/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    const areaSelect = screen.getByLabelText(/lọc theo khu vực/i)
+    expect(within(areaSelect).getByRole('option', { name: 'Phường Xuân Đài' })).toBeInTheDocument()
+    expect(areaAttempts).toBe(2)
+  })
+
   it.each([
     [ROLE_CODES.TRADER, 'Thương lái'],
     [ROLE_CODES.CUSTOMER, 'Khách hàng cá nhân'],

@@ -32,6 +32,8 @@ const PER_PAGE = 10
  */
 export function RaftManagementPage() {
   const [areas, setAreas] = useState([])
+  const [areasError, setAreasError] = useState('')
+  const [areasReloadTick, setAreasReloadTick] = useState(0)
   const [rafts, setRafts] = useState([])
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1, per_page: PER_PAGE, total: 0 })
   const [statusFilter, setStatusFilter] = useState('')
@@ -53,15 +55,23 @@ export function RaftManagementPage() {
 
   useEffect(() => {
     const controller = new AbortController()
+    setAreasError('')
     fetchAreas({ signal: controller.signal })
       .then((list) => {
         if (!controller.signal.aborted) {
           setAreas(list)
         }
       })
-      .catch(() => {})
+      .catch((error) => {
+        if (controller.signal.aborted || error?.name === 'AbortError') {
+          return
+        }
+        setAreasError(
+          error instanceof ApiError ? error.message : 'Không thể tải danh mục khu vực. Vui lòng thử lại.',
+        )
+      })
     return () => controller.abort()
-  }, [])
+  }, [areasReloadTick])
 
   const loadRafts = useCallback(async (signal) => {
     setIsLoading(true)
@@ -203,10 +213,10 @@ export function RaftManagementPage() {
     >
       {requiresFarmProfile ? (
         <div className="farm-card farm-card--centered">
-          <span className="farm-empty-icon" aria-hidden="true">
-            <Anchor size={24} focusable="false" />
-          </span>
-          <h2 className="farm-card__heading">Cần khai báo hồ sơ hộ nuôi trước</h2>
+          <div className="farm-state-heading">
+            <Anchor className="farm-state-heading__icon" size={22} aria-hidden="true" focusable="false" />
+            <h2 className="farm-card__heading">Cần khai báo hồ sơ hộ nuôi trước</h2>
+          </div>
           <p className="farm-copy">
             Mỗi bè nuôi cần gắn với hồ sơ hộ nuôi của bạn. Hãy hoàn tất hồ sơ hộ nuôi trước khi thêm
             bè.
@@ -277,6 +287,27 @@ export function RaftManagementPage() {
             </button>
           </div>
 
+          {areasError ? (
+            <div className="farm-notice farm-notice--danger farm-notice--with-action" role="alert">
+              <div className="farm-notice__content">
+                <AlertTriangle
+                  className="farm-notice__icon"
+                  size={18}
+                  aria-hidden="true"
+                  focusable="false"
+                />
+                <span>{areasError}</span>
+              </div>
+              <button
+                type="button"
+                className="farm-btn farm-btn--secondary farm-btn--compact"
+                onClick={() => setAreasReloadTick((tick) => tick + 1)}
+              >
+                Tải lại khu vực
+              </button>
+            </div>
+          ) : null}
+
           <div className="farm-notice farm-notice--mint">
             <Lock className="farm-notice__icon" size={18} aria-hidden="true" focusable="false" />
             <span>
@@ -312,10 +343,10 @@ export function RaftManagementPage() {
             </div>
           ) : loadError ? (
             <div className="farm-card farm-card--centered" role="alert">
-              <span className="farm-empty-icon" aria-hidden="true">
-                <AlertTriangle size={24} focusable="false" />
-              </span>
-              <h2 className="farm-card__heading">Không thể tải danh sách bè nuôi</h2>
+              <div className="farm-state-heading">
+                <AlertTriangle className="farm-state-heading__icon" size={22} aria-hidden="true" focusable="false" />
+                <h2 className="farm-card__heading">Không thể tải danh sách bè nuôi</h2>
+              </div>
               <p className="farm-copy">{loadError}</p>
               <button
                 type="button"
@@ -327,14 +358,14 @@ export function RaftManagementPage() {
             </div>
           ) : rafts.length === 0 ? (
             <div className="farm-card farm-card--centered">
-              <span className="farm-empty-icon" aria-hidden="true">
-                <Waves size={24} focusable="false" />
-              </span>
               {hasActiveFilters ? (
                 <>
-                  <h2 className="farm-card__heading">
-                    Không tìm thấy bè nuôi phù hợp với bộ lọc hiện tại
-                  </h2>
+                  <div className="farm-state-heading">
+                    <Waves className="farm-state-heading__icon" size={22} aria-hidden="true" focusable="false" />
+                    <h2 className="farm-card__heading">
+                      Không tìm thấy bè nuôi phù hợp với bộ lọc hiện tại
+                    </h2>
+                  </div>
                   <button
                     type="button"
                     className="farm-btn farm-btn--secondary"
@@ -345,7 +376,10 @@ export function RaftManagementPage() {
                 </>
               ) : (
                 <>
-                  <h2 className="farm-card__heading">Chưa có bè nuôi nào được khai báo</h2>
+                  <div className="farm-state-heading">
+                    <Waves className="farm-state-heading__icon" size={22} aria-hidden="true" focusable="false" />
+                    <h2 className="farm-card__heading">Chưa có bè nuôi nào được khai báo</h2>
+                  </div>
                   <p className="farm-copy">
                     Thêm bè nuôi đầu tiên để gắn vị trí khu vực cho các tin đăng nguồn cung của hộ.
                   </p>

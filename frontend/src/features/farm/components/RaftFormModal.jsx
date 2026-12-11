@@ -7,6 +7,7 @@ import {
   mapServerFieldErrors,
   validateRaftForm,
 } from '../constants/farmConstants'
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 import { StatusBadge } from './StatusBadge'
 
 const RAFT_FIELDS = ['code', 'name', 'area_id', 'latitude', 'longitude', 'note']
@@ -25,6 +26,8 @@ export function RaftFormModal({ isOpen, raft = null, areas, onClose, onSubmit })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [focusRequestId, setFocusRequestId] = useState(0)
   const formRef = useRef(null)
+  const modalRef = useRef(null)
+  const codeInputRef = useRef(null)
 
   useEffect(() => {
     if (!isOpen) {
@@ -36,20 +39,13 @@ export function RaftFormModal({ isOpen, raft = null, areas, onClose, onSubmit })
     setSubmitError('')
   }, [isOpen, raft])
 
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined
-    }
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !isSubmitting) {
-        onClose()
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, isSubmitting, onClose])
+  useDialogFocusTrap({
+    isOpen,
+    containerRef: modalRef,
+    initialFocusRef: codeInputRef,
+    canClose: !isSubmitting,
+    onClose,
+  })
 
   useEffect(() => {
     if (focusRequestId > 0) {
@@ -117,10 +113,12 @@ export function RaftFormModal({ isOpen, raft = null, areas, onClose, onSubmit })
       }}
     >
       <div
+        ref={modalRef}
         className="farm-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="raft-form-modal-title"
+        tabIndex={-1}
       >
         <div className="farm-modal__header">
           <h2 id="raft-form-modal-title" className="farm-card__heading">
@@ -152,6 +150,7 @@ export function RaftFormModal({ isOpen, raft = null, areas, onClose, onSubmit })
                 <span className="farm-field__required" aria-hidden="true">*</span>
               </label>
               <input
+                ref={codeInputRef}
                 id="raft-code"
                 name="code"
                 type="text"
@@ -160,11 +159,11 @@ export function RaftFormModal({ isOpen, raft = null, areas, onClose, onSubmit })
                 value={values.code}
                 disabled={isSubmitting}
                 aria-invalid={fieldErrors.code ? 'true' : undefined}
-                aria-describedby={fieldErrors.code ? 'raft-code-error' : 'raft-code-hint'}
+                aria-describedby={fieldErrors.code ? 'raft-code-hint raft-code-error' : 'raft-code-hint'}
                 onChange={(event) => updateField('code', event.target.value)}
               />
               <p className="farm-field__hint" id="raft-code-hint">
-                1–30 ký tự, gồm chữ không dấu, số, -, _, /.
+                1–30 ký tự: chữ không dấu, số và&nbsp;-,&nbsp;_,&nbsp;/.
               </p>
               {fieldErrors.code ? (
                 <p className="farm-field__error" id="raft-code-error">
