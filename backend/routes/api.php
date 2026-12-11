@@ -10,6 +10,7 @@ use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Raft\RaftController;
+use App\Http\Controllers\Supply\SupplyImageController;
 use App\Http\Controllers\Supply\SupplyListingController;
 use App\Http\Controllers\User\ProfileController;
 use App\Http\Controllers\Verification\AdminVerificationController;
@@ -66,6 +67,11 @@ Route::prefix('v1/farmer')
         Route::post('/supply-listings/{listing}/mark-sold-out', [SupplyListingController::class, 'markSoldOut']);
         Route::post('/supply-listings/{listing}/reopen', [SupplyListingController::class, 'reopen']);
         Route::post('/supply-listings/{listing}/close', [SupplyListingController::class, 'close']);
+
+        Route::post('/supply-listings/{listing}/images', [SupplyImageController::class, 'store'])
+            ->middleware('throttle:supply-image-upload');
+        Route::patch('/supply-listings/{listing}/images/{image}', [SupplyImageController::class, 'update']);
+        Route::delete('/supply-listings/{listing}/images/{image}', [SupplyImageController::class, 'destroy']);
     });
 
 Route::get('/v1/verification-documents/{document}/download', [VerificationDocumentController::class, 'download'])

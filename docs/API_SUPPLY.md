@@ -1,4 +1,4 @@
-# Farmer Supply Listings API Contract (Slice 2.7)
+# Farmer Supply Listings & Images API Contract (Slices 2.7 & 2.8)
 
 Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
@@ -31,6 +31,9 @@ Business, moderation & privacy rules enforced at the server (`US08`, `US09`, `FR
 | `POST` | `/api/v1/farmer/supply-listings/{listing}/mark-sold-out` | `FARMER` + `SupplyListingPolicy::update` | Transition `open` -> `sold_out` | `200` | `401`, `403`, `404`, `409` |
 | `POST` | `/api/v1/farmer/supply-listings/{listing}/reopen` | `FARMER` + `SupplyListingPolicy::update` | Transition `sold_out` -> `open` (`available > 0`) | `200` | `401`, `403`, `404`, `409`, `422` |
 | `POST` | `/api/v1/farmer/supply-listings/{listing}/close` | `FARMER` + `SupplyListingPolicy::update` | Close `draft`/`rejected`/`open`/`sold_out`/`hidden` -> `closed` | `200` | `401`, `403`, `404`, `409` |
+| `POST` | `/api/v1/farmer/supply-listings/{listing}/images` | `FARMER` + `SupplyListingPolicy::update` + `throttle:supply-image-upload` | Upload 1..8 images (`jpg`/`png`/`webp`, `<= 5 MB`, total `<= 8`) to `public` disk | `201` | `401`, `403`, `404`, `409`, `422`, `429` |
+| `PATCH` | `/api/v1/farmer/supply-listings/{listing}/images/{image}` | `FARMER` + `SupplyListingPolicy::update` + nested listing ownership | Update `is_cover` (`true`) and/or `sort_order` (`0..32767`) | `200` | `401`, `403`, `404`, `409`, `422` |
+| `DELETE` | `/api/v1/farmer/supply-listings/{listing}/images/{image}` | `FARMER` + `SupplyListingPolicy::update` + nested listing ownership | Delete image, re-elect cover if needed, delete physical file after commit | `204` | `401`, `403`, `404`, `409` |
 
 ## Resource (`SupplyListingResource`)
 
@@ -83,6 +86,16 @@ Business, moderation & privacy rules enforced at the server (`US08`, `US09`, `FR
     },
     "status": "active"
   },
+  "images": [
+    {
+      "id": 10,
+      "listing_id": 1,
+      "url": "http://localhost/storage/supply-images/1/550e8400-e29b-41d4-a716-446655440000.jpg",
+      "sort_order": 0,
+      "is_cover": true,
+      "created_at": "2026-12-11T09:05:00.000000Z"
+    }
+  ],
   "created_at": "2026-12-11T09:00:00.000000Z",
   "updated_at": "2026-12-11T09:00:00.000000Z"
 }
@@ -103,3 +116,26 @@ Business, moderation & privacy rules enforced at the server (`US08`, `US09`, `FR
 - Updating `raft.area_id` (`PATCH /api/v1/farmer/rafts/{raft}`) synchronizes `supply_listings.area_id` for all non-`closed`, non-soft-deleted listings attached to that raft.
 - Updating `farm.area_id` (`PATCH /api/v1/farmer/farm`) synchronizes `supply_listings.area_id` for all non-`closed`, non-soft-deleted farm-level listings (`raft_id IS NULL`) of that farm.
 - Deactivating a raft (`POST /api/v1/farmer/rafts/{raft}/deactivate`, `active -> inactive`) records `audit_logs` (`raft.deactivated`), transitions all `open` non-soft-deleted listings attached to that raft to `pending_review`, and records `audit_logs` (`listing.returned_to_pending_review`) for each transitioned listing atomically in the same transaction.
+
+## Supply listing images (`ADR-0003` & `ADR-0004`, Slice 2.8)
+
+- **Storage & validation (`POST /api/v1/farmer/supply-listings/{listing}/images`):**
+  - Accepts `multipart/form-data` field `images[]` (`1..8` files, each `<= 5 MB`, combined listing total `<= 8` checked atomically under `lockForUpdate()`).
+  - Real MIME inspection via `finfo` (`image/jpeg`, `image/png`, `image/webp`) + `getimagesize()` image type & positive dimensions check; strictly rejects SVG, PDF, PHP/text spoofed extensions.
+  - Stored on Laravel `public` disk under `supply-images/{listing_id}/{uuid}.{ext}`; DB `supply_images.url` stores the relative path (`cloudinary_public_id = null`), while `SupplyImageResource` resolves the public URL via `Storage::disk('public')->url(...)` and omits `cloudinary_public_id`.
+  - First image uploaded to a listing is automatically marked `is_cover = true`; `sort_order` increments sequentially (`0`, `1`, ...). If the DB transaction fails after writing files, all written files are deleted in `catch`.
+  - Rate-limited via `throttle:supply-image-upload` (configurable in `config/uploads.php`, default 30 requests / 10 minutes / user, returning `429` JSON).
+  - Response `201`: `{ "data": [SupplyImageResource...], "meta": { "total_images": <int>, "listing_status": "<status>" }, "message": "..." }`.
+- **Update image (`PATCH /api/v1/farmer/supply-listings/{listing}/images/{image}`):**
+  - Editable fields: `is_cover` (`boolean`), `sort_order` (`0..32767`). Empty body or locked fields only return `422`.
+  - Setting `is_cover: false` directly on the current cover image returns `422` (select another image with `is_cover: true` instead to preserve the single-cover invariant).
+  - Response `200`: `{ "data": SupplyImageResource, "meta": { "listing_status": "<status>" }, "message": "..." }`.
+- **Delete image (`DELETE /api/v1/farmer/supply-listings/{listing}/images/{image}`):**
+  - Deletes the DB row inside `DB::transaction` + `lockForUpdate()`; if the deleted image was the cover, elects the next remaining image ordered by `sort_order ASC, id ASC` as cover; deleting the last image is permitted.
+  - Physical file deletion on disk `public` executes **only after** the DB transaction commits.
+  - Response `204 No Content`.
+- **Moderation & access guards:**
+  - Allowed only on editable listing statuses (`draft`, `rejected`, `open`, `sold_out`); returns `409 Conflict` on `pending_review`, `closed`, `hidden`.
+  - Any real image mutation (upload, real `is_cover`/`sort_order` change, or delete) on an `open`/`sold_out` listing transitions the listing to `pending_review` (no-op `PATCH` preserves status; does not create `audit_logs`).
+  - Passing an `{image}` belonging to another listing of the same farmer returns `404`; accessing another farmer's listing returns `403`.
+

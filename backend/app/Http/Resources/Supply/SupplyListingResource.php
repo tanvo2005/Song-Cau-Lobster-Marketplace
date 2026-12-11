@@ -63,6 +63,7 @@ final class SupplyListingResource extends JsonResource
                 'max_weight_g' => $sizeGrade->max_weight_g,
             ],
             'raft' => $raft === null ? null : (new RaftPublicSummaryResource($raft))->resolve($request),
+            'images' => SupplyImageResource::collection($listing->images)->resolve($request),
             'created_at' => $listing->created_at?->toISOString(),
             'updated_at' => $listing->updated_at?->toISOString(),
         ];

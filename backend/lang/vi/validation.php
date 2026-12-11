@@ -8,6 +8,7 @@ return [
     'between' => [
         'numeric' => ':attribute phải nằm trong khoảng :min đến :max.',
     ],
+    'boolean' => ':attribute phải là giá trị đúng hoặc sai.',
     'confirmed' => ':attribute xác nhận không khớp.',
     'date_format' => ':attribute phải đúng định dạng :format.',
     'email' => ':attribute phải là địa chỉ email hợp lệ.',
@@ -80,5 +81,10 @@ return [
         'expected_harvest_date' => 'ngày thu hoạch dự kiến',
         'listing' => 'tin đăng nguồn cung',
         'quantity' => 'sản lượng',
+        'images' => 'ảnh tin đăng',
+        'images.*' => 'tệp ảnh tin đăng',
+        'image' => 'ảnh tin đăng',
+        'is_cover' => 'ảnh bìa',
+        'sort_order' => 'thứ tự hiển thị',
     ],
 ];

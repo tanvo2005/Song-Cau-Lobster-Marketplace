@@ -65,5 +65,21 @@ class AppServiceProvider extends ServiceProvider
                     Response::HTTP_TOO_MANY_REQUESTS
                 ));
         });
+
+        RateLimiter::for('supply-image-upload', static function (Request $request): Limit {
+            $maxAttempts = max(1, (int) config('uploads.supply_images.rate_limit_max_attempts', 30));
+            $decayMinutes = max(1, (int) config('uploads.supply_images.rate_limit_decay_minutes', 10));
+            $userId = $request->user()?->getAuthIdentifier();
+            $key = $userId !== null
+                ? 'supply-img-upload:user:'.(string) $userId
+                : 'supply-img-upload:ip:'.(string) $request->ip();
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)
+                ->by($key)
+                ->response(static fn (): JsonResponse => response()->json(
+                    ['message' => __('supply.image_rate_limited')],
+                    Response::HTTP_TOO_MANY_REQUESTS
+                ));
+        });
     }
 }

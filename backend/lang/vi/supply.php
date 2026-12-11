@@ -25,4 +25,12 @@ return [
     'reopen_requires_positive_available' => 'Sản lượng còn sẵn phải lớn hơn 0 để mở bán lại tin đăng.',
     'cannot_close' => 'Tin đăng ở trạng thái hiện tại không thể đóng.',
     'cannot_delete' => 'Chỉ tin ở trạng thái nháp mới được phép xóa.',
+    'images_uploaded' => 'Tải ảnh tin đăng thành công.',
+    'image_updated' => 'Cập nhật ảnh tin đăng thành công.',
+    'image_update_empty' => 'Vui lòng cung cấp ít nhất một thông tin hợp lệ để cập nhật ảnh.',
+    'invalid_image_file' => 'Ảnh tải lên chỉ chấp nhận định dạng JPG, PNG hoặc WEBP hợp lệ.',
+    'invalid_image_content' => 'Nội dung tệp ảnh không hợp lệ hoặc bị hỏng.',
+    'max_images_exceeded' => 'Mỗi tin đăng chỉ được có tối đa :max ảnh.',
+    'cannot_unset_cover' => 'Không thể bỏ cờ ảnh bìa trực tiếp; vui lòng chọn một ảnh khác làm ảnh bìa.',
+    'image_rate_limited' => 'Bạn đã tải ảnh lên quá nhiều lần. Vui lòng thử lại sau ít phút.',
 ];

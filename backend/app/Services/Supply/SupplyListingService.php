@@ -35,6 +35,7 @@ final class SupplyListingService
         'species',
         'sizeGrade',
         'raft.area',
+        'images',
     ];
 
     /**

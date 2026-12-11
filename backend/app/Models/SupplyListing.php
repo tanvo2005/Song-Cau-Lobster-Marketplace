@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\SupplyListingStatus;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -35,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property-read LobsterSpecies|null $species
  * @property-read SizeGrade|null $sizeGrade
  * @property-read Area|null $area
+ * @property-read Collection<int, SupplyImage> $images
  */
 class SupplyListing extends Model
 {
@@ -112,5 +115,15 @@ class SupplyListing extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class, 'area_id');
+    }
+
+    /**
+     * @return HasMany<SupplyImage, $this>
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(SupplyImage::class, 'listing_id')
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 }
