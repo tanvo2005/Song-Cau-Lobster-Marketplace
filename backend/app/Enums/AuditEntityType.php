@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums;
+
+enum AuditEntityType: string
+{
+    case Farm = 'farm';
+    case Raft = 'raft';
+    case VerificationRequest = 'verification_request';
+    case VerificationDocument = 'verification_document';
+    case SupplyListing = 'supply_listing';
+    case User = 'user';
+}
