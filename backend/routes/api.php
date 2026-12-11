@@ -10,6 +10,7 @@ use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Raft\RaftController;
+use App\Http\Controllers\Supply\AdminSupplyListingController;
 use App\Http\Controllers\Supply\SupplyImageController;
 use App\Http\Controllers\Supply\SupplyListingController;
 use App\Http\Controllers\User\ProfileController;
@@ -84,4 +85,11 @@ Route::prefix('v1/admin')
         Route::get('/verification-requests/{verificationRequest}', [AdminVerificationController::class, 'show']);
         Route::post('/verification-requests/{verificationRequest}/approve', [AdminVerificationController::class, 'approve']);
         Route::post('/verification-requests/{verificationRequest}/reject', [AdminVerificationController::class, 'reject']);
+
+        Route::get('/supply-listings', [AdminSupplyListingController::class, 'index']);
+        Route::get('/supply-listings/{listing}', [AdminSupplyListingController::class, 'show']);
+        Route::post('/supply-listings/{listing}/approve', [AdminSupplyListingController::class, 'approve']);
+        Route::post('/supply-listings/{listing}/reject', [AdminSupplyListingController::class, 'reject']);
+        Route::post('/supply-listings/{listing}/hide', [AdminSupplyListingController::class, 'hide']);
+        Route::post('/supply-listings/{listing}/unhide', [AdminSupplyListingController::class, 'unhide']);
     });

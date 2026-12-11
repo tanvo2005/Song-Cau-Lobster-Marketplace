@@ -1,4 +1,4 @@
-# Farmer Supply Listings & Images API Contract (Slices 2.7 & 2.8)
+# Supply Listings, Images & Admin Moderation API Contract (Slices 2.7, 2.8 & 2.9)
 
 Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
@@ -138,4 +138,23 @@ Business, moderation & privacy rules enforced at the server (`US08`, `US09`, `FR
   - Allowed only on editable listing statuses (`draft`, `rejected`, `open`, `sold_out`); returns `409 Conflict` on `pending_review`, `closed`, `hidden`.
   - Any real image mutation (upload, real `is_cover`/`sort_order` change, or delete) on an `open`/`sold_out` listing transitions the listing to `pending_review` (no-op `PATCH` preserves status; does not create `audit_logs`).
   - Passing an `{image}` belonging to another listing of the same farmer returns `404`; accessing another farmer's listing returns `403`.
+
+---
+
+## Admin Supply Listing Moderation Endpoints (Slice 2.9)
+
+All endpoints below require `['auth:sanctum', 'active', 'role:ADMIN']` (`US24`, `FR18`, `FR49`, `BR05`, `NFR14`, `ADR-0004`). Guests receive `401`; non-admin roles (`FARMER` including listing owner, `TRADER`, `CUSTOMER`) and inactive admins receive `403`.
+
+| Method | Path | Purpose | Success | Errors |
+|---|---|---|---|---|
+| `GET` | `/api/v1/admin/supply-listings` | Paginated moderation queue (`status` defaults to `pending_review` ordered FIFO `updated_at ASC, id ASC`; `status=all` or other statuses ordered `created_at DESC, id DESC`; filters `farm_id`, `species_id`, `area_id`, `per_page` `1..100` default `20`; excludes soft-deleted; omits `reviews` for lightweight listing) | `200` | `401`, `403`, `422` |
+| `GET` | `/api/v1/admin/supply-listings/{listing}` | Listing details with `farm`, `area`, `species`, `size_grade`, `raft` (`RaftPublicSummaryResource`, no coordinates), `images` (no `cloudinary_public_id`), and `reviews` (`created_at DESC, id DESC` with summary `admin`) | `200` | `401`, `403`, `404` |
+| `POST` | `/api/v1/admin/supply-listings/{listing}/approve` | Approve `pending_review` -> `open` (`available_quantity_kg > 0`) or `sold_out` (`= 0`, checked via `DecimalQuantity`/`bcmath`); optional `reason <= 500`; sets `published_at = now()`, clears `rejected_reason`; writes `listing_reviews(approve)` + `audit_logs(listing.approve)` atomically | `200` | `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/v1/admin/supply-listings/{listing}/reject` | Reject `pending_review` -> `rejected`; required `reason` (`5..500`); sets `rejected_reason`; writes `listing_reviews(reject)` + `audit_logs(listing.reject)` atomically | `200` | `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/v1/admin/supply-listings/{listing}/hide` | Hide `open` or `sold_out` -> `hidden`; required `reason` (`5..500`); writes `listing_reviews(hide)` + `audit_logs(listing.hide)` atomically | `200` | `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/v1/admin/supply-listings/{listing}/unhide` | Unhide `hidden` -> `open` (`available_quantity_kg > 0`) or `sold_out` (`= 0`); optional `reason <= 500`; writes `listing_reviews(unhide)` + `audit_logs(listing.unhide)` atomically | `200` | `401`, `403`, `404`, `409`, `422` |
+
+- `listing_reviews` records are immutable (append-only; `update()`/`delete()` throw `LogicException`).
+- Every moderation action runs inside `DB::transaction` + `lockForUpdate()` on `supply_listings`; any failure writing `listing_reviews` or `audit_logs` rolls back the entire transaction cleanly.
+
 

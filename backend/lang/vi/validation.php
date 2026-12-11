@@ -86,5 +86,7 @@ return [
         'image' => 'ảnh tin đăng',
         'is_cover' => 'ảnh bìa',
         'sort_order' => 'thứ tự hiển thị',
+        'farm_id' => 'hộ nuôi',
+        'reason' => 'lý do kiểm duyệt',
     ],
 ];

@@ -33,4 +33,12 @@ return [
     'max_images_exceeded' => 'Mỗi tin đăng chỉ được có tối đa :max ảnh.',
     'cannot_unset_cover' => 'Không thể bỏ cờ ảnh bìa trực tiếp; vui lòng chọn một ảnh khác làm ảnh bìa.',
     'image_rate_limited' => 'Bạn đã tải ảnh lên quá nhiều lần. Vui lòng thử lại sau ít phút.',
+    'admin_approved' => 'Đã duyệt tin đăng nguồn cung.',
+    'admin_rejected' => 'Đã từ chối tin đăng nguồn cung.',
+    'admin_hidden' => 'Đã ẩn tin đăng nguồn cung.',
+    'admin_unhidden' => 'Đã gỡ ẩn tin đăng nguồn cung.',
+    'admin_cannot_approve' => 'Chỉ tin đang chờ duyệt mới có thể phê duyệt.',
+    'admin_cannot_reject' => 'Chỉ tin đang chờ duyệt mới có thể từ chối.',
+    'admin_cannot_hide' => 'Chỉ tin đang mở bán hoặc tạm hết hàng mới có thể ẩn.',
+    'admin_cannot_unhide' => 'Chỉ tin đang bị ẩn mới có thể gỡ ẩn.',
 ];

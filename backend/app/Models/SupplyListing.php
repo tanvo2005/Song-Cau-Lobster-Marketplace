@@ -38,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property-read SizeGrade|null $sizeGrade
  * @property-read Area|null $area
  * @property-read Collection<int, SupplyImage> $images
+ * @property-read Collection<int, ListingReview> $reviews
  */
 class SupplyListing extends Model
 {
@@ -125,5 +126,15 @@ class SupplyListing extends Model
         return $this->hasMany(SupplyImage::class, 'listing_id')
             ->orderBy('sort_order')
             ->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<ListingReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ListingReview::class, 'listing_id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 }
