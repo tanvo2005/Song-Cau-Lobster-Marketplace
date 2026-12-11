@@ -27,6 +27,7 @@ export const DASHBOARD_CONFIG = Object.freeze({
         id: 'farmer-verification',
         title: 'Xác minh hộ nuôi',
         description: 'Gửi tài liệu xác minh an toàn và theo dõi trạng thái xét duyệt từ quản trị viên.',
+        to: '/ho-nuoi/xac-minh',
       },
       {
         id: 'farmer-supply',

@@ -13,6 +13,7 @@ export const DEFAULT_API_BASE_URL = 'http://localhost:8000/api/v1'
  * @property {Record<string, string>} [headers]
  * @property {unknown} [body]
  * @property {AbortSignal} [signal]
+ * @property {'json' | 'blob'} [responseType]
  * @property {boolean} [skipAuth]
  * @property {boolean} [skipUnauthorizedHandler]
  * @property {boolean} [skipForbiddenHandler]
@@ -155,11 +156,12 @@ export function createHttpClient(config = {}) {
    */
   async function request(path, options = {}) {
     const method = (options.method ?? 'GET').toUpperCase()
+    const responseType = options.responseType ?? 'json'
     const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
 
     /** @type {Record<string, string>} */
     const headers = {
-      Accept: 'application/json',
+      Accept: responseType === 'blob' ? '*/*' : 'application/json',
       ...options.headers,
     }
 
@@ -195,9 +197,8 @@ export function createHttpClient(config = {}) {
       })
     }
 
-    const payload = await readJsonSafely(response)
-
     if (!response.ok) {
+      const payload = await readJsonSafely(response)
       const apiError = new ApiError({
         status: response.status,
         message: resolveErrorMessage(response.status, payload),
@@ -217,6 +218,19 @@ export function createHttpClient(config = {}) {
       throw apiError
     }
 
+    if (responseType === 'blob') {
+      const rawBlob = await response.blob()
+      if (
+        typeof Blob !== 'undefined' &&
+        !(rawBlob instanceof Blob) &&
+        typeof rawBlob.arrayBuffer === 'function'
+      ) {
+        return /** @type {T} */ (new Blob([await rawBlob.arrayBuffer()], { type: rawBlob.type }))
+      }
+      return /** @type {T} */ (rawBlob)
+    }
+
+    const payload = await readJsonSafely(response)
     return /** @type {T} */ (payload)
   }
 
@@ -224,6 +238,7 @@ export function createHttpClient(config = {}) {
     request,
     setHandlers,
     get: (path, options) => request(path, { ...options, method: 'GET' }),
+    getBlob: (path, options) => request(path, { ...options, method: 'GET', responseType: 'blob' }),
     post: (path, body, options) => request(path, { ...options, method: 'POST', body }),
     put: (path, body, options) => request(path, { ...options, method: 'PUT', body }),
     patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),

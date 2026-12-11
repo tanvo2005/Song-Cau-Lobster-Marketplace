@@ -22,9 +22,50 @@ export const FARMER_SIDEBAR_ITEMS = Object.freeze([
   { id: 'overview', label: 'Tổng quan', to: '/ho-nuoi', icon: 'dashboard', upcoming: false },
   { id: 'farm', label: 'Hồ sơ hộ nuôi', to: '/ho-nuoi/ho-so-ho-nuoi', icon: 'anchor', upcoming: false },
   { id: 'rafts', label: 'Bè nuôi', to: '/ho-nuoi/be-nuoi', icon: 'waves', upcoming: false },
-  { id: 'verification', label: 'Xác minh hộ nuôi', to: null, icon: 'shield', upcoming: true },
+  { id: 'verification', label: 'Xác minh hộ nuôi', to: '/ho-nuoi/xac-minh', icon: 'shield', upcoming: false },
   { id: 'supply', label: 'Tin đăng nguồn cung', to: null, icon: 'package', upcoming: true },
 ])
+
+export const VERIFICATION_LIMITS = Object.freeze({
+  MIN_FILES: 1,
+  MAX_FILES: 5,
+  MAX_FILE_SIZE_BYTES: 5 * 1024 * 1024,
+  ALLOWED_MIMES: Object.freeze(['image/jpeg', 'image/png', 'application/pdf']),
+  ALLOWED_EXTENSIONS: Object.freeze(['.jpg', '.jpeg', '.png', '.pdf']),
+  ACCEPT_ATTR: '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf',
+})
+
+export const DOC_TYPE_OPTIONS = Object.freeze([
+  { value: 'id_card', label: 'CCCD / CMND' },
+  { value: 'license', label: 'Giấy phép / Chứng nhận nuôi trồng' },
+  { value: 'raft_photo', label: 'Ảnh bè nuôi thực tế' },
+  { value: 'other', label: 'Tài liệu khác' },
+])
+
+export const DOC_TYPE_LABELS = Object.freeze({
+  id_card: 'CCCD / CMND',
+  license: 'Giấy phép / Chứng nhận nuôi trồng',
+  raft_photo: 'Ảnh bè nuôi thực tế',
+  other: 'Tài liệu khác',
+})
+
+export const VERIFICATION_REQUEST_STATUS_META = Object.freeze({
+  pending: {
+    label: 'Đang chờ duyệt',
+    tone: 'warning',
+    icon: 'clock',
+  },
+  approved: {
+    label: 'Đã duyệt',
+    tone: 'success',
+    icon: 'shieldCheck',
+  },
+  rejected: {
+    label: 'Bị từ chối',
+    tone: 'danger',
+    icon: 'alertCircle',
+  },
+})
 
 export const VERIFICATION_STATUS_META = Object.freeze({
   unsubmitted: {
@@ -94,6 +135,121 @@ export function formatVietnameseDate(isoDate) {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const year = date.getFullYear()
   return `${day}/${month}/${year}`
+}
+
+/**
+ * Định dạng ISO timestamp sang dd/mm/yyyy HH:mm tiếng Việt.
+ * @param {string | null | undefined} isoDate
+ * @returns {string}
+ */
+export function formatVietnameseDateTime(isoDate) {
+  if (!isoDate) {
+    return ''
+  }
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  const day = String(date.getDate()).padStart(2, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const year = date.getFullYear()
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${day}/${month}/${year} ${hours}:${minutes}`
+}
+
+/**
+ * Định dạng dung lượng tệp sang chuỗi KB / MB dễ đọc.
+ * @param {number | null | undefined} bytes
+ * @returns {string}
+ */
+export function formatFileSize(bytes) {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) {
+    return '0\u00A0KB'
+  }
+  if (bytes < 1024) {
+    return `${bytes}\u00A0B`
+  }
+  if (bytes < 1024 * 1024) {
+    const kb = Math.max(1, Math.round(bytes / 1024))
+    return `${kb}\u00A0KB`
+  }
+  const mb = (bytes / (1024 * 1024)).toFixed(2).replace(/\.00$/, '')
+  return `${mb}\u00A0MB`
+}
+
+/**
+ * Kiểm tra một tệp xác minh theo định dạng (JPG/PNG/PDF, cấm SVG) và dung lượng tối đa 5 MB.
+ * @param {File} file
+ * @returns {string | null}
+ */
+export function validateSingleVerificationFile(file) {
+  const fileName = typeof file?.name === 'string' ? file.name : 'tệp'
+  const lowerName = fileName.toLowerCase()
+  const mime = typeof file?.type === 'string' ? file.type.toLowerCase() : ''
+
+  const hasValidExt = VERIFICATION_LIMITS.ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext))
+  const hasValidMime = mime !== '' && VERIFICATION_LIMITS.ALLOWED_MIMES.includes(mime)
+
+  if (!hasValidExt || (mime !== '' && !hasValidMime)) {
+    return `Tệp "${fileName}" không đúng định dạng. Chỉ chấp nhận JPG, PNG hoặc PDF.`
+  }
+
+  if (typeof file?.size !== 'number' || file.size <= 0) {
+    return `Tệp "${fileName}" rỗng hoặc không đọc được.`
+  }
+
+  if (file.size > VERIFICATION_LIMITS.MAX_FILE_SIZE_BYTES) {
+    return `Tệp "${fileName}" vượt quá dung lượng tối đa 5 MB.`
+  }
+
+  return null
+}
+
+/**
+ * Kiểm tra toàn bộ danh sách tệp + doc_type trước khi gửi hồ sơ xác minh.
+ * @param {Array<{ id: string, file: File, docType: string }>} items
+ * @returns {{ isValid: boolean, formError: string, itemErrors: Record<string, string> }}
+ */
+export function validateVerificationSubmission(items) {
+  /** @type {Record<string, string>} */
+  const itemErrors = {}
+
+  if (!Array.isArray(items) || items.length < VERIFICATION_LIMITS.MIN_FILES) {
+    return {
+      isValid: false,
+      formError: 'Vui lòng chọn ít nhất 1 tài liệu để gửi xác minh.',
+      itemErrors,
+    }
+  }
+
+  if (items.length > VERIFICATION_LIMITS.MAX_FILES) {
+    return {
+      isValid: false,
+      formError: 'Mỗi lần chỉ được gửi tối đa 5 tài liệu.',
+      itemErrors,
+    }
+  }
+
+  const validDocTypes = new Set(DOC_TYPE_OPTIONS.map((opt) => opt.value))
+
+  for (const item of items) {
+    const fileErr = validateSingleVerificationFile(item.file)
+    if (fileErr) {
+      itemErrors[item.id] = fileErr
+      continue
+    }
+
+    if (!item.docType || !validDocTypes.has(item.docType)) {
+      itemErrors[item.id] = `Vui lòng chọn loại tài liệu cho "${item.file.name}".`
+    }
+  }
+
+  return {
+    isValid: Object.keys(itemErrors).length === 0,
+    formError: '',
+    itemErrors,
+  }
 }
 
 /**

@@ -151,4 +151,146 @@ describe('httpClient', () => {
       message: AUTH_MESSAGES.networkError,
     })
   })
+
+  it('sends authenticated multipart FormData without forcing Content-Type: application/json', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ data: { id: 12 }, message: 'Gửi hồ sơ xác minh thành công.' }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const client = createHttpClient({
+      baseUrl: 'http://localhost:8000/api/v1',
+      getToken: () => 'farmer-token-99',
+      fetchImpl: fetchMock,
+    })
+
+    const formData = new FormData()
+    formData.append('documents[]', new File(['png-bytes'], 'cccd.png', { type: 'image/png' }))
+    formData.append('doc_types[]', 'id_card')
+
+    const result = await client.post('/farmer/verification-requests', formData)
+
+    expect(result).toEqual({ data: { id: 12 }, message: 'Gửi hồ sơ xác minh thành công.' })
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://localhost:8000/api/v1/farmer/verification-requests')
+    expect(options.method).toBe('POST')
+    expect(options.headers.Authorization).toBe('Bearer farmer-token-99')
+    expect(options.headers.Accept).toBe('application/json')
+    expect(options.headers['Content-Type']).toBeUndefined()
+    expect(options.body).toBe(formData)
+  })
+
+  it.each([
+    ['JPG', 'image/jpeg', 'fake-jpg-binary'],
+    ['PNG', 'image/png', 'fake-png-binary'],
+    ['PDF', 'application/pdf', '%PDF-1.4 sample'],
+  ])('downloads %s binary Blob via getBlob with Authorization and Accept headers', async (_label, mimeType, bytes) => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(new TextEncoder().encode(bytes), {
+        status: 200,
+        headers: {
+          'Content-Type': mimeType,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'private, no-store',
+        },
+      }),
+    )
+    const client = createHttpClient({
+      baseUrl: 'http://localhost:8000/api/v1',
+      getToken: () => 'farmer-token-blob',
+      fetchImpl: fetchMock,
+    })
+
+    const blob = await client.getBlob('/verification-documents/5/download')
+
+    expect(blob).toBeInstanceOf(Blob)
+    expect(blob.size).toBe(bytes.length)
+    expect(blob.type).toBe(mimeType)
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://localhost:8000/api/v1/verification-documents/5/download')
+    expect(options.method).toBe('GET')
+    expect(options.headers.Authorization).toBe('Bearer farmer-token-blob')
+    expect(options.headers.Accept).toBe('*/*')
+  })
+
+  it.each([
+    [403, 'Bạn không có quyền tải tài liệu này.'],
+    [404, 'Không tìm thấy tài liệu xác minh.'],
+  ])('reads JSON error into ApiError when getBlob fails with %i', async (status, message) => {
+    const onForbidden = vi.fn()
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message }), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const client = createHttpClient({
+      baseUrl: 'http://localhost:8000/api/v1',
+      getToken: () => 'farmer-token',
+      fetchImpl: fetchMock,
+      onForbidden,
+    })
+
+    await expect(client.getBlob('/verification-documents/99/download')).rejects.toMatchObject({
+      name: 'ApiError',
+      status,
+      message,
+    })
+
+    if (status === 403) {
+      expect(onForbidden).toHaveBeenCalledTimes(1)
+    } else {
+      expect(onForbidden).not.toHaveBeenCalled()
+    }
+  })
+
+  it('suppresses centralized onForbidden handler on getBlob 403 when skipForbiddenHandler is true', async () => {
+    const onForbidden = vi.fn()
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Không có quyền truy cập tài liệu này.' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const client = createHttpClient({
+      baseUrl: 'http://localhost:8000/api/v1',
+      getToken: () => 'farmer-token',
+      fetchImpl: fetchMock,
+      onForbidden,
+    })
+
+    await expect(
+      client.getBlob('/verification-documents/99/download', { skipForbiddenHandler: true }),
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 403,
+      message: 'Không có quyền truy cập tài liệu này.',
+    })
+
+    expect(onForbidden).not.toHaveBeenCalled()
+  })
+
+  it('invokes centralized onUnauthorized handler when getBlob fails with 401', async () => {
+    const onUnauthorized = vi.fn()
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Phiên đăng nhập đã hết hạn.' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const client = createHttpClient({
+      baseUrl: 'http://localhost:8000/api/v1',
+      getToken: () => 'expired-token',
+      fetchImpl: fetchMock,
+      onUnauthorized,
+    })
+
+    await expect(client.getBlob('/verification-documents/5/download')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 401,
+      message: 'Phiên đăng nhập đã hết hạn.',
+    })
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
+  })
 })

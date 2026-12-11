@@ -213,13 +213,16 @@ describe('FarmProfilePage', () => {
     expect(screen.getAllByText(/đã xác minh/i).length).toBeGreaterThan(0)
     expect(screen.getByText(/ghi nhận nhật ký/i)).toBeInTheDocument()
 
-    const verificationLink = screen.getByRole('link', { name: /xem chi tiết|xác minh/i })
+    const verificationLink = screen.getByRole('link', { name: /xem chi tiết/i })
     expect(verificationLink).toHaveAttribute('href', '/ho-nuoi/xac-minh')
 
     const sidebarNav = screen.getByRole('navigation', { name: /điều hướng hộ nuôi/i })
-    expect(within(sidebarNav).queryByRole('link', { name: /xác minh hộ nuôi/i })).not.toBeInTheDocument()
+    expect(within(sidebarNav).getByRole('link', { name: /xác minh hộ nuôi/i })).toHaveAttribute(
+      'href',
+      '/ho-nuoi/xac-minh',
+    )
     expect(within(sidebarNav).queryByRole('link', { name: /tin đăng nguồn cung/i })).not.toBeInTheDocument()
-    expect(within(sidebarNav).getAllByText(/sắp mở/i)).toHaveLength(2)
+    expect(within(sidebarNav).getAllByText(/sắp mở/i)).toHaveLength(1)
 
     expect(screen.queryByRole('button', { name: /xóa hộ|xóa hồ sơ/i })).not.toBeInTheDocument()
 

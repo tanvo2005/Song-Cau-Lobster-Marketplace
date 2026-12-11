@@ -10,6 +10,7 @@ const pageTitles = {
   '/ho-nuoi': 'Khu vực Hộ nuôi | SC-Lobster',
   '/ho-nuoi/ho-so-ho-nuoi': 'Hồ sơ hộ nuôi | SC-Lobster',
   '/ho-nuoi/be-nuoi': 'Quản lý bè nuôi | SC-Lobster',
+  '/ho-nuoi/xac-minh': 'Xác minh hộ nuôi | SC-Lobster',
   '/thuong-lai': 'Khu vực Thương lái | SC-Lobster',
   '/khach-hang': 'Khu vực Khách hàng | SC-Lobster',
   '/quan-tri': 'Khu vực Quản trị | SC-Lobster',
