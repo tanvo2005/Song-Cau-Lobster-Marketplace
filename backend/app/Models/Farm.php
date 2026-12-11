@@ -78,4 +78,12 @@ class Farm extends Model
     {
         return $this->hasMany(Raft::class, 'farm_id');
     }
+
+    /**
+     * @return HasMany<VerificationRequest, $this>
+     */
+    public function verificationRequests(): HasMany
+    {
+        return $this->hasMany(VerificationRequest::class, 'farm_id');
+    }
 }

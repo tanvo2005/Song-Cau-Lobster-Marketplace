@@ -49,5 +49,21 @@ class AppServiceProvider extends ServiceProvider
                 ['message' => __('auth.rate_limited')],
                 Response::HTTP_TOO_MANY_REQUESTS
             )));
+
+        RateLimiter::for('verification-upload', static function (Request $request): Limit {
+            $maxAttempts = max(1, (int) config('uploads.verification.rate_limit_max_attempts', 10));
+            $decayMinutes = max(1, (int) config('uploads.verification.rate_limit_decay_minutes', 15));
+            $userId = $request->user()?->getAuthIdentifier();
+            $key = $userId !== null
+                ? 'verif-upload:user:'.(string) $userId
+                : 'verif-upload:ip:'.(string) $request->ip();
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)
+                ->by($key)
+                ->response(static fn (): JsonResponse => response()->json(
+                    ['message' => __('verification.rate_limited')],
+                    Response::HTTP_TOO_MANY_REQUESTS
+                ));
+        });
     }
 }

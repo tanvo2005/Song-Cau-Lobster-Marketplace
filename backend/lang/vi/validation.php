@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 return [
     'accepted' => ':attribute phải được chấp nhận.',
+    'array' => ':attribute phải là danh sách.',
     'between' => [
         'numeric' => ':attribute phải nằm trong khoảng :min đến :max.',
     ],
     'confirmed' => ':attribute xác nhận không khớp.',
     'email' => ':attribute phải là địa chỉ email hợp lệ.',
     'exists' => ':attribute không tồn tại hoặc không còn hoạt động.',
+    'file' => ':attribute phải là tệp tin hợp lệ.',
     'in' => ':attribute không hợp lệ.',
     'integer' => ':attribute phải là số nguyên.',
     'invalid' => 'Dữ liệu gửi lên không hợp lệ.',
     'profile_update_empty' => 'Vui lòng cung cấp ít nhất một thông tin hợp lệ để cập nhật.',
     'max' => [
+        'array' => ':attribute không được vượt quá :max mục.',
+        'file' => ':attribute không được vượt quá :max KB.',
         'numeric' => ':attribute không được lớn hơn :max.',
         'string' => ':attribute không được dài hơn :max ký tự.',
     ],
     'min' => [
+        'array' => ':attribute phải có ít nhất :min mục.',
         'numeric' => ':attribute phải lớn hơn hoặc bằng :min.',
         'string' => ':attribute phải có ít nhất :min ký tự.',
     ],
@@ -59,5 +64,9 @@ return [
         'longitude' => 'kinh độ',
         'status' => 'trạng thái',
         'raft' => 'bè nuôi',
+        'documents' => 'tài liệu xác minh',
+        'documents.*' => 'tệp tài liệu xác minh',
+        'doc_types' => 'loại tài liệu xác minh',
+        'doc_types.*' => 'loại tài liệu xác minh',
     ],
 ];

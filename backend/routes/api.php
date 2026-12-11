@@ -11,6 +11,8 @@ use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\User\ProfileController;
+use App\Http\Controllers\Verification\FarmerVerificationController;
+use App\Http\Controllers\Verification\VerificationDocumentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -47,4 +49,11 @@ Route::prefix('v1/farmer')
         Route::patch('/rafts/{raft}', [RaftController::class, 'update']);
         Route::post('/rafts/{raft}/deactivate', [RaftController::class, 'deactivate']);
         Route::post('/rafts/{raft}/activate', [RaftController::class, 'activate']);
+
+        Route::get('/verification', [FarmerVerificationController::class, 'show']);
+        Route::post('/verification-requests', [FarmerVerificationController::class, 'store'])
+            ->middleware('throttle:verification-upload');
     });
+
+Route::get('/v1/verification-documents/{document}/download', [VerificationDocumentController::class, 'download'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER,ADMIN']);
