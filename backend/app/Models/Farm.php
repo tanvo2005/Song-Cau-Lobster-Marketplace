@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\FarmVerificationStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -68,5 +69,13 @@ class Farm extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class, 'area_id');
+    }
+
+    /**
+     * @return HasMany<Raft, $this>
+     */
+    public function rafts(): HasMany
+    {
+        return $this->hasMany(Raft::class, 'farm_id');
     }
 }

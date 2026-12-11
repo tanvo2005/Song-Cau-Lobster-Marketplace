@@ -9,6 +9,7 @@ use App\Http\Controllers\Catalog\AreaController;
 use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
+use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\User\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,4 +40,11 @@ Route::prefix('v1/farmer')
         Route::get('/farm', [FarmController::class, 'show']);
         Route::post('/farm', [FarmController::class, 'store']);
         Route::patch('/farm', [FarmController::class, 'update']);
+
+        Route::get('/rafts', [RaftController::class, 'index']);
+        Route::post('/rafts', [RaftController::class, 'store']);
+        Route::get('/rafts/{raft}', [RaftController::class, 'show']);
+        Route::patch('/rafts/{raft}', [RaftController::class, 'update']);
+        Route::post('/rafts/{raft}/deactivate', [RaftController::class, 'deactivate']);
+        Route::post('/rafts/{raft}/activate', [RaftController::class, 'activate']);
     });

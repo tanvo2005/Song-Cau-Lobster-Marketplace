@@ -11,12 +11,14 @@ use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -130,6 +132,23 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(
                     ['message' => $exception->getMessage()],
                     Response::HTTP_CONFLICT
+                );
+            }
+        );
+
+        $exceptions->render(
+            static function (NotFoundHttpException $exception, Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                if (! $exception->getPrevious() instanceof ModelNotFoundException) {
+                    return null;
+                }
+
+                return response()->json(
+                    ['message' => __('validation.not_found')],
+                    Response::HTTP_NOT_FOUND
                 );
             }
         );

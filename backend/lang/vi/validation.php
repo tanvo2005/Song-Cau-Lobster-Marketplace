@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 return [
     'accepted' => ':attribute phải được chấp nhận.',
+    'between' => [
+        'numeric' => ':attribute phải nằm trong khoảng :min đến :max.',
+    ],
     'confirmed' => ':attribute xác nhận không khớp.',
     'email' => ':attribute phải là địa chỉ email hợp lệ.',
     'exists' => ':attribute không tồn tại hoặc không còn hoạt động.',
@@ -19,6 +22,8 @@ return [
         'numeric' => ':attribute phải lớn hơn hoặc bằng :min.',
         'string' => ':attribute phải có ít nhất :min ký tự.',
     ],
+    'not_found' => 'Không tìm thấy dữ liệu yêu cầu.',
+    'numeric' => ':attribute phải là số.',
     'password' => [
         'letters' => 'Mật khẩu phải có ít nhất một chữ cái.',
         'numbers' => 'Mật khẩu phải có ít nhất một chữ số.',
@@ -49,5 +54,10 @@ return [
         'area_id' => 'khu vực',
         'description' => 'mô tả',
         'farm' => 'hồ sơ hộ nuôi',
+        'code' => 'mã bè',
+        'latitude' => 'vĩ độ',
+        'longitude' => 'kinh độ',
+        'status' => 'trạng thái',
+        'raft' => 'bè nuôi',
     ],
 ];
