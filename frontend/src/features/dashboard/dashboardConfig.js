@@ -13,8 +13,15 @@ export const DASHBOARD_CONFIG = Object.freeze({
     modules: [
       {
         id: 'farmer-profile',
-        title: 'Hồ sơ hộ nuôi & bè nuôi',
-        description: 'Khai báo thông tin hộ nuôi, khu vực Sông Cầu và danh sách lồng bè đang hoạt động.',
+        title: 'Hồ sơ hộ nuôi',
+        description: 'Khai báo và cập nhật thông tin hộ nuôi, khu vực Sông Cầu và trạng thái xác minh.',
+        to: '/ho-nuoi/ho-so-ho-nuoi',
+      },
+      {
+        id: 'farmer-rafts',
+        title: 'Quản lý bè nuôi',
+        description: 'Thêm, sửa danh sách lồng bè, lưu tọa độ riêng tư và chuyển trạng thái hoạt động.',
+        to: '/ho-nuoi/be-nuoi',
       },
       {
         id: 'farmer-verification',

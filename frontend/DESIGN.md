@@ -29,6 +29,10 @@ All new homepage colors, type sizes, spacing, radii, and shadows must use the to
 | `step-number` | `#A3D5D3` | Decorative process-step numbers |
 | `footer-muted` | `#B7C8CB` | Secondary footer copy |
 | `footer-line` | `rgb(255 255 255 / 18%)` | Footer divider |
+| `status-neutral-bg` / `status-neutral-text` | `#EEF2F5` / `#334155` | Neutral status badges (e.g. unsubmitted verification, inactive raft; >= 4.5:1 AA) |
+| `status-warning-bg` / `status-warning-text` | `#FEF3C7` / `#78350F` | Warning/pending status badges and ADR-0004 moderation notices (>= 4.5:1 AA) |
+| `status-success-bg` / `status-success-text` | `#DCFCE7` / `#14532D` | Verified farm, active raft, and success feedback banners (>= 4.5:1 AA) |
+| `status-danger-bg` / `status-danger-text` | `#FEECE8` / `#9A3412` | Rejected verification and destructive/error status badges (>= 4.5:1 AA) |
 
 Use the full-strength coral as a background or decorative accent, not as normal-sized text on a light background. Pair coral controls with navy text, not white text. Recheck text over photography against the rendered image and overlay.
 

@@ -13,6 +13,14 @@
   --color-muted: #666f7b;
   --color-text-coral: #b0543a;
   --color-coral-label: #0e3247;
+  --color-status-neutral-bg: #eef2f5;
+  --color-status-neutral-text: #334155;
+  --color-status-warning-bg: #fef3c7;
+  --color-status-warning-text: #78350f;
+  --color-status-success-bg: #dcfce7;
+  --color-status-success-text: #14532d;
+  --color-status-danger-bg: #feece8;
+  --color-status-danger-text: #9a3412;
   --color-hero-overlay-start: rgb(10 42 58 / 96%);
   --color-hero-overlay-middle: rgb(10 42 58 / 88%);
   --color-hero-overlay-end: rgb(10 42 58 / 20%);

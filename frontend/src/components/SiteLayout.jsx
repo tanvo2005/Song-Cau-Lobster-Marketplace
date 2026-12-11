@@ -8,6 +8,8 @@ const pageTitles = {
   '/dang-nhap': 'Đăng nhập | SC-Lobster',
   '/dang-ky': 'Đăng ký | SC-Lobster',
   '/ho-nuoi': 'Khu vực Hộ nuôi | SC-Lobster',
+  '/ho-nuoi/ho-so-ho-nuoi': 'Hồ sơ hộ nuôi | SC-Lobster',
+  '/ho-nuoi/be-nuoi': 'Quản lý bè nuôi | SC-Lobster',
   '/thuong-lai': 'Khu vực Thương lái | SC-Lobster',
   '/khach-hang': 'Khu vực Khách hàng | SC-Lobster',
   '/quan-tri': 'Khu vực Quản trị | SC-Lobster',

@@ -3,6 +3,7 @@ import './App.css'
 import { ROLE_CODES } from './constants/auth'
 import { AuthProvider, LoginPage, ProtectedRoute, RegisterPage } from './features/auth'
 import { RoleDashboardPage } from './features/dashboard'
+import { FarmProfilePage, RaftManagementPage } from './features/farm'
 import { ProfilePage } from './features/profile'
 import ForbiddenPage from './pages/ForbiddenPage'
 import HomePage from './pages/HomePage'
@@ -26,6 +27,8 @@ function App() {
 
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.FARMER]} />}>
               <Route path="ho-nuoi" element={<RoleDashboardPage roleCode={ROLE_CODES.FARMER} />} />
+              <Route path="ho-nuoi/ho-so-ho-nuoi" element={<FarmProfilePage />} />
+              <Route path="ho-nuoi/be-nuoi" element={<RaftManagementPage />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.TRADER]} />}>
               <Route path="thuong-lai" element={<RoleDashboardPage roleCode={ROLE_CODES.TRADER} />} />

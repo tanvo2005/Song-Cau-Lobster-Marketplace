@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { DASHBOARD_CONFIG } from '../dashboardConfig'
 import { useAuth } from '../../auth'
 
@@ -42,12 +43,27 @@ export function RoleDashboardPage({ roleCode }) {
         <h2>Các chức năng chính</h2>
         <ul className="dashboard-grid">
           {config.modules.map((item) => (
-            <li className="dashboard-module" key={item.id}>
-              <div className="dashboard-module__top">
-                <h3>{item.title}</h3>
-                <span className="dashboard-badge">Sắp ra mắt</span>
-              </div>
-              <p>{item.description}</p>
+            <li
+              className={`dashboard-module${item.to ? ' dashboard-module--interactive' : ''}`}
+              key={item.id}
+            >
+              {item.to ? (
+                <Link className="dashboard-module__link" to={item.to}>
+                  <div className="dashboard-module__top">
+                    <h3>{item.title}</h3>
+                    <span className="dashboard-badge dashboard-badge--active">Mở ngay</span>
+                  </div>
+                  <p>{item.description}</p>
+                </Link>
+              ) : (
+                <>
+                  <div className="dashboard-module__top">
+                    <h3>{item.title}</h3>
+                    <span className="dashboard-badge">Sắp ra mắt</span>
+                  </div>
+                  <p>{item.description}</p>
+                </>
+              )}
             </li>
           ))}
         </ul>
