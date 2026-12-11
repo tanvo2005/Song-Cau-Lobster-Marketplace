@@ -11,6 +11,7 @@ use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\User\ProfileController;
+use App\Http\Controllers\Verification\AdminVerificationController;
 use App\Http\Controllers\Verification\FarmerVerificationController;
 use App\Http\Controllers\Verification\VerificationDocumentController;
 use Illuminate\Support\Facades\Route;
@@ -57,3 +58,12 @@ Route::prefix('v1/farmer')
 
 Route::get('/v1/verification-documents/{document}/download', [VerificationDocumentController::class, 'download'])
     ->middleware(['auth:sanctum', 'active', 'role:FARMER,ADMIN']);
+
+Route::prefix('v1/admin')
+    ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])
+    ->group(function (): void {
+        Route::get('/verification-requests', [AdminVerificationController::class, 'index']);
+        Route::get('/verification-requests/{verificationRequest}', [AdminVerificationController::class, 'show']);
+        Route::post('/verification-requests/{verificationRequest}/approve', [AdminVerificationController::class, 'approve']);
+        Route::post('/verification-requests/{verificationRequest}/reject', [AdminVerificationController::class, 'reject']);
+    });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Farm;
 
 use App\Data\Farm\UpdateFarmData;
+use App\Models\User;
 use App\Support\VietnamesePhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -115,7 +116,13 @@ final class UpdateFarmRequest extends FormRequest
             $fields['area_id'] = (int) $fields['area_id'];
         }
 
-        return new UpdateFarmData($fields);
+        $user = $this->user();
+
+        return new UpdateFarmData(
+            fields: $fields,
+            actorUserId: $user instanceof User ? $user->id : null,
+            ipAddress: $this->ip(),
+        );
     }
 
     private function hasEditableInput(): bool

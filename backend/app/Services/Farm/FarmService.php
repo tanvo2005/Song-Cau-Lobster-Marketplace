@@ -4,18 +4,33 @@ declare(strict_types=1);
 
 namespace App\Services\Farm;
 
+use App\Data\Audit\AuditLogEntry;
 use App\Data\Farm\CreateFarmData;
 use App\Data\Farm\UpdateFarmData;
+use App\Enums\AuditAction;
+use App\Enums\AuditEntityType;
 use App\Enums\FarmVerificationStatus;
 use App\Exceptions\Domain\BusinessConflictException;
 use App\Exceptions\Domain\ResourceNotFoundException;
 use App\Models\Farm;
 use App\Models\User;
+use App\Services\Audit\AuditLogService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 final class FarmService
 {
+    private const VERIFIED_IDENTITY_AUDIT_FIELDS = [
+        'name',
+        'representative_name',
+        'address',
+        'area_id',
+    ];
+
+    public function __construct(
+        private readonly AuditLogService $auditLogService,
+    ) {}
+
     public function getOwnedFarm(User $user): Farm
     {
         $farm = Farm::query()
@@ -66,10 +81,41 @@ final class FarmService
     public function updateFarm(Farm $farm, UpdateFarmData $data): Farm
     {
         return DB::transaction(function () use ($farm, $data): Farm {
+            $originalIdentityValues = [];
+            foreach (self::VERIFIED_IDENTITY_AUDIT_FIELDS as $field) {
+                $originalIdentityValues[$field] = $farm->getAttribute($field);
+            }
+
             $farm->fill($data->fields);
 
             if ($farm->isDirty()) {
+                $dirtyIdentityFields = array_values(array_intersect(
+                    array_keys($farm->getDirty()),
+                    self::VERIFIED_IDENTITY_AUDIT_FIELDS
+                ));
+
                 $farm->save();
+
+                // ADR-0004 (S2-Q8): giữ nguyên trạng thái verified nhưng ghi audit_logs khi đổi thông tin định danh.
+                if ($farm->verification_status === FarmVerificationStatus::Verified && $dirtyIdentityFields !== []) {
+                    $oldValues = [];
+                    $newValues = [];
+
+                    foreach ($dirtyIdentityFields as $field) {
+                        $oldValues[$field] = $originalIdentityValues[$field];
+                        $newValues[$field] = $farm->getAttribute($field);
+                    }
+
+                    $this->auditLogService->record(new AuditLogEntry(
+                        action: AuditAction::FarmUpdatedAfterVerified,
+                        entityType: AuditEntityType::Farm,
+                        entityId: $farm->id,
+                        actorUserId: $data->actorUserId ?? $farm->owner_user_id,
+                        oldValues: $oldValues,
+                        newValues: $newValues,
+                        ipAddress: $data->ipAddress,
+                    ));
+                }
             }
 
             return Farm::query()

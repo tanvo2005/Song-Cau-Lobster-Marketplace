@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Verification;
 
 use App\Data\Audit\AuditLogEntry;
+use App\Data\Verification\ListAdminVerificationFilterData;
+use App\Data\Verification\ReviewVerificationData;
 use App\Data\Verification\SubmitVerificationData;
 use App\Data\Verification\VerificationFileDownloadData;
 use App\Data\Verification\VerificationOverviewData;
@@ -21,6 +23,7 @@ use App\Models\VerificationDocument;
 use App\Models\VerificationRequest;
 use App\Services\Audit\AuditLogService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -178,6 +181,139 @@ final class VerificationService
 
             throw $exception;
         }
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, VerificationRequest>
+     */
+    public function listForAdmin(ListAdminVerificationFilterData $filter): LengthAwarePaginator
+    {
+        $query = VerificationRequest::query()
+            ->with(['farm.area', 'documents', 'reviewer']);
+
+        if ($filter->status !== null) {
+            $query->where('status', $filter->status->value);
+        }
+
+        return $query
+            ->orderBy('submitted_at')
+            ->orderBy('id')
+            ->paginate($filter->perPage);
+    }
+
+    public function getForAdmin(VerificationRequest $verificationRequest): VerificationRequest
+    {
+        return $verificationRequest->loadMissing(['farm.area', 'documents', 'reviewer']);
+    }
+
+    public function approveRequest(
+        User $admin,
+        VerificationRequest $verificationRequest,
+        ReviewVerificationData $data,
+    ): VerificationRequest {
+        return DB::transaction(function () use ($admin, $verificationRequest, $data): VerificationRequest {
+            $lockedRequest = VerificationRequest::query()
+                ->whereKey($verificationRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRequest->status !== VerificationRequestStatus::Pending) {
+                throw new BusinessConflictException(__('verification.not_pending'));
+            }
+
+            $farm = Farm::query()
+                ->whereKey($lockedRequest->farm_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $previousFarmStatus = $farm->verification_status->value;
+            $now = now();
+
+            $lockedRequest->status = VerificationRequestStatus::Approved;
+            $lockedRequest->reviewed_by = $admin->id;
+            $lockedRequest->reviewed_at = $now;
+            $lockedRequest->review_note = $data->reviewNote;
+            $lockedRequest->save();
+
+            $farm->verification_status = FarmVerificationStatus::Verified;
+            $farm->verified_at = $now;
+            $farm->save();
+
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::FarmVerificationApprove,
+                entityType: AuditEntityType::VerificationRequest,
+                entityId: $lockedRequest->id,
+                actorUserId: $admin->id,
+                oldValues: [
+                    'status' => VerificationRequestStatus::Pending->value,
+                    'farm_verification_status' => $previousFarmStatus,
+                ],
+                newValues: [
+                    'status' => VerificationRequestStatus::Approved->value,
+                    'farm_id' => $farm->id,
+                    'farm_verification_status' => FarmVerificationStatus::Verified->value,
+                    'review_note' => $data->reviewNote,
+                ],
+                ipAddress: $data->ipAddress,
+            ));
+
+            return $lockedRequest->refresh()->load(['farm.area', 'documents', 'reviewer']);
+        });
+    }
+
+    public function rejectRequest(
+        User $admin,
+        VerificationRequest $verificationRequest,
+        ReviewVerificationData $data,
+    ): VerificationRequest {
+        return DB::transaction(function () use ($admin, $verificationRequest, $data): VerificationRequest {
+            $lockedRequest = VerificationRequest::query()
+                ->whereKey($verificationRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRequest->status !== VerificationRequestStatus::Pending) {
+                throw new BusinessConflictException(__('verification.not_pending'));
+            }
+
+            $farm = Farm::query()
+                ->whereKey($lockedRequest->farm_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $previousFarmStatus = $farm->verification_status->value;
+            $now = now();
+
+            $lockedRequest->status = VerificationRequestStatus::Rejected;
+            $lockedRequest->reviewed_by = $admin->id;
+            $lockedRequest->reviewed_at = $now;
+            $lockedRequest->review_note = $data->reviewNote;
+            $lockedRequest->save();
+
+            $farm->verification_status = FarmVerificationStatus::Rejected;
+            $farm->verified_at = null;
+            $farm->save();
+
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::FarmVerificationReject,
+                entityType: AuditEntityType::VerificationRequest,
+                entityId: $lockedRequest->id,
+                actorUserId: $admin->id,
+                oldValues: [
+                    'status' => VerificationRequestStatus::Pending->value,
+                    'farm_verification_status' => $previousFarmStatus,
+                ],
+                newValues: [
+                    'status' => VerificationRequestStatus::Rejected->value,
+                    'farm_id' => $farm->id,
+                    'farm_verification_status' => FarmVerificationStatus::Rejected->value,
+                    'review_note' => $data->reviewNote,
+                ],
+                ipAddress: $data->ipAddress,
+            ));
+
+            return $lockedRequest->refresh()->load(['farm.area', 'documents', 'reviewer']);
+        });
     }
 
     public function prepareDownload(

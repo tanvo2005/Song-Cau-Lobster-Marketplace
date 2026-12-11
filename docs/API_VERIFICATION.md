@@ -85,3 +85,21 @@ Security & storage rules enforced at the server (`US07`, `FR10`, `FR12`, `BR23`,
   - `Content-Type: <verified mime_type>`
 - **Audit:** every `ADMIN` download writes `audit_logs` (`farm.verification.document.view`, `entity_type = verification_document`, `entity_id = document.id`, no `storage_path`).
 - **`404 Not Found`**: document ID does not exist or physical file is missing on disk `private`.
+
+---
+
+## Admin Verification Review Endpoints (Slice 2.6)
+
+All endpoints below require `['auth:sanctum', 'active', 'role:ADMIN']` (`BR04`). Non-admin roles (`FARMER`, `TRADER`, `CUSTOMER`) and inactive admins receive `403`.
+
+| Method | Path | Purpose | Success | Errors |
+|---|---|---|---|---|
+| `GET` | `/api/v1/admin/verification-requests` | Paginated verification queue (`submitted_at ASC, id ASC`; default `status=pending`; supports `pending\|approved\|rejected\|all`) | `200` | `401`, `403`, `422` |
+| `GET` | `/api/v1/admin/verification-requests/{verificationRequest}` | View request details with `farm`, `farm.area`, `reviewer`, and `documents` (with `download_url`, without `storage_path`/`storage_disk`) | `200` | `401`, `403`, `404` |
+| `POST` | `/api/v1/admin/verification-requests/{verificationRequest}/approve` | Approve `pending -> approved` (optional `review_note <= 500`), set `farms.verification_status = verified` & `verified_at = now()`, record `audit_logs(farm.verification.approve)` | `200` | `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/v1/admin/verification-requests/{verificationRequest}/reject` | Reject `pending -> rejected` (required `review_note` `5..500`), set `farms.verification_status = rejected` & `verified_at = null` (unlocking resubmission), record `audit_logs(farm.verification.reject)` | `200` | `401`, `403`, `404`, `409`, `422` |
+
+### Verified Farm Identity Update Audit (`ADR-0004`, `S2-Q8`)
+
+- When a `verified` farm updates any of the 4 identity fields (`name`, `representative_name`, `address`, `area_id`) via `PATCH /api/v1/farmer/farm`, `farms.verification_status` remains `verified` and `verified_at` is preserved, while an immutable `audit_logs` record (`action = farm.updated_after_verified`, `entity_type = farm`) is written in the same transaction containing only the changed identity fields (`old_values`/`new_values`).
+

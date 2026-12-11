@@ -11,5 +11,7 @@ final readonly class UpdateFarmData
      */
     public function __construct(
         public array $fields,
+        public ?int $actorUserId = null,
+        public ?string $ipAddress = null,
     ) {}
 }

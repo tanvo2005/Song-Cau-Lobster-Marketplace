@@ -68,5 +68,6 @@ return [
         'documents.*' => 'tệp tài liệu xác minh',
         'doc_types' => 'loại tài liệu xác minh',
         'doc_types.*' => 'loại tài liệu xác minh',
+        'review_note' => 'ghi chú duyệt',
     ],
 ];
