@@ -5,8 +5,11 @@ declare(strict_types=1);
 use App\Enums\UserStatus;
 use App\Exceptions\Auth\AccountStatusException;
 use App\Exceptions\Auth\InvalidCredentialsException;
+use App\Exceptions\Domain\BusinessConflictException;
+use App\Exceptions\Domain\ResourceNotFoundException;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureUserHasRole;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -88,6 +91,45 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(
                     ['message' => $message],
                     Response::HTTP_FORBIDDEN
+                );
+            }
+        );
+
+        $exceptions->render(
+            static function (AuthorizationException $exception, Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                return response()->json(
+                    ['message' => __('auth.role_forbidden')],
+                    Response::HTTP_FORBIDDEN
+                );
+            }
+        );
+
+        $exceptions->render(
+            static function (ResourceNotFoundException $exception, Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                return response()->json(
+                    ['message' => $exception->getMessage()],
+                    Response::HTTP_NOT_FOUND
+                );
+            }
+        );
+
+        $exceptions->render(
+            static function (BusinessConflictException $exception, Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                return response()->json(
+                    ['message' => $exception->getMessage()],
+                    Response::HTTP_CONFLICT
                 );
             }
         );

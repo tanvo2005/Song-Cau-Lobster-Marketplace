@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Catalog\AreaController;
 use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
+use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\User\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,3 +32,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/v1/me', [ProfileController::class, 'show']);
     Route::patch('/v1/me', [ProfileController::class, 'update']);
 });
+
+Route::prefix('v1/farmer')
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER'])
+    ->group(function (): void {
+        Route::get('/farm', [FarmController::class, 'show']);
+        Route::post('/farm', [FarmController::class, 'store']);
+        Route::patch('/farm', [FarmController::class, 'update']);
+    });

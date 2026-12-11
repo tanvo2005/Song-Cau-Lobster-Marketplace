@@ -6,6 +6,7 @@ return [
     'accepted' => ':attribute phải được chấp nhận.',
     'confirmed' => ':attribute xác nhận không khớp.',
     'email' => ':attribute phải là địa chỉ email hợp lệ.',
+    'exists' => ':attribute không tồn tại hoặc không còn hoạt động.',
     'in' => ':attribute không hợp lệ.',
     'integer' => ':attribute phải là số nguyên.',
     'invalid' => 'Dữ liệu gửi lên không hợp lệ.',
@@ -43,5 +44,10 @@ return [
         'parent_id' => 'khu vực cha',
         'per_page' => 'số bản ghi mỗi trang',
         'page' => 'số trang',
+        'name' => 'tên hộ nuôi',
+        'representative_name' => 'tên người đại diện',
+        'area_id' => 'khu vực',
+        'description' => 'mô tả',
+        'farm' => 'hồ sơ hộ nuôi',
     ],
 ];

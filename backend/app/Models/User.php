@@ -25,6 +25,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $updated_at
  * @property-read Role|null $role
  * @property-read TraderProfile|null $traderProfile
+ * @property-read Farm|null $farm
  */
 class User extends Authenticatable
 {
@@ -61,6 +62,14 @@ class User extends Authenticatable
     public function traderProfile(): HasOne
     {
         return $this->hasOne(TraderProfile::class);
+    }
+
+    /**
+     * @return HasOne<Farm, $this>
+     */
+    public function farm(): HasOne
+    {
+        return $this->hasOne(Farm::class, 'owner_user_id');
     }
 
     public function hasRole(RoleCode ...$codes): bool
