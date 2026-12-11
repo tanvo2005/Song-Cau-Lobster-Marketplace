@@ -10,6 +10,7 @@ use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Raft\RaftController;
+use App\Http\Controllers\Supply\SupplyListingController;
 use App\Http\Controllers\User\ProfileController;
 use App\Http\Controllers\Verification\AdminVerificationController;
 use App\Http\Controllers\Verification\FarmerVerificationController;
@@ -54,6 +55,17 @@ Route::prefix('v1/farmer')
         Route::get('/verification', [FarmerVerificationController::class, 'show']);
         Route::post('/verification-requests', [FarmerVerificationController::class, 'store'])
             ->middleware('throttle:verification-upload');
+
+        Route::get('/supply-listings', [SupplyListingController::class, 'index']);
+        Route::post('/supply-listings', [SupplyListingController::class, 'store']);
+        Route::get('/supply-listings/{listing}', [SupplyListingController::class, 'show']);
+        Route::patch('/supply-listings/{listing}', [SupplyListingController::class, 'update']);
+        Route::delete('/supply-listings/{listing}', [SupplyListingController::class, 'destroy']);
+        Route::patch('/supply-listings/{listing}/quantity', [SupplyListingController::class, 'updateQuantity']);
+        Route::post('/supply-listings/{listing}/submit', [SupplyListingController::class, 'submit']);
+        Route::post('/supply-listings/{listing}/mark-sold-out', [SupplyListingController::class, 'markSoldOut']);
+        Route::post('/supply-listings/{listing}/reopen', [SupplyListingController::class, 'reopen']);
+        Route::post('/supply-listings/{listing}/close', [SupplyListingController::class, 'close']);
     });
 
 Route::get('/v1/verification-documents/{document}/download', [VerificationDocumentController::class, 'download'])

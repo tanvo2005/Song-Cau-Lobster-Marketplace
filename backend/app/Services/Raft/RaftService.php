@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\Raft;
 
+use App\Data\Audit\AuditLogEntry;
 use App\Data\Raft\CreateRaftData;
 use App\Data\Raft\ListRaftsFilterData;
 use App\Data\Raft\UpdateRaftData;
+use App\Enums\AuditAction;
+use App\Enums\AuditEntityType;
 use App\Enums\RaftLocationVisibility;
 use App\Enums\RaftStatus;
+use App\Enums\SupplyListingStatus;
 use App\Exceptions\Domain\BusinessConflictException;
 use App\Models\Farm;
 use App\Models\Raft;
+use App\Models\SupplyListing;
 use App\Models\User;
+use App\Services\Audit\AuditLogService;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +27,10 @@ final class RaftService
     public const DEFAULT_PER_PAGE = 20;
 
     public const MAX_PER_PAGE = 100;
+
+    public function __construct(
+        private readonly AuditLogService $auditLogService,
+    ) {}
 
     /**
      * @return LengthAwarePaginator<int, Raft>
@@ -80,7 +90,19 @@ final class RaftService
             $raft->fill($data->fields);
 
             if ($raft->isDirty()) {
+                $areaChanged = $raft->isDirty('area_id');
                 $raft->save();
+
+                // ADR-0004 (S2-Q2): đồng bộ area_id cho các tin gắn bè chưa closed & chưa xóa mềm.
+                if ($areaChanged) {
+                    SupplyListing::query()
+                        ->where('raft_id', $raft->id)
+                        ->where('status', '!=', SupplyListingStatus::Closed->value)
+                        ->update([
+                            'area_id' => $raft->area_id,
+                            'updated_at' => now(),
+                        ]);
+                }
             }
 
             return Raft::query()
@@ -89,10 +111,11 @@ final class RaftService
         });
     }
 
-    public function deactivateRaft(Raft $raft): Raft
+    public function deactivateRaft(Raft $raft, ?int $actorUserId = null, ?string $ipAddress = null): Raft
     {
-        return DB::transaction(function () use ($raft): Raft {
+        return DB::transaction(function () use ($raft, $actorUserId, $ipAddress): Raft {
             $locked = Raft::query()
+                ->with('farm')
                 ->whereKey($raft->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -103,6 +126,45 @@ final class RaftService
 
             $locked->status = RaftStatus::Inactive;
             $locked->save();
+
+            $resolvedActorId = $actorUserId ?? $locked->farm?->owner_user_id;
+
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::RaftDeactivated,
+                entityType: AuditEntityType::Raft,
+                entityId: $locked->id,
+                actorUserId: $resolvedActorId,
+                oldValues: ['status' => RaftStatus::Active->value],
+                newValues: ['status' => RaftStatus::Inactive->value],
+                ipAddress: $ipAddress,
+            ));
+
+            // ADR-0004 (S2-Q5): đẩy các tin đang open gắn bè này về pending_review và ghi audit từng tin trong cùng transaction.
+            $openListings = SupplyListing::query()
+                ->where('raft_id', $locked->id)
+                ->where('status', SupplyListingStatus::Open->value)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($openListings as $openListing) {
+                $openListing->status = SupplyListingStatus::PendingReview;
+                $openListing->save();
+
+                $this->auditLogService->record(new AuditLogEntry(
+                    action: AuditAction::ListingReturnedToPendingReview,
+                    entityType: AuditEntityType::SupplyListing,
+                    entityId: $openListing->id,
+                    actorUserId: $resolvedActorId,
+                    oldValues: ['status' => SupplyListingStatus::Open->value],
+                    newValues: [
+                        'status' => SupplyListingStatus::PendingReview->value,
+                        'reason' => 'raft_deactivated',
+                        'raft_id' => $locked->id,
+                    ],
+                    ipAddress: $ipAddress,
+                ));
+            }
 
             return $locked->load('area');
         });

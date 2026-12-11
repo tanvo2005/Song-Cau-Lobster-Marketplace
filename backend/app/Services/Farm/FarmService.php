@@ -10,9 +10,11 @@ use App\Data\Farm\UpdateFarmData;
 use App\Enums\AuditAction;
 use App\Enums\AuditEntityType;
 use App\Enums\FarmVerificationStatus;
+use App\Enums\SupplyListingStatus;
 use App\Exceptions\Domain\BusinessConflictException;
 use App\Exceptions\Domain\ResourceNotFoundException;
 use App\Models\Farm;
+use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -89,12 +91,25 @@ final class FarmService
             $farm->fill($data->fields);
 
             if ($farm->isDirty()) {
+                $areaChanged = $farm->isDirty('area_id');
                 $dirtyIdentityFields = array_values(array_intersect(
                     array_keys($farm->getDirty()),
                     self::VERIFIED_IDENTITY_AUDIT_FIELDS
                 ));
 
                 $farm->save();
+
+                // ADR-0004 (S2-Q2): đồng bộ area_id cho các tin cấp hộ (raft_id IS NULL) chưa closed & chưa xóa mềm.
+                if ($areaChanged) {
+                    SupplyListing::query()
+                        ->where('farm_id', $farm->id)
+                        ->whereNull('raft_id')
+                        ->where('status', '!=', SupplyListingStatus::Closed->value)
+                        ->update([
+                            'area_id' => $farm->area_id,
+                            'updated_at' => now(),
+                        ]);
+                }
 
                 // ADR-0004 (S2-Q8): giữ nguyên trạng thái verified nhưng ghi audit_logs khi đổi thông tin định danh.
                 if ($farm->verification_status === FarmVerificationStatus::Verified && $dirtyIdentityFields !== []) {

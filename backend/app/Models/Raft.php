@@ -8,6 +8,7 @@ use App\Enums\RaftLocationVisibility;
 use App\Enums\RaftStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -71,5 +72,13 @@ class Raft extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class, 'area_id');
+    }
+
+    /**
+     * @return HasMany<SupplyListing, $this>
+     */
+    public function supplyListings(): HasMany
+    {
+        return $this->hasMany(SupplyListing::class, 'raft_id');
     }
 }

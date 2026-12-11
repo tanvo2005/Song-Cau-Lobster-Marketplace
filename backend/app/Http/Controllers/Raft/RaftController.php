@@ -77,7 +77,7 @@ final class RaftController
         $raft->loadMissing('farm');
         Gate::forUser($user)->authorize('update', $raft);
 
-        $updated = $raftService->deactivateRaft($raft);
+        $updated = $raftService->deactivateRaft($raft, $user->id, $request->ip());
 
         return (new RaftOwnerResource($updated))
             ->additional(['message' => __('raft.deactivated')]);

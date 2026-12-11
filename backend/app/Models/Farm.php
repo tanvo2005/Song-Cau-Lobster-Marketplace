@@ -86,4 +86,12 @@ class Farm extends Model
     {
         return $this->hasMany(VerificationRequest::class, 'farm_id');
     }
+
+    /**
+     * @return HasMany<SupplyListing, $this>
+     */
+    public function supplyListings(): HasMany
+    {
+        return $this->hasMany(SupplyListing::class, 'farm_id');
+    }
 }
