@@ -11,6 +11,8 @@ const pageTitles = {
   '/ho-nuoi/ho-so-ho-nuoi': 'Hồ sơ hộ nuôi | SC-Lobster',
   '/ho-nuoi/be-nuoi': 'Quản lý bè nuôi | SC-Lobster',
   '/ho-nuoi/xac-minh': 'Xác minh hộ nuôi | SC-Lobster',
+  '/ho-nuoi/nguon-cung': 'Tin đăng nguồn cung | SC-Lobster',
+  '/ho-nuoi/nguon-cung/tao-moi': 'Tạo tin nguồn cung | SC-Lobster',
   '/thuong-lai': 'Khu vực Thương lái | SC-Lobster',
   '/khach-hang': 'Khu vực Khách hàng | SC-Lobster',
   '/quan-tri': 'Khu vực Quản trị | SC-Lobster',
@@ -22,7 +24,13 @@ function SiteLayout() {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    document.title = pageTitles[pathname] || 'Không tìm thấy trang | SC-Lobster'
+    if (pageTitles[pathname]) {
+      document.title = pageTitles[pathname]
+    } else if (/^\/ho-nuoi\/nguon-cung\/[^/]+\/chinh-sua$/.test(pathname)) {
+      document.title = 'Chỉnh sửa tin nguồn cung | SC-Lobster'
+    } else {
+      document.title = 'Không tìm thấy trang | SC-Lobster'
+    }
   }, [pathname])
 
   return (

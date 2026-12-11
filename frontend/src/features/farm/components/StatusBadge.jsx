@@ -1,7 +1,10 @@
 import {
   AlertCircle,
+  Archive,
   CheckCircle2,
   Clock,
+  EyeOff,
+  FileEdit,
   FileQuestion,
   Lock,
   PauseCircle,
@@ -10,11 +13,14 @@ import {
 
 const ICONS = {
   fileQuestion: FileQuestion,
+  fileEdit: FileEdit,
   clock: Clock,
   shieldCheck: ShieldCheck,
   alertCircle: AlertCircle,
   checkCircle: CheckCircle2,
   pauseCircle: PauseCircle,
+  eyeOff: EyeOff,
+  archive: Archive,
   lock: Lock,
 }
 

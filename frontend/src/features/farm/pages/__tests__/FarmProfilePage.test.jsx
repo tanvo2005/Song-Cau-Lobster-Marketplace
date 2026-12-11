@@ -221,8 +221,11 @@ describe('FarmProfilePage', () => {
       'href',
       '/ho-nuoi/xac-minh',
     )
-    expect(within(sidebarNav).queryByRole('link', { name: /tin đăng nguồn cung/i })).not.toBeInTheDocument()
-    expect(within(sidebarNav).getAllByText(/sắp mở/i)).toHaveLength(1)
+    expect(within(sidebarNav).getByRole('link', { name: /tin đăng nguồn cung/i })).toHaveAttribute(
+      'href',
+      '/ho-nuoi/nguon-cung',
+    )
+    expect(within(sidebarNav).queryByText(/sắp mở/i)).not.toBeInTheDocument()
 
     expect(screen.queryByRole('button', { name: /xóa hộ|xóa hồ sơ/i })).not.toBeInTheDocument()
 

@@ -33,6 +33,7 @@ export const DASHBOARD_CONFIG = Object.freeze({
         id: 'farmer-supply',
         title: 'Tin đăng nguồn cung',
         description: 'Tạo tin nguồn cung tôm hùm, cập nhật số lượng dự kiến, còn lại và trạng thái mở bán.',
+        to: '/ho-nuoi/nguon-cung',
       },
       {
         id: 'farmer-orders',

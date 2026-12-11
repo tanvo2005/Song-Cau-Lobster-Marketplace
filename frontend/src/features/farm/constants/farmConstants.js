@@ -23,7 +23,7 @@ export const FARMER_SIDEBAR_ITEMS = Object.freeze([
   { id: 'farm', label: 'Hồ sơ hộ nuôi', to: '/ho-nuoi/ho-so-ho-nuoi', icon: 'anchor', upcoming: false },
   { id: 'rafts', label: 'Bè nuôi', to: '/ho-nuoi/be-nuoi', icon: 'waves', upcoming: false },
   { id: 'verification', label: 'Xác minh hộ nuôi', to: '/ho-nuoi/xac-minh', icon: 'shield', upcoming: false },
-  { id: 'supply', label: 'Tin đăng nguồn cung', to: null, icon: 'package', upcoming: true },
+  { id: 'supply', label: 'Tin đăng nguồn cung', to: '/ho-nuoi/nguon-cung', icon: 'package', upcoming: false },
 ])
 
 export const VERIFICATION_LIMITS = Object.freeze({

@@ -5,6 +5,7 @@ import { AuthProvider, LoginPage, ProtectedRoute, RegisterPage } from './feature
 import { RoleDashboardPage } from './features/dashboard'
 import { FarmProfilePage, RaftManagementPage, VerificationPage } from './features/farm'
 import { ProfilePage } from './features/profile'
+import { SupplyListingEditorPage, SupplyListingListPage } from './features/supply'
 import ForbiddenPage from './pages/ForbiddenPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -30,6 +31,9 @@ function App() {
               <Route path="ho-nuoi/ho-so-ho-nuoi" element={<FarmProfilePage />} />
               <Route path="ho-nuoi/be-nuoi" element={<RaftManagementPage />} />
               <Route path="ho-nuoi/xac-minh" element={<VerificationPage />} />
+              <Route path="ho-nuoi/nguon-cung" element={<SupplyListingListPage />} />
+              <Route path="ho-nuoi/nguon-cung/tao-moi" element={<SupplyListingEditorPage mode="create" />} />
+              <Route path="ho-nuoi/nguon-cung/:id/chinh-sua" element={<SupplyListingEditorPage mode="edit" />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.TRADER]} />}>
               <Route path="thuong-lai" element={<RoleDashboardPage roleCode={ROLE_CODES.TRADER} />} />
