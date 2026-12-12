@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { Info, Lock } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertCircle, Info, Lock, RotateCcw } from 'lucide-react'
+import { loadLeaflet } from '../../../lib/leafletLoader'
 import { formatQuantityKg } from '../../supply/constants/supplyConstants'
 import {
   MAP_LAYER_DOMAINS,
@@ -43,8 +42,11 @@ function buildSafeAreaPopupNode(area) {
  */
 export function AreaMapPanel({ areas, selectedAreaId = null, onSelectArea, compact = false }) {
   const containerRef = useRef(null)
+  const leafletRef = useRef(null)
   const mapRef = useRef(null)
   const areaLayerGroupRef = useRef(null)
+  const [mapLoadState, setMapLoadState] = useState('loading')
+  const [reloadTick, setReloadTick] = useState(0)
 
   const safeAreas = useMemo(() => (Array.isArray(areas) ? areas : []), [areas])
   const areasWithCoords = safeAreas.filter((area) => hasVerifiedCoordinates(area))
@@ -52,38 +54,50 @@ export function AreaMapPanel({ areas, selectedAreaId = null, onSelectArea, compa
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container) {
-      return undefined
-    }
+    if (!container) return undefined
 
-    const map = L.map(container, {
-      center: [...SONG_CAU_DEFAULT_VIEW.center],
-      zoom: SONG_CAU_DEFAULT_VIEW.zoom,
-      scrollWheelZoom: false,
-    })
+    let active = true
+    setMapLoadState('loading')
 
-    L.tileLayer(OSM_TILE_CONFIG.url, {
-      attribution: OSM_TILE_CONFIG.attribution,
-      maxZoom: OSM_TILE_CONFIG.maxZoom,
-    }).addTo(map)
+    loadLeaflet()
+      .then((L) => {
+        if (!active || !containerRef.current) return
 
-    const areaLayerGroup = L.layerGroup()
-    areaLayerGroup.addTo(map)
+        const map = L.map(containerRef.current, {
+          center: [...SONG_CAU_DEFAULT_VIEW.center],
+          zoom: SONG_CAU_DEFAULT_VIEW.zoom,
+          scrollWheelZoom: false,
+        })
+        L.tileLayer(OSM_TILE_CONFIG.url, {
+          attribution: OSM_TILE_CONFIG.attribution,
+          maxZoom: OSM_TILE_CONFIG.maxZoom,
+        }).addTo(map)
+        const areaLayerGroup = L.layerGroup()
+        areaLayerGroup.addTo(map)
 
-    mapRef.current = map
-    areaLayerGroupRef.current = areaLayerGroup
+        leafletRef.current = L
+        mapRef.current = map
+        areaLayerGroupRef.current = areaLayerGroup
+        setMapLoadState('ready')
+      })
+      .catch(() => {
+        if (active) setMapLoadState('error')
+      })
 
     return () => {
+      active = false
+      leafletRef.current = null
       areaLayerGroupRef.current = null
+      mapRef.current?.remove()
       mapRef.current = null
-      map.remove()
     }
-  }, [])
+  }, [reloadTick])
 
   useEffect(() => {
+    const L = leafletRef.current
     const map = mapRef.current
     const layerGroup = areaLayerGroupRef.current
-    if (!map || !layerGroup) {
+    if (mapLoadState !== 'ready' || !L || !map || !layerGroup) {
       return
     }
 
@@ -122,17 +136,43 @@ export function AreaMapPanel({ areas, selectedAreaId = null, onSelectArea, compa
         SONG_CAU_DEFAULT_VIEW.selectedZoom,
       )
     }
-  }, [safeAreas, selectedAreaId, onSelectArea])
+  }, [safeAreas, selectedAreaId, onSelectArea, mapLoadState])
 
   return (
     <div className={`map-panel${compact ? ' map-panel--compact' : ''}`} data-layer-domain={MAP_LAYER_DOMAINS.AREAS}>
       <div className="map-panel__frame">
-        <div
-          ref={containerRef}
-          className="map-panel__canvas"
-          role="region"
-          aria-label="Bản đồ khu vực nuôi trồng Sông Cầu"
-        />
+        <div className="map-panel__stage">
+          <div
+            ref={containerRef}
+            className="map-panel__canvas"
+            role="region"
+            aria-label="Bản đồ khu vực nuôi trồng Sông Cầu"
+          />
+
+          {mapLoadState === 'loading' ? (
+            <div className="map-panel__overlay" role="status" aria-live="polite">
+              <span>Đang tải bản đồ...</span>
+            </div>
+          ) : null}
+
+          {mapLoadState === 'error' ? (
+            <div className="map-panel__overlay map-panel__overlay--error" role="alert">
+              <p className="map-panel__overlay-text">
+                <AlertCircle size={18} aria-hidden="true" focusable="false" />
+                <span>Không thể tải bản đồ lúc này.</span>
+              </p>
+              <button
+                type="button"
+                className="map-panel__retry-btn"
+                onClick={() => setReloadTick((tick) => tick + 1)}
+              >
+                <RotateCcw size={16} aria-hidden="true" focusable="false" />
+                <span>Thử tải lại bản đồ</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
+
         <p className="map-panel__attribution">
           Nguồn bản đồ nền: {OSM_TILE_CONFIG.attribution}
         </p>

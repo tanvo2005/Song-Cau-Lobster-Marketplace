@@ -208,7 +208,9 @@ describe('FarmingAreaMapPage & FarmingMapSection (S3-06)', () => {
     expect(screen.getByText(/chưa có tọa độ tâm xác thực/i)).toBeInTheDocument()
 
     // Leaflet + OpenStreetMap attribution bắt buộc, và KHÔNG tạo marker nào khi cả 5 khu vực đều null
-    expect(leafletSpies.map).toHaveBeenCalledTimes(1)
+    await waitFor(() => {
+      expect(leafletSpies.map).toHaveBeenCalledTimes(1)
+    })
     expect(leafletSpies.tileLayer).toHaveBeenCalledWith(
       expect.stringContaining('tile.openstreetmap.org'),
       expect.objectContaining({
@@ -250,7 +252,9 @@ describe('FarmingAreaMapPage & FarmingMapSection (S3-06)', () => {
     })
 
     // Chỉ tạo đúng 1 marker cho area 1 có tọa độ hợp lệ, bỏ qua 4 khu vực null
-    expect(leafletSpies.circleMarker).toHaveBeenCalledTimes(1)
+    await waitFor(() => {
+      expect(leafletSpies.circleMarker).toHaveBeenCalledTimes(1)
+    })
     expect(leafletSpies.circleMarker).toHaveBeenCalledWith(
       [13.4555, 109.2222],
       expect.any(Object),
