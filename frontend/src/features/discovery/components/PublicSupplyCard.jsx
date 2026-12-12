@@ -1,16 +1,17 @@
-import { Image as ImageIcon, MapPin } from 'lucide-react'
+import { ArrowUpRight, Image as ImageIcon, MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { formatQuantityKg } from '../../supply/constants/supplyConstants'
 import {
   PUBLIC_PRICE_DISCLAIMER,
   formatHarvestDate,
   formatPublicReferencePrice,
+  getSupplyDetailPath,
 } from '../constants/discoveryConstants'
 
 /**
- * Thẻ nguồn cung công khai dùng chung cho /nguon-cung và Section 4 trang chủ (S3-04).
+ * Thẻ nguồn cung công khai dùng chung cho /nguon-cung và Section 4 trang chủ.
  * Chỉ hiển thị cấp khu vực (5 phường/xã Sông Cầu), không lộ tọa độ bè nuôi.
- * Liên kết chi tiết /nguon-cung/:id chỉ kích hoạt ở S3-05 để tránh dẫn vào trang lỗi.
  * @param {{ listing: Record<string, any> }} props
  */
 export function PublicSupplyCard({ listing }) {
@@ -21,6 +22,7 @@ export function PublicSupplyCard({ listing }) {
   const farmName = listing?.farm?.name || 'Hộ nuôi tại Sông Cầu'
   const coverUrl = listing?.cover_image?.url || null
   const titleId = `public-supply-title-${listing.id}`
+  const detailPath = getSupplyDetailPath(listing.id)
 
   return (
     <article className="discovery-card" aria-labelledby={titleId}>
@@ -50,7 +52,9 @@ export function PublicSupplyCard({ listing }) {
 
       <div className="discovery-card__body">
         <h3 className="discovery-card__title" id={titleId}>
-          {listing.title}
+          <Link className="discovery-card__title-link" to={detailPath}>
+            {listing.title}
+          </Link>
         </h3>
 
         <p className="discovery-card__location">
@@ -86,7 +90,13 @@ export function PublicSupplyCard({ listing }) {
             </p>
             <p className="discovery-card__disclaimer">{PUBLIC_PRICE_DISCLAIMER}</p>
           </div>
-          <span className="discovery-card__detail-note">Chi tiết sắp mở</span>
+          <Link
+            className="discovery-card__detail-link"
+            to={detailPath}
+            aria-label={`Xem chi tiết ${listing.title}`}
+          >
+            <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
+          </Link>
         </div>
       </div>
     </article>

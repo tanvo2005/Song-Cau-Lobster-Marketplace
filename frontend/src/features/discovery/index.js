@@ -1,4 +1,5 @@
 export { default as PublicSupplyListPage } from './pages/PublicSupplyListPage'
+export { default as PublicSupplyDetailPage } from './pages/PublicSupplyDetailPage'
 export { PublicSupplyCard } from './components/PublicSupplyCard'
 export { fetchPublicSupplyListings, fetchPublicSpeciesOptions } from './api/discoveryApi'
 export { DISCOVERY_DEFAULTS, buildSearchParamsFromFilters } from './constants/discoveryConstants'

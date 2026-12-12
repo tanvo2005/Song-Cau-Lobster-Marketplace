@@ -51,6 +51,23 @@ export async function fetchPublicSupplyListings(filters = {}, options = {}) {
 }
 
 /**
+ * Lấy chi tiết một tin đăng nguồn cung công khai (GET /api/v1/supply-listings/{id}, S3-02).
+ * @param {number | string} listingId
+ * @param {{ signal?: AbortSignal }} [options]
+ */
+export async function fetchPublicSupplyDetail(listingId, options = {}) {
+  const response = await httpClient.get(
+    `/supply-listings/${encodeURIComponent(String(listingId))}`,
+    {
+      signal: options.signal,
+      skipAuth: true,
+    },
+  )
+
+  return response?.data ?? null
+}
+
+/**
  * Tải đồng thời 3 danh mục công khai phục vụ bộ lọc (areas, lobster-species, size-grades).
  * @param {{ signal?: AbortSignal }} [options]
  */
