@@ -5,3 +5,9 @@ export { PublicSupplyCard } from './components/PublicSupplyCard'
 export { AreaMapPanel } from './components/AreaMapPanel'
 export { fetchPublicSupplyListings, fetchPublicSpeciesOptions, fetchPublicMapAreas } from './api/discoveryApi'
 export { DISCOVERY_DEFAULTS, buildSearchParamsFromFilters } from './constants/discoveryConstants'
+export {
+  SONG_CAU_DEFAULT_VIEW,
+  OSM_TILE_CONFIG,
+  MAP_LAYER_DOMAINS,
+  hasVerifiedCoordinates,
+} from './constants/mapConfig'

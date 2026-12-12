@@ -1,3 +1,9 @@
+import {
+  RAFT_LOCATION_CONFIG,
+  parseCoordinateInput,
+  roundCoordinate,
+} from './raftLocationConfig'
+
 export const FARM_LIMITS = Object.freeze({
   NAME_MIN: 2,
   NAME_MAX: 160,
@@ -444,19 +450,29 @@ export function validateRaftForm(values, areas) {
   } else if (!hasLat && hasLng) {
     errors.latitude = 'Vui lòng nhập đủ cả Vĩ độ và Kinh độ.'
   } else if (hasLat && hasLng) {
-    const latNum = Number(latText)
-    const lngNum = Number(lngText)
+    const latNum = parseCoordinateInput(latText)
+    const lngNum = parseCoordinateInput(lngText)
 
-    if (!Number.isFinite(latNum) || latNum < -90 || latNum > 90) {
+    if (
+      latNum === null ||
+      !Number.isFinite(latNum) ||
+      latNum < RAFT_LOCATION_CONFIG.LATITUDE_MIN ||
+      latNum > RAFT_LOCATION_CONFIG.LATITUDE_MAX
+    ) {
       errors.latitude = 'Vĩ độ phải nằm trong khoảng -90 đến 90.'
     } else {
-      parsedLat = latNum
+      parsedLat = roundCoordinate(latNum)
     }
 
-    if (!Number.isFinite(lngNum) || lngNum < -180 || lngNum > 180) {
+    if (
+      lngNum === null ||
+      !Number.isFinite(lngNum) ||
+      lngNum < RAFT_LOCATION_CONFIG.LONGITUDE_MIN ||
+      lngNum > RAFT_LOCATION_CONFIG.LONGITUDE_MAX
+    ) {
       errors.longitude = 'Kinh độ phải nằm trong khoảng -180 đến 180.'
     } else {
-      parsedLng = lngNum
+      parsedLng = roundCoordinate(lngNum)
     }
   }
 
