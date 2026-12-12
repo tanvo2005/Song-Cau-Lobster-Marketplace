@@ -9,6 +9,7 @@ use App\Http\Controllers\Catalog\AreaController;
 use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
+use App\Http\Controllers\Map\PublicMapAreaController;
 use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\Supply\AdminSupplyListingController;
 use App\Http\Controllers\Supply\PublicSupplyListingController;
@@ -26,6 +27,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/size-grades', SizeGradeController::class);
     Route::get('/supply-listings', [PublicSupplyListingController::class, 'index']);
     Route::get('/supply-listings/{listing}', [PublicSupplyListingController::class, 'show']);
+    Route::get('/map/areas', PublicMapAreaController::class);
 });
 
 Route::prefix('v1/auth')->middleware('throttle:registration')->group(function (): void {
