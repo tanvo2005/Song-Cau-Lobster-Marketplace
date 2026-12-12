@@ -24,7 +24,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/areas', AreaController::class);
     Route::get('/lobster-species', LobsterSpeciesController::class);
     Route::get('/size-grades', SizeGradeController::class);
-    Route::get('/supply-listings', PublicSupplyListingController::class);
+    Route::get('/supply-listings', [PublicSupplyListingController::class, 'index']);
+    Route::get('/supply-listings/{listing}', [PublicSupplyListingController::class, 'show']);
 });
 
 Route::prefix('v1/auth')->middleware('throttle:registration')->group(function (): void {

@@ -7,6 +7,7 @@ namespace App\Services\Supply;
 use App\Data\Supply\PublicSupplyFilterData;
 use App\Enums\PublicSupplySort;
 use App\Enums\SupplyListingStatus;
+use App\Exceptions\Domain\ResourceNotFoundException;
 use App\Models\SupplyListing;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -68,6 +69,38 @@ final class PublicSupplyQueryService
         $this->applySorting($query, $filter->sort);
 
         return $query->paginate($filter->perPage);
+    }
+
+    /**
+     * Lấy chi tiết một tin đăng nguồn cung đang mở bán công khai theo ID.
+     * Mọi ID không phải số nguyên dương hoặc tin không đáp ứng điều kiện công khai đều trả 404 thống nhất.
+     */
+    public function findOpenOrFail(string $listingId): SupplyListing
+    {
+        if (preg_match('/^[1-9]\d*$/', $listingId) !== 1) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $validatedId = filter_var($listingId, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+
+        if ($validatedId === false) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $listing = SupplyListing::query()
+            ->where('supply_listings.id', $validatedId)
+            ->where('supply_listings.status', SupplyListingStatus::Open->value)
+            ->whereHas('farm')
+            ->with(['area', 'species', 'sizeGrade', 'farm.area', 'images'])
+            ->first();
+
+        if ($listing === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        return $listing;
     }
 
     /**

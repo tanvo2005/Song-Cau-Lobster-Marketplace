@@ -79,3 +79,82 @@ Privacy & business rules enforced at the server (`US10`, `US11`, `FR19–FR23`, 
   }
   ```
 - **Validation error (`422 Unprocessable Entity`):** Always returns JSON even when `Accept: application/json` header is omitted.
+
+---
+
+## 2. Public Supply Listing Detail (`S3-02`: `GET /api/v1/supply-listings/{listing}`)
+
+- **Auth:** Public (guests and all authenticated roles receive the exact same payload — stateless, no `owner_user_id`, no `is_owner`, no role-based branching).
+- **Visibility rules (`US12`, `FR25`, `BR05`, `BR23`):**
+  - Returns `200 OK` only when `supply_listings.status = 'open'`, `supply_listings.deleted_at IS NULL`, and `farms.deleted_at IS NULL`.
+  - Any non-positive-integer `{listing}` (`abc`, `0`, `-1`, `1.5`, etc.), missing ID, non-`open` status (`draft`, `pending_review`, `sold_out`, `rejected`, `hidden`, `closed`), soft-deleted listing, or soft-deleted farm returns the uniform `404 Not Found` JSON payload (even without `Accept: application/json`):
+    ```json
+    {
+      "message": "Không tìm thấy dữ liệu yêu cầu."
+    }
+    ```
+- **Success (`200 OK`):**
+  ```json
+  {
+    "data": {
+      "id": 1,
+      "title": "Tôm hùm xanh loại 1 vịnh Xuân Đài",
+      "description": "Tôm khỏe, nuôi vùng nước sạch tại vịnh Xuân Đài.",
+      "reference_price": 1450000,
+      "expected_quantity_kg": "150.500",
+      "available_quantity_kg": "120.250",
+      "expected_harvest_date": "2026-12-25",
+      "status": "open",
+      "published_at": "2026-12-11T09:00:00.000000Z",
+      "updated_at": "2026-12-11T09:30:00.000000Z",
+      "area": {
+        "id": 1,
+        "code": "PHUONG_XUAN_DAI",
+        "name": "Phường Xuân Đài",
+        "level": "ward"
+      },
+      "species": {
+        "id": 2,
+        "code": "TOM_HUM_XANH",
+        "name": "Tôm hùm xanh",
+        "scientific_name": "Panulirus homarus"
+      },
+      "size_grade": {
+        "id": 3,
+        "code": "G300_399",
+        "name": "300–399g/con",
+        "min_weight_g": 300,
+        "max_weight_g": 399
+      },
+      "farm": {
+        "id": 1,
+        "name": "Hộ nuôi Tôm hùm Xuân Đài",
+        "description": "Hộ nuôi gia đình tại vịnh Xuân Đài.",
+        "verification_status": "verified",
+        "verified_at": "2026-12-01T08:00:00.000000Z",
+        "area": {
+          "id": 1,
+          "code": "PHUONG_XUAN_DAI",
+          "name": "Phường Xuân Đài",
+          "level": "ward"
+        }
+      },
+      "cover_image": {
+        "id": 10,
+        "url": "http://localhost:8000/storage/supply-images/1/550e8400-e29b-41d4-a716-446655440000.jpg"
+      },
+      "images": [
+        {
+          "id": 10,
+          "listing_id": 1,
+          "url": "http://localhost:8000/storage/supply-images/1/550e8400-e29b-41d4-a716-446655440000.jpg",
+          "sort_order": 0,
+          "is_cover": true,
+          "created_at": "2026-12-11T08:00:00.000000Z"
+        }
+      ]
+    }
+  }
+  ```
+- **Images behavior:** `images` is ordered by `sort_order ASC, id ASC` (reusing `SupplyImageResource`, excluding `cloudinary_public_id`). If a listing has no images, `images` is `[]` and `cover_image` is `null`.
+- **N+1 protection:** Eager-loads `area`, `species`, `sizeGrade`, `farm.area`, and `images` in a constant number of queries.
