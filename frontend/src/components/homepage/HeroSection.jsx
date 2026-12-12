@@ -1,4 +1,5 @@
 import { MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import heroImage from '../../assets/homepage/optimized/banner_home.webp'
 import { homepageContent } from '../../content/homepageContent'
 
@@ -30,9 +31,9 @@ function HeroSection() {
         </h1>
         <p className="hero-section__description">{hero.description}</p>
         <div className="hero-section__actions">
-          <a className="button hero-section__primary-action" href="#nguon-cung">
+          <Link className="button hero-section__primary-action" to="/nguon-cung">
             {hero.primaryAction}
-          </a>
+          </Link>
           <a className="button hero-section__secondary-action" href="#cau-chuyen">
             {hero.secondaryAction}
           </a>

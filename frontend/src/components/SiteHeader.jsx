@@ -83,6 +83,20 @@ function SiteHeader() {
                 return <span className="site-nav__plain" key={item.label}>{item.label}</span>
               }
 
+              if (item.href.startsWith('/')) {
+                return (
+                  <Link
+                    className="site-nav__link"
+                    to={item.href}
+                    aria-current={pathname === item.href ? 'page' : undefined}
+                    key={item.label}
+                    onClick={closeMenu}
+                  >
+                    {item.label}
+                  </Link>
+                )
+              }
+
               return isHomePage ? (
                 <a className="site-nav__link" href={item.href} key={item.label} onClick={closeMenu}>
                   {item.label}
@@ -97,15 +111,14 @@ function SiteHeader() {
 
           <div className="site-header__actions">
             {!isLoggedIn ? (
-              isHomePage ? (
-                <a className="button button--small button--outline" href="#nguon-cung" onClick={closeMenu}>
-                  {header.discoverLabel}
-                </a>
-              ) : (
-                <Link className="button button--small button--outline" to="/#nguon-cung" onClick={closeMenu}>
-                  {header.discoverLabel}
-                </Link>
-              )
+              <Link
+                className="button button--small button--outline"
+                to="/nguon-cung"
+                aria-current={pathname === '/nguon-cung' ? 'page' : undefined}
+                onClick={closeMenu}
+              >
+                {header.discoverLabel}
+              </Link>
             ) : null}
             {isLoading ? (
               <span className="site-header__status" role="status">

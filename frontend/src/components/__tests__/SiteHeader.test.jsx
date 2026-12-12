@@ -33,7 +33,8 @@ describe('SiteHeader authentication state', () => {
   it('shows login, register, and discover CTA links for guests', () => {
     renderHeader()
 
-    expect(screen.getByRole('link', { name: 'Khám phá nguồn cung ↗' })).toHaveAttribute('href', '#nguon-cung')
+    expect(screen.getByRole('link', { name: 'Nguồn cung' })).toHaveAttribute('href', '/nguon-cung')
+    expect(screen.getByRole('link', { name: 'Khám phá nguồn cung ↗' })).toHaveAttribute('href', '/nguon-cung')
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/dang-nhap')
     expect(screen.getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/dang-ky')
     expect(screen.queryByRole('button', { name: /đăng xuất/i })).not.toBeInTheDocument()
@@ -145,9 +146,10 @@ describe('SiteHeader authentication state', () => {
   it('points section links back to homepage and marks current page on /dang-nhap', () => {
     renderHeader('/dang-nhap')
 
+    expect(screen.getByRole('link', { name: 'Nguồn cung' })).toHaveAttribute('href', '/nguon-cung')
     expect(screen.getByRole('link', { name: 'Khám phá nguồn cung ↗' })).toHaveAttribute(
       'href',
-      '/#nguon-cung',
+      '/nguon-cung',
     )
     expect(screen.getByRole('link', { name: 'Về chúng tôi' })).toHaveAttribute('href', '/#cau-chuyen')
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('aria-current', 'page')

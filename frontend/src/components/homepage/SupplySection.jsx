@@ -1,75 +1,96 @@
-import { useState } from 'react'
-import { ArrowUpRight, MapPin, Search } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import lobsterFlower from '../../assets/homepage/tomhumbong.avif'
-import lobsterGreen from '../../assets/homepage/tomhumxanh.avif'
-import lobsterVariety from '../../assets/homepage/dadangchungloai.avif'
+import { useEffect, useState } from 'react'
+import { ArrowRight, Search } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ErrorState } from '../feedback'
 import { homepageContent } from '../../content/homepageContent'
+import '../../features/farm/farm.css'
+import '../../features/discovery/styles/discovery.css'
+import {
+  DISCOVERY_DEFAULTS,
+  PublicSupplyCard,
+  buildSearchParamsFromFilters,
+  fetchPublicSpeciesOptions,
+  fetchPublicSupplyListings,
+} from '../../features/discovery'
 
-const supplyImages = {
-  lobsterFlower,
-  lobsterGreen,
-  lobsterVariety,
-}
-
-function SupplyCard({ card, content }) {
-  return (
-    <article className="supply-card" aria-labelledby={`${card.id}-title`}>
-      <div className="supply-card__image-wrap">
-        <img
-          src={supplyImages[card.image]}
-          alt={card.imageAlt}
-          width={card.imageDimensions.width}
-          height={card.imageDimensions.height}
-          loading="lazy"
-          decoding="async"
-        />
-        <span className="supply-card__badge">{content.listingBadge}</span>
-      </div>
-      <div className="supply-card__body">
-        <h3 id={`${card.id}-title`}>{card.title}</h3>
-        <p className="supply-card__location">
-          <MapPin aria-hidden="true" focusable="false" />
-          {card.location}
-        </p>
-        <dl className="supply-card__specifications">
-          {content.specifications.map((specification) => (
-            <div key={specification.key}>
-              <dt>{specification.label}</dt>
-              <dd>{card[specification.key]}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="supply-card__actions">
-          <div>
-            <span>{content.priceLabel}</span>
-            <Link to="/dang-ky">{content.priceAction}</Link>
-          </div>
-          <Link
-            className="supply-card__arrow"
-            to="/dang-ky"
-            aria-label={`${content.arrowActionLabel} ${card.title}`}
-          >
-            <ArrowUpRight aria-hidden="true" focusable="false" />
-          </Link>
-        </div>
-      </div>
-    </article>
-  )
-}
+const PREVIEW_SKELETON_KEYS = ['home-s1', 'home-s2', 'home-s3']
 
 function SupplySection() {
   const { supply } = homepageContent
+  const navigate = useNavigate()
   const [searchText, setSearchText] = useState('')
-  const [selectedSpecies, setSelectedSpecies] = useState('')
-  const normalizedSearch = searchText.trim().toLocaleLowerCase('vi')
-  const speciesOptions = [...new Set(supply.cards.map((card) => card.species))]
-  const matchingCards = supply.cards.filter((card) => {
-    const matchesText = Object.values(card)
-      .filter((value) => typeof value === 'string')
-      .some((value) => value.toLocaleLowerCase('vi').includes(normalizedSearch))
-    return matchesText && (!selectedSpecies || card.species === selectedSpecies)
-  })
+  const [selectedSpeciesId, setSelectedSpeciesId] = useState('')
+  const [speciesOptions, setSpeciesOptions] = useState([])
+  const [listings, setListings] = useState([])
+  const [status, setStatus] = useState('loading')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [reloadTick, setReloadTick] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+
+    fetchPublicSpeciesOptions({ signal: controller.signal })
+      .then((items) => {
+        if (active) {
+          setSpeciesOptions(items)
+        }
+      })
+      .catch(() => {
+        // Không chặn tải nguồn cung nếu danh mục lỗi tạm thời.
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+
+    setStatus('loading')
+    setErrorMessage('')
+
+    fetchPublicSupplyListings(
+      {
+        per_page: DISCOVERY_DEFAULTS.HOME_PREVIEW_PER_PAGE,
+        page: 1,
+        sort: DISCOVERY_DEFAULTS.SORT,
+      },
+      { signal: controller.signal },
+    )
+      .then((result) => {
+        if (!active) {
+          return
+        }
+        setListings(result.items)
+        setStatus(result.items.length > 0 ? 'data' : 'empty')
+      })
+      .catch((error) => {
+        if (!active || error?.name === 'AbortError') {
+          return
+        }
+        setErrorMessage(error?.message || 'Không thể tải danh sách nguồn cung. Vui lòng thử lại.')
+        setStatus('error')
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [reloadTick])
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault()
+    const params = buildSearchParamsFromFilters({
+      q: searchText.trim(),
+      species_id: selectedSpeciesId,
+    })
+    const query = params.toString()
+    navigate(query ? `/nguon-cung?${query}` : '/nguon-cung')
+  }
 
   return (
     <section className="supply-section" id={supply.id} aria-labelledby="supply-heading">
@@ -84,7 +105,7 @@ function SupplySection() {
           <p className="section-intro__description">{supply.introduction}</p>
         </div>
 
-        <div className="supply-filters">
+        <form className="supply-filters supply-filters--home" onSubmit={handleSearchSubmit}>
           <label className="sr-only" htmlFor="supply-search">{supply.searchLabel}</label>
           <span className="supply-filters__search-icon">
             <Search aria-hidden="true" focusable="false" />
@@ -93,35 +114,82 @@ function SupplySection() {
             id="supply-search"
             type="search"
             value={searchText}
+            maxLength={100}
             placeholder={supply.searchPlaceholder}
             onChange={(event) => setSearchText(event.target.value)}
           />
           <label className="sr-only" htmlFor="supply-species">{supply.filterLabel}</label>
           <select
             id="supply-species"
-            value={selectedSpecies}
-            onChange={(event) => setSelectedSpecies(event.target.value)}
+            value={selectedSpeciesId}
+            onChange={(event) => setSelectedSpeciesId(event.target.value)}
           >
             <option value="">{supply.allTypes}</option>
             {speciesOptions.map((species) => (
-              <option value={species} key={species}>{species}</option>
+              <option value={String(species.id)} key={species.id}>
+                {species.name}
+              </option>
             ))}
           </select>
-        </div>
+          <button className="discovery-search-submit" type="submit">
+            <span>Tìm nguồn cung</span>
+          </button>
+        </form>
 
-        {matchingCards.length ? (
+        {status === 'loading' ? (
+          <div
+            className="supply-grid"
+            role="status"
+            aria-label="Đang tải nguồn cung mới nhất"
+            aria-live="polite"
+          >
+            {PREVIEW_SKELETON_KEYS.map((key) => (
+              <div className="discovery-skeleton" key={key} aria-hidden="true">
+                <div className="discovery-skeleton__media" />
+                <div className="discovery-skeleton__body">
+                  <div className="discovery-skeleton__line" />
+                  <div className="discovery-skeleton__line discovery-skeleton__line--short" />
+                  <div className="discovery-skeleton__line" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {status === 'error' ? (
+          <div className="supply-section__feedback">
+            <ErrorState
+              title="Không thể tải nguồn cung"
+              message={errorMessage}
+              onRetry={() => setReloadTick((tick) => tick + 1)}
+              retryLabel="Thử lại"
+            />
+          </div>
+        ) : null}
+
+        {status === 'empty' ? (
+          <p className="supply-empty" role="status">
+            {supply.emptyState}
+          </p>
+        ) : null}
+
+        {status === 'data' ? (
           <ul className="supply-grid" aria-live="polite">
-            {matchingCards.map((card) => (
-              <li key={card.id}>
-                <SupplyCard card={card} content={supply} />
+            {listings.map((listing) => (
+              <li key={listing.id}>
+                <PublicSupplyCard listing={listing} />
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="supply-empty" role="status">{supply.emptyState}</p>
-        )}
+        ) : null}
 
-        <p className="supply-footnote">{supply.footnote}</p>
+        <div className="supply-section__footer-bar">
+          <p className="supply-footnote">{supply.footnote}</p>
+          <Link className="button button--small button--outline" to="/nguon-cung">
+            <span>Xem tất cả nguồn cung</span>
+            <ArrowRight size={16} aria-hidden="true" focusable="false" />
+          </Link>
+        </div>
       </div>
     </section>
   )
