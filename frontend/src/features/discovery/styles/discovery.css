@@ -33,6 +33,21 @@
   margin-bottom: var(--space-6);
 }
 
+.discovery-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.discovery-header__map-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .discovery-header__title {
   margin: 0;
   color: var(--color-brand-navy);
@@ -1013,6 +1028,263 @@
   margin-top: var(--space-6);
 }
 
+/* Trang Bản đồ Vùng nuôi & Section 9 Trang chủ (S3-06) */
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.map-layout__map,
+.map-layout__list {
+  min-width: 0;
+}
+
+.map-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.map-panel__frame {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  background: var(--color-mint);
+  box-shadow: var(--shadow-card);
+}
+
+.map-panel__canvas {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 26rem;
+  background: var(--color-mint);
+}
+
+.map-panel--compact .map-panel__canvas {
+  height: 21rem;
+}
+
+.map-panel__attribution {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  background: var(--color-white);
+  font-size: var(--text-eyebrow);
+}
+
+.map-panel__coord-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  color: var(--color-status-neutral-text);
+  background: var(--color-status-neutral-bg);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.map-panel__coord-note svg {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+.map-area-marker {
+  stroke: var(--color-brand-navy);
+  fill: var(--color-brand-coral);
+}
+
+.map-area-marker--selected {
+  stroke: var(--color-brand-navy);
+  fill: var(--color-text-coral);
+}
+
+.map-popup strong {
+  display: block;
+  color: var(--color-brand-navy);
+  font-size: var(--text-small);
+}
+
+.map-popup p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-body);
+  font-size: var(--text-eyebrow);
+}
+
+.map-area-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-area-card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  background: var(--color-white);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.map-area-card--selected {
+  border-color: var(--color-brand-navy);
+  box-shadow: var(--shadow-raised);
+}
+
+.map-area-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.map-area-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-brand-navy);
+  font-size: var(--text-lead);
+  font-weight: 700;
+}
+
+.map-area-card__select {
+  min-height: var(--tap-target-min);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-brand-navy);
+  background: var(--color-white);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.map-area-card__select--active {
+  border-color: var(--color-brand-navy);
+  color: var(--color-white);
+  background: var(--color-brand-navy);
+}
+
+.map-area-card__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.map-area-card__stats > div {
+  min-width: 0;
+}
+
+.map-area-card__stats dt {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-eyebrow);
+}
+
+.map-area-card__stats dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-brand-navy);
+  font-size: var(--text-small);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.map-area-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target-min);
+  color: var(--color-brand-navy);
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.map-area-card__link:hover {
+  text-decoration: underline;
+}
+
+.map-page-skeleton {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-6);
+}
+
+.map-page-skeleton__canvas {
+  height: 24rem;
+  border-radius: var(--radius-2xl);
+  background: var(--color-mint);
+}
+
+.map-page-skeleton__list {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.home-map-section {
+  padding-block: var(--space-16);
+  background: var(--color-white);
+}
+
+.home-map-section__intro {
+  margin-bottom: var(--space-6);
+}
+
+.home-map-summary-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-map-summary-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  background: var(--color-mint);
+}
+
+.home-map-summary-item__info {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-brand-navy);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.home-map-summary-item__count {
+  color: var(--color-text-coral);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.home-map-section__actions {
+  margin-top: var(--space-5);
+}
+
 @media (max-width: 64rem) {
   .discovery-filter-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1023,7 +1295,9 @@
   }
 
   .detail-layout,
-  .detail-skeleton {
+  .detail-skeleton,
+  .map-layout,
+  .map-page-skeleton {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
   }
@@ -1034,8 +1308,13 @@
 }
 
 @media (max-width: 47.9375rem) {
-  .detail-specs {
+  .detail-specs,
+  .map-area-card__stats {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map-panel__canvas {
+    height: 18rem;
   }
   .discovery-filter-panel {
     padding: var(--space-4);

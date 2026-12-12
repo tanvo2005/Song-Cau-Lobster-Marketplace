@@ -174,14 +174,13 @@ describe('PublicSupplyListPage (S3-04)', () => {
     expect(within(card2).getByText('Xã Xuân Lộc')).toBeInTheDocument()
     expect(within(card2).getByText('Liên hệ báo giá')).toBeInTheDocument()
 
-    // Không có dữ liệu minh họa, không có nút thanh toán online, không tạo link chết sang S3-06;
-    // Liên kết chi tiết /nguon-cung/:id đã kích hoạt cho S3-05
+    // Không có dữ liệu minh họa, không có nút thanh toán online;
+    // Liên kết chi tiết /nguon-cung/:id (S3-05) và bản đồ /ban-do (S3-06) đã kích hoạt
     expect(screen.queryByText(/nguồn cung minh họa/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /thanh toán|giỏ hàng/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /bản đồ/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /xem bản đồ/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /xem bản đồ khu vực/i })).toHaveAttribute('href', '/ban-do')
     expect(document.querySelector('a[href="/nguon-cung/101"]')).not.toBeNull()
-    expect(document.querySelector('a[href="/ban-do"]')).toBeNull()
+    expect(document.querySelector('a[href="/ban-do"]')).not.toBeNull()
   })
 
   it('restores filters from URL query string on initial load and displays filter chips', async () => {

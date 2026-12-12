@@ -66,7 +66,10 @@ describe('public homepage sections', () => {
       'href',
       '#am-thuc',
     )
-    expect(screen.getByText('Bản đồ vùng nuôi', { exact: true }).closest('a')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Bản đồ vùng nuôi' })).toHaveAttribute(
+      'href',
+      '/ban-do',
+    )
     expect(screen.getByText('Hướng dẫn giao dịch', { exact: true }).closest('a')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Điều khoản sử dụng' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Chính sách bảo mật' })).not.toBeInTheDocument()

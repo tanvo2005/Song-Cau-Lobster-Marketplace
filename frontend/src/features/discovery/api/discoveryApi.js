@@ -68,6 +68,28 @@ export async function fetchPublicSupplyDetail(listingId, options = {}) {
 }
 
 /**
+ * Lấy dữ liệu tổng hợp công khai theo từng khu vực cho bản đồ vùng nuôi (GET /api/v1/map/areas, S3-03).
+ * @param {{ signal?: AbortSignal }} [options]
+ */
+export async function fetchPublicMapAreas(options = {}) {
+  const response = await httpClient.get('/map/areas', {
+    signal: options.signal,
+    skipAuth: true,
+  })
+
+  const items = Array.isArray(response?.data) ? response.data : []
+
+  return {
+    items,
+    meta: response?.meta ?? {
+      location_precision: 'area_only',
+      total_areas: items.length,
+      total_open_listings: 0,
+    },
+  }
+}
+
+/**
  * Tải đồng thời 3 danh mục công khai phục vụ bộ lọc (areas, lobster-species, size-grades).
  * @param {{ signal?: AbortSignal }} [options]
  */

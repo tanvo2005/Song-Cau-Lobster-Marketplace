@@ -6,6 +6,7 @@ import SiteHeader from './SiteHeader'
 const pageTitles = {
   '/': 'SC-Lobster | Marketplace tôm hùm Sông Cầu',
   '/nguon-cung': 'Khám phá nguồn cung | SC-Lobster',
+  '/ban-do': 'Bản đồ vùng nuôi | SC-Lobster',
   '/dang-nhap': 'Đăng nhập | SC-Lobster',
   '/dang-ky': 'Đăng ký | SC-Lobster',
   '/ho-nuoi': 'Khu vực Hộ nuôi | SC-Lobster',

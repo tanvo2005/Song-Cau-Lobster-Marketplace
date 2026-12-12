@@ -82,8 +82,7 @@ describe('SiteHeader authentication state', () => {
     expect(screen.getByRole('link', { name: 'Hồ sơ cá nhân' })).toHaveClass('button--outline')
     expect(screen.getAllByRole('button', { name: /đăng xuất/i })).toHaveLength(1)
     expect(screen.queryByRole('link', { name: /khám phá nguồn cung/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Bản đồ' })).not.toBeInTheDocument()
-    expect(screen.getByText('Bản đồ')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Bản đồ' })).toHaveAttribute('href', '/ban-do')
     expect(screen.queryByRole('link', { name: 'Đăng nhập' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Đăng ký' })).not.toBeInTheDocument()
 

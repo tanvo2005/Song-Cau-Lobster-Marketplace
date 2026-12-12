@@ -3,7 +3,7 @@ import './App.css'
 import { ROLE_CODES } from './constants/auth'
 import { AuthProvider, LoginPage, ProtectedRoute, RegisterPage } from './features/auth'
 import { RoleDashboardPage } from './features/dashboard'
-import { PublicSupplyDetailPage, PublicSupplyListPage } from './features/discovery'
+import { FarmingAreaMapPage, PublicSupplyDetailPage, PublicSupplyListPage } from './features/discovery'
 import { FarmProfilePage, RaftManagementPage, VerificationPage } from './features/farm'
 import { ProfilePage } from './features/profile'
 import { SupplyListingEditorPage, SupplyListingListPage } from './features/supply'
@@ -21,6 +21,7 @@ function App() {
             <Route index element={<HomePage />} />
             <Route path="nguon-cung" element={<PublicSupplyListPage />} />
             <Route path="nguon-cung/:id" element={<PublicSupplyDetailPage />} />
+            <Route path="ban-do" element={<FarmingAreaMapPage />} />
             <Route path="dang-nhap" element={<LoginPage />} />
             <Route path="dang-ky" element={<RegisterPage />} />
             <Route path="khong-co-quyen" element={<ForbiddenPage />} />

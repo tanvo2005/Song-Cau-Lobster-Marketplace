@@ -41,7 +41,7 @@ describe('homepage section 1', () => {
     expect(screen.getByRole('link', { name: 'Tôm hùm Sông Cầu' })).toHaveAttribute('href', '#tom-hum-song-cau')
     expect(screen.getByRole('link', { name: 'Nguồn cung' })).toHaveAttribute('href', '/nguon-cung')
     expect(screen.getByRole('link', { name: 'Khám phá' })).toHaveAttribute('href', '#kham-pha')
-    expect(screen.queryByRole('link', { name: 'Bản đồ' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Bản đồ' })).toHaveAttribute('href', '/ban-do')
     expect(screen.getByRole('link', { name: 'Cách hoạt động' })).toHaveAttribute('href', '#cach-hoat-dong')
     expect(screen.getByRole('link', { name: 'Khám phá nguồn cung ↗' })).toHaveAttribute('href', '/nguon-cung')
     expect(screen.getByRole('link', { name: 'Tìm nguồn cung →' })).toHaveAttribute('href', '/nguon-cung')

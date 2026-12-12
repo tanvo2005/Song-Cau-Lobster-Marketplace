@@ -35,7 +35,15 @@ function SiteFooter() {
             <ul>
               {footer.exploreLinks.map((item) => (
                 <li key={item.label}>
-                  {item.href ? <a href={item.href}>{item.label}</a> : <span>{item.label}</span>}
+                  {item.href ? (
+                    item.href.startsWith('/') ? (
+                      <Link to={item.href}>{item.label}</Link>
+                    ) : (
+                      <a href={item.href}>{item.label}</a>
+                    )
+                  ) : (
+                    <span>{item.label}</span>
+                  )}
                 </li>
               ))}
             </ul>

@@ -2,6 +2,7 @@ import HeroSection from '../components/homepage/HeroSection'
 import CuisineSection from '../components/homepage/CuisineSection'
 import ClosingCtaSection from '../components/homepage/ClosingCtaSection'
 import ExploreSection from '../components/homepage/ExploreSection'
+import FarmingMapSection from '../components/homepage/FarmingMapSection'
 import PeopleSection from '../components/homepage/PeopleSection'
 import ProcessSection from '../components/homepage/ProcessSection'
 import SpeciesSection from '../components/homepage/SpeciesSection'
@@ -19,6 +20,7 @@ function HomePage() {
       <PeopleSection />
       <CuisineSection />
       <ProcessSection />
+      <FarmingMapSection />
       <ClosingCtaSection />
     </>
   )

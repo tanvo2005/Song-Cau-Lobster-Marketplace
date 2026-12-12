@@ -10,7 +10,7 @@ export const homepageContent = {
       { label: 'Tôm hùm Sông Cầu', href: '#tom-hum-song-cau' },
       { label: 'Nguồn cung', href: '/nguon-cung' },
       { label: 'Khám phá', href: '#kham-pha' },
-      { label: 'Bản đồ' },
+      { label: 'Bản đồ', href: '/ban-do' },
       { label: 'Cách hoạt động', href: '#cach-hoat-dong' },
     ],
     discoverLabel: 'Khám phá nguồn cung ↗',
@@ -230,6 +230,16 @@ export const homepageContent = {
     supplyAction: 'Gửi thông tin nguồn cung',
     quoteAction: 'Gửi yêu cầu báo giá',
   },
+  mapSection: {
+    id: 'ban-do-vung-nuoi',
+    headingStart: 'Bản đồ',
+    headingHighlight: 'vùng nuôi',
+    headingEnd: 'Sông Cầu.',
+    introduction:
+      'Xem tổng quan nguồn cung đang mở theo 5 phường, xã tại Sông Cầu. Hệ thống bảo vệ quyền riêng tư tọa độ bè nuôi và chỉ hiển thị ở cấp khu vực hành chính.',
+    action: 'Mở bản đồ vùng nuôi đầy đủ',
+    emptyState: 'Hiện chưa có khu vực nuôi trồng nào đang hoạt động.',
+  },
   closingCta: {
     eyebrow: 'CÙNG NHAU LAN TỎA GIÁ TRỊ',
     heading: 'Bạn là hộ nuôi tôm hùm?',
@@ -244,7 +254,7 @@ export const homepageContent = {
     exploreHeading: 'Khám phá',
     exploreLinks: [
       { label: 'Nguồn cung tôm hùm', href: '#nguon-cung' },
-      { label: 'Bản đồ vùng nuôi' },
+      { label: 'Bản đồ vùng nuôi', href: '/ban-do' },
       { label: 'Khám phá Sông Cầu', href: '#kham-pha' },
       { label: 'Ẩm thực địa phương', href: '#am-thuc' },
     ],

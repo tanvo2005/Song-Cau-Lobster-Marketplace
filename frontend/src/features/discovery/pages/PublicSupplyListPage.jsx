@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Lock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Lock, MapPin } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorState } from '../../../components/feedback'
 import '../../farm/farm.css'
@@ -137,12 +137,20 @@ function PublicSupplyListPage() {
         </nav>
 
         <header className="discovery-header">
-          <h1 className="discovery-header__title">
-            Khám phá <em>nguồn cung</em> tôm hùm Sông Cầu
-          </h1>
-          <p className="discovery-header__lead">
-            Tra cứu các tin nguồn cung đang mở bán theo loại tôm, phân hạng kích cỡ, số lượng còn lại và 5 phường/xã tại Sông Cầu. Giá hiển thị là giá tham khảo để hai bên thương lượng trực tiếp.
-          </p>
+          <div className="discovery-header__row">
+            <div>
+              <h1 className="discovery-header__title">
+                Khám phá <em>nguồn cung</em> tôm hùm Sông Cầu
+              </h1>
+              <p className="discovery-header__lead">
+                Tra cứu các tin nguồn cung đang mở bán theo loại tôm, phân hạng kích cỡ, số lượng còn lại và 5 phường/xã tại Sông Cầu. Giá hiển thị là giá tham khảo để hai bên thương lượng trực tiếp.
+              </p>
+            </div>
+            <Link className="button button--small button--outline discovery-header__map-link" to="/ban-do">
+              <MapPin size={16} aria-hidden="true" focusable="false" />
+              <span>Xem bản đồ khu vực</span>
+            </Link>
+          </div>
         </header>
 
         <SupplyFilterBar
