@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'accepted' => ':attribute phải được chấp nhận.',
+    'after_or_equal' => ':attribute phải từ ngày :date trở đi.',
     'array' => ':attribute phải là danh sách.',
     'between' => [
         'numeric' => ':attribute phải nằm trong khoảng :min đến :max.',
@@ -88,5 +89,9 @@ return [
         'sort_order' => 'thứ tự hiển thị',
         'farm_id' => 'hộ nuôi',
         'reason' => 'lý do kiểm duyệt',
+        'listing_id' => 'tin đăng nguồn cung',
+        'requested_quantity_kg' => 'số lượng cần mua',
+        'target_unit_price' => 'đơn giá mục tiêu',
+        'needed_by_date' => 'ngày cần nhận hàng',
     ],
 ];

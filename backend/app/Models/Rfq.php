@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\RfqStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property string $code
+ * @property int $listing_id
+ * @property int $buyer_id
+ * @property int $seller_farm_id
+ * @property int $species_id
+ * @property int|null $size_grade_id
+ * @property string $requested_quantity_kg
+ * @property int|null $target_unit_price
+ * @property Carbon|null $needed_by_date
+ * @property Carbon|null $expires_at
+ * @property string|null $note
+ * @property RfqStatus $status
+ * @property Carbon|null $sent_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read SupplyListing|null $listing
+ * @property-read User|null $buyer
+ * @property-read Farm|null $sellerFarm
+ * @property-read LobsterSpecies|null $species
+ * @property-read SizeGrade|null $sizeGrade
+ */
+class Rfq extends Model
+{
+    // code, buyer_id, seller_farm_id, species_id, status, sent_at và expires_at do hệ thống quản lý, không cho mass-assign.
+    protected $fillable = [
+        'listing_id',
+        'size_grade_id',
+        'requested_quantity_kg',
+        'target_unit_price',
+        'needed_by_date',
+        'note',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'listing_id' => 'integer',
+            'buyer_id' => 'integer',
+            'seller_farm_id' => 'integer',
+            'species_id' => 'integer',
+            'size_grade_id' => 'integer',
+            'requested_quantity_kg' => 'string',
+            'target_unit_price' => 'integer',
+            'needed_by_date' => 'date',
+            'expires_at' => 'datetime',
+            'status' => RfqStatus::class,
+            'sent_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<SupplyListing, $this>
+     */
+    public function listing(): BelongsTo
+    {
+        return $this->belongsTo(SupplyListing::class, 'listing_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'buyer_id');
+    }
+
+    /**
+     * @return BelongsTo<Farm, $this>
+     */
+    public function sellerFarm(): BelongsTo
+    {
+        return $this->belongsTo(Farm::class, 'seller_farm_id');
+    }
+
+    /**
+     * @return BelongsTo<LobsterSpecies, $this>
+     */
+    public function species(): BelongsTo
+    {
+        return $this->belongsTo(LobsterSpecies::class, 'species_id');
+    }
+
+    /**
+     * @return BelongsTo<SizeGrade, $this>
+     */
+    public function sizeGrade(): BelongsTo
+    {
+        return $this->belongsTo(SizeGrade::class, 'size_grade_id');
+    }
+}

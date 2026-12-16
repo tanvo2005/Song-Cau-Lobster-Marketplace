@@ -11,6 +11,7 @@ use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
 use App\Http\Controllers\Raft\RaftController;
+use App\Http\Controllers\Rfq\RfqController;
 use App\Http\Controllers\Supply\AdminSupplyListingController;
 use App\Http\Controllers\Supply\PublicSupplyListingController;
 use App\Http\Controllers\Supply\SupplyImageController;
@@ -82,6 +83,9 @@ Route::prefix('v1/farmer')
 
 Route::get('/v1/verification-documents/{document}/download', [VerificationDocumentController::class, 'download'])
     ->middleware(['auth:sanctum', 'active', 'role:FARMER,ADMIN']);
+
+Route::post('/v1/rfqs', [RfqController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER', 'throttle:rfq-create']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])
