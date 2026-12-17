@@ -450,11 +450,16 @@ final class RfqCreateApiTest extends TestCase
     {
         $ctx = $this->createMarketplaceFixture();
         $token = $this->issueToken($ctx['trader']);
+        $listings = [
+            $ctx['listing'],
+            $this->createAdditionalOpenListing($ctx['listing'], 'Tôm hùm xanh thương phẩm loại 1 - Lô 2'),
+            $this->createAdditionalOpenListing($ctx['listing'], 'Tôm hùm xanh thương phẩm loại 1 - Lô 3'),
+        ];
 
         $codes = [];
         for ($i = 0; $i < 3; $i++) {
             $res = $this->withToken($token)->postJson(self::RFQ_ENDPOINT, [
-                'listing_id' => $ctx['listing']->id,
+                'listing_id' => $listings[$i]->id,
                 'requested_quantity_kg' => '10.000',
             ])->assertCreated();
 
@@ -491,15 +496,21 @@ final class RfqCreateApiTest extends TestCase
 
         $ctx = $this->createMarketplaceFixture();
         $token = $this->issueToken($ctx['trader']);
+        $listing2 = $this->createAdditionalOpenListing($ctx['listing'], 'Tôm hùm xanh thương phẩm loại 1 - Lô 2');
+        $listing3 = $this->createAdditionalOpenListing($ctx['listing'], 'Tôm hùm xanh thương phẩm loại 1 - Lô 3');
 
-        $payload = [
+        $this->withToken($token)->postJson(self::RFQ_ENDPOINT, [
             'listing_id' => $ctx['listing']->id,
             'requested_quantity_kg' => '12.000',
-        ];
-
-        $this->withToken($token)->postJson(self::RFQ_ENDPOINT, $payload)->assertCreated();
-        $this->withToken($token)->postJson(self::RFQ_ENDPOINT, $payload)->assertCreated();
-        $this->withToken($token)->postJson(self::RFQ_ENDPOINT, $payload)
+        ])->assertCreated();
+        $this->withToken($token)->postJson(self::RFQ_ENDPOINT, [
+            'listing_id' => $listing2->id,
+            'requested_quantity_kg' => '12.000',
+        ])->assertCreated();
+        $this->withToken($token)->postJson(self::RFQ_ENDPOINT, [
+            'listing_id' => $listing3->id,
+            'requested_quantity_kg' => '12.000',
+        ])
             ->assertTooManyRequests()
             ->assertJsonStructure(['message']);
     }
@@ -603,6 +614,27 @@ final class RfqCreateApiTest extends TestCase
         $user->save();
 
         return $user;
+    }
+
+    private function createAdditionalOpenListing(SupplyListing $template, string $title): SupplyListing
+    {
+        $listing = new SupplyListing([
+            'raft_id' => $template->raft_id,
+            'species_id' => $template->species_id,
+            'size_grade_id' => $template->size_grade_id,
+            'title' => $title,
+            'description' => $template->description,
+            'reference_price' => $template->reference_price,
+            'expected_quantity_kg' => $template->expected_quantity_kg,
+            'available_quantity_kg' => $template->available_quantity_kg,
+        ]);
+        $listing->farm_id = $template->farm_id;
+        $listing->area_id = $template->area_id;
+        $listing->status = SupplyListingStatus::Open;
+        $listing->published_at = now()->subDay();
+        $listing->save();
+
+        return $listing;
     }
 
     private function issueToken(User $user): string

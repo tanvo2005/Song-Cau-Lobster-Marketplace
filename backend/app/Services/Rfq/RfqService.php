@@ -41,6 +41,9 @@ final class RfqService
     {
         /** @var Rfq $rfq */
         $rfq = DB::transaction(function () use ($buyer, $data, $ipAddress): Rfq {
+            // Bắt buộc giữ lockForUpdate() trên supply_listings là truy vấn đầu tiên trong transaction
+            // (không có truy vấn đọc thường nào trước dòng này) để read view InnoDB hình thành sau khi giữ khóa,
+            // bảo đảm nhìn thấy RFQ vừa commit của tiến trình khác; uq_rfq_active_buyer_listing ở DB vẫn là chốt chặn cuối.
             $listing = SupplyListing::query()
                 ->whereKey($data->listingId)
                 ->lockForUpdate()
@@ -60,6 +63,16 @@ final class RfqService
 
             if ($listing->status !== SupplyListingStatus::Open) {
                 throw new BusinessConflictException(__('rfq.listing_not_open'));
+            }
+
+            $hasActiveRfq = Rfq::query()
+                ->where('buyer_id', $buyer->id)
+                ->where('listing_id', $listing->id)
+                ->whereIn('status', RfqStatus::activeValues())
+                ->exists();
+
+            if ($hasActiveRfq) {
+                throw new BusinessConflictException(__('rfq.duplicate_active'));
             }
 
             $resolvedSizeGradeId = $this->resolveSizeGradeId($listing, $data->sizeGradeId);
@@ -176,6 +189,10 @@ final class RfqService
 
                 return $rfq;
             } catch (QueryException $exception) {
+                if ($this->isActiveBuyerListingUniqueViolation($exception)) {
+                    throw new BusinessConflictException(__('rfq.duplicate_active'), previous: $exception);
+                }
+
                 if (! $this->isUniqueCodeViolation($exception) || $attempt >= self::MAX_CODE_GENERATION_ATTEMPTS) {
                     throw $exception;
                 }
@@ -192,6 +209,18 @@ final class RfqService
         }
 
         return sprintf('RFQ-%s-%s', $timestamp->format('Ymd'), $suffix);
+    }
+
+    private function isActiveBuyerListingUniqueViolation(QueryException $exception): bool
+    {
+        $sqlState = $exception->errorInfo[0] ?? null;
+        $driverCode = isset($exception->errorInfo[1]) ? (int) $exception->errorInfo[1] : null;
+        $message = strtolower($exception->getMessage());
+
+        return $sqlState === '23000'
+            && $driverCode === self::MYSQL_DUPLICATE_KEY_CODE
+            && (str_contains($message, 'uq_rfq_active_buyer_listing')
+                || str_contains($message, 'active_buyer_listing_key'));
     }
 
     private function isUniqueCodeViolation(QueryException $exception): bool

@@ -1,10 +1,10 @@
-# B2B RFQ API Contract (Sprint 4 — S4-01)
+# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b)
 
 Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
-## Scope (`S4-01`)
+## Scope (`S4-01`, `S4-01b`)
 
-- Endpoint hiện có: `POST /api/v1/rfqs` (tạo và gửi yêu cầu báo giá cho tin đăng nguồn cung đang mở).
+- Endpoint hiện có: `POST /api/v1/rfqs` (tạo và gửi yêu cầu báo giá cho tin đăng nguồn cung đang mở; `S4-01b` bổ sung chặn trùng RFQ đang hoạt động mỗi cặp thương lái – tin đăng).
 - Cấu hình thời hạn hiệu lực (`Q9`, `backend/config/rfq.php`):
   - `RFQ_VALIDITY_DAYS` (mặc định `7` ngày)
   - `QUOTATION_VALIDITY_DAYS` (mặc định `3` ngày — dùng cho `S4-03` / `S4-05`)
@@ -21,6 +21,7 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 ### Quy tắc nghiệp vụ bắt buộc
 - Chỉ tài khoản `TRADER` ở trạng thái `active` được gọi endpoint này (`FARMER`, `CUSTOMER`, `ADMIN` và tài khoản `locked`/`pending` nhận `403`; chưa đăng nhập nhận `401`).
 - Nguồn cung (`supply_listings`) và hộ nuôi (`farms`) phải tồn tại và chưa xóa mềm (`404` nếu không tồn tại/đã xóa mềm); tin đăng phải ở trạng thái `open` (`409` nếu ở `draft`, `pending_review`, `sold_out`, `closed`, `rejected`, `hidden`).
+- **Chống RFQ trùng (`S4-01b`, `ADR-0006`):** mỗi thương lái chỉ được có **tối đa 1 RFQ đang hoạt động** (`status` thuộc `sent`, `responding`, `quoted`) cho mỗi tin đăng; nếu đã tồn tại, hệ thống trả **`409 Conflict`** và không tạo thêm RFQ/audit log (bảo vệ hai lớp: kiểm tra dưới khóa `supply_listings` trong `RfqService` + cột sinh `active_buyer_listing_key` có `UNIQUE uq_rfq_active_buyer_listing` ở CSDL). RFQ ở trạng thái kết thúc (`accepted`, `rejected`, `expired`, `cancelled`) không chặn việc gửi RFQ mới.
 - Trạng thái khởi tạo sau khi tạo: `status = "sent"`, `sent_at = now()`, `expires_at = sent_at + rfq_validity_days` (mặc định 7 ngày).
 - `requested_quantity_kg` được xử lý bằng `DecimalQuantity` / `bcmath` (không dùng `float`), bắt buộc `> 0.000`, **không chặn cứng** khi lớn hơn `listing.available_quantity_kg` và không trừ tồn kho.
 - Quy tắc `size_grade_id`:
@@ -114,5 +115,14 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 }
 ```
 
+### Response `409 Conflict` (khi đã có RFQ đang hoạt động cho cùng tin đăng — `S4-01b`)
+
+```json
+{
+  "message": "Bạn đã có yêu cầu báo giá đang hoạt động cho nguồn cung này."
+}
+```
+
+- Không tiết lộ `id` hay `code` của RFQ cũ; không trả cột nội bộ `active_buyer_listing_key` trong response `201`.
 - Không trả tọa độ bè nuôi, số điện thoại, địa chỉ, email hay `owner_user_id`.
 - Mọi lỗi (`401`, `403`, `404`, `409`, `422`, `429`) trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.
