@@ -268,11 +268,13 @@ CREATE TABLE rfqs (
   expires_at          DATETIME NULL,
   note                VARCHAR(1000) NULL,
   status              VARCHAR(15) NOT NULL DEFAULT 'new',
+  active_buyer_listing_key VARCHAR(45) GENERATED ALWAYS AS (IF(status IN ('sent','responding','quoted'), CONCAT(buyer_id, ':', listing_id), NULL)) STORED NULL, -- bổ sung S4-01b (ADR-0006, migration 2026_12_17_000001)
   sent_at             DATETIME NULL,
   created_at          TIMESTAMP NULL,
   updated_at          TIMESTAMP NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_rfq_code (code),
+  UNIQUE KEY uq_rfq_active_buyer_listing (active_buyer_listing_key), -- bổ sung S4-01b (ADR-0006, migration 2026_12_17_000001)
   KEY idx_rfq_buyer  (buyer_id, status, created_at),
   KEY idx_rfq_seller (seller_farm_id, status, created_at),
   KEY idx_rfq_listing (listing_id),
