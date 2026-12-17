@@ -39,8 +39,8 @@ Thỏa thuận **không có bảng riêng**: là dòng `quotations.status = 'acc
 
 Quy tắc chung cho **đối tượng giao dịch giữa hai bên** (RFQ, báo giá, đơn hàng):
 
-- Người dùng **không phải một trong hai bên** của giao dịch (và không phải Admin ở endpoint cho phép Admin đọc) nhận **404** với thông báo chung "Không tìm thấy dữ liệu yêu cầu." — không lộ sự tồn tại của đối tượng; áp dụng cả cho thao tác ghi theo `{id}` (ví dụ `counter`, `reject`, `confirm`).
-- **403 chỉ dành cho sai vai trò** (ví dụ `CUSTOMER` gọi API RFQ, `FARMER` gọi API tạo RFQ, tài khoản khóa).
+- Người dùng **không phải một trong hai bên** của giao dịch nhận **404** với thông báo chung "Không tìm thấy dữ liệu yêu cầu." — không lộ sự tồn tại của đối tượng; áp dụng cả cho thao tác ghi theo `{id}` (ví dụ `counter`, `reject`, `confirm`). Quyền đọc của Admin cho RFQ/đơn hàng sẽ được thiết kế riêng ở `S6-03` theo quyết định 7 (`Q-S4-13`).
+- **403 chỉ dành cho sai vai trò** (ví dụ `CUSTOMER` hoặc `ADMIN` gọi API RFQ ở Sprint 4, `FARMER` gọi API tạo RFQ, tài khoản khóa).
 - Truy vấn phải được **giới hạn theo bên liên quan ngay từ câu truy vấn** (không tải rồi mới từ chối), để cùng một phản hồi cho "không tồn tại" và "không phải của bạn".
 - **Không đổi** hành vi 403 hiện có của bè nuôi/tin đăng/hồ sơ hộ nuôi (các lát đã xong, theo `ADR-0004` và tiền lệ Sprint 2).
 
@@ -59,6 +59,12 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 2. **Tối đa một báo giá `accepted` cho mỗi RFQ** — lát `S4-03a`: cột sinh trên `quotations` bằng `rfq_id` khi `status = 'accepted'` và `NULL` ngược lại, kèm `UNIQUE`. Test: chèn/cập nhật hai báo giá `accepted` cùng RFQ bị DB từ chối.
 3. **KHÔNG** thêm khóa DB cho "tối đa một báo giá đang chờ (`sent`) mỗi RFQ" (đề xuất ban đầu `pending_rfq_id`). Bất biến này do service dưới khóa `rfqs` bảo đảm, cùng `UNIQUE (rfq_id, version_no)` đã có trong schema.
 
+### 7. Q-S4-13 — Dời quyền Admin đọc danh sách/chi tiết RFQ sang `S6-03`
+
+1. Ở Sprint 4, `S4-02a` (`GET /api/v1/rfqs`) và `S4-02b` (`GET /api/v1/rfqs/{rfq}`) **chỉ phục vụ `TRADER` và `FARMER`**. Các vai trò khác (`CUSTOMER`, `ADMIN`) bị chặn bằng **`403`** ngay tại middleware vai trò.
+2. Toàn bộ nhu cầu Admin đọc danh sách và chi tiết RFQ được **dời sang lát `S6-03`** (giám sát giao dịch chỉ đọc của Admin), đi kèm quyết định có ghi `audit_logs` khi Admin đọc dữ liệu thương mại (RFQ/đơn hàng) hay không.
+3. Nhờ tách rõ phạm vi, `S4-02a` và `S4-02b` không còn bị chặn và không phải mở thêm nhánh `viewer_side = admin` hay bộ lọc `buyer_id`/`seller_farm_id` của Admin trong Sprint 4.
+
 ## Phương án đã loại (Rejected Alternatives)
 
 1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
@@ -71,6 +77,7 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 8. **Thêm nhiều cột lý do/ghi chú cho `rfqs` và `quotations` ngay bây giờ (`response_note`, `closed_note`):** vượt phạm vi spec; trái YAGNI.
 9. **Trigger DB hoặc `UNIQUE` thường trên (`buyer_id`, `listing_id`) để chống trùng:** `UNIQUE` thường cấm luôn việc gửi lại sau khi RFQ cũ đã kết thúc; trigger khó kiểm thử và bảo trì. Cột sinh biểu diễn đúng điều kiện "đang hoạt động".
 10. **Cột sinh cho "một báo giá chờ mỗi RFQ":** ngoài phạm vi chủ dự án duyệt; đã có khóa hàng và `uq_quote_version`.
+11. **Cho Admin đọc toàn bộ RFQ ngay trong `S4-02a`/`S4-02b` không ghi audit:** trộn phạm vi giám sát quản trị (`S6-03`) vào luồng giao dịch B2B và có thể phải sửa lại hành vi audit khi chốt chính sách giám sát dữ liệu thương mại ở Sprint 6.
 
 ## Hệ quả (Consequences)
 
@@ -89,12 +96,12 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 | Điểm mở | Khi nào chốt | Ảnh hưởng |
 |---|---|---|
 | Q1(b): hoàn lại `available_quantity_kg` khi đơn bị hủy ở trạng thái trước `delivered` (thời điểm hoàn, xử lý trạng thái tin đăng `sold_out → open`, ai được hủy ở trạng thái nào, hoàn khi hủy một phần) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
+| Q-S4-13 (audit đọc): có ghi `audit_logs` khi Admin đọc dữ liệu thương mại (RFQ/đơn hàng) hay không | Khi triển khai `S6-03` | `S6-03`; **không chặn Sprint 4** |
 
 **Câu hỏi chưa trả lời (chủ dự án sẽ trả lời trước khi lát bị chặn bắt đầu):**
 
 | Câu hỏi | Lát đang chờ |
 |---|---|
-| Q-S4-13: Admin xem danh sách/chi tiết RFQ ở Sprint 4 (chỉ đọc, không audit lượt xem)? | `S4-02a` |
 | Q-S4-2: ngữ nghĩa `new`/`responding`/`quoted`, từ chối = kết thúc RFQ | `S4-03b`, `S4-04`, `S4-05a`, `S4-06a` |
 | Q-S4-5: xử lý khi tin đăng không còn `open` lúc gửi bản mới/chấp nhận (phần **kiểm tồn kho lúc chấp nhận đã chốt** ở 1.2) | `S4-03b`, `S4-04`, `S4-06a` |
 | Q-S4-6: số lượng trong báo giá có được vượt tồn không | `S4-03b` |
@@ -108,4 +115,4 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 | Q-S4-7: ai thấy thông tin liên hệ đối tác và khi nào (BR23) | `S4-06b` |
 | Q-S4-14: điểm móc thông báo (đề xuất: không tạo event trong Sprint 4) | `S6-06` |
 
-**Lát không còn chờ quyết định:** `S4-01b`, `S4-02b` (sau `S4-02a`), `S4-03a` (sau `S4-02b`).
+**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a`, `S4-02b` *(sau `S4-02a`)*, `S4-03a` *(sau `S4-02b`)*.

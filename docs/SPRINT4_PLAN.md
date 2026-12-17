@@ -63,9 +63,9 @@ Cỡ: **S** ≤ ~150 dòng code nghiệp vụ, **M** ≤ ~300, **L** ≤ ~400 (k
 | Thứ tự | Mã | Nội dung | Phụ thuộc | Cỡ | Chặn bởi (Mục 9) |
 |---|---|---|---|---|---|
 | 0 | ADR-0006 | Ghi quyết định đã chốt (doc-only, commit `docs(adr)`) | Chủ dự án trả lời Q | — | tất cả Q |
-| 1 | **S4-01b** *(đề xuất, tùy chọn)* | Chống RFQ trùng: mỗi thương lái 1 RFQ đang hoạt động / tin | S4-01 | S | Q-S4-1 |
-| 2 | **S4-02a** | `GET /rfqs` danh sách theo vai trò (+ `RfqPolicy`) | S4-01 | M | Q-S4-8, Q-S4-13 |
-| 3 | **S4-02b** | `GET /rfqs/{rfq}` chi tiết + `viewer_side`/`turn` | S4-02a | S | Q-S4-8 |
+| 1 | **S4-01b** *(đã Xong)* | Chống RFQ trùng: mỗi thương lái 1 RFQ đang hoạt động / tin | S4-01 | S | ~~Q-S4-1~~ (ADR-0006) |
+| 2 | **S4-02a** *(không còn bị chặn)* | `GET /rfqs` danh sách theo vai trò (`TRADER`, `FARMER`; Admin dời sang `S6-03`) | S4-01 | M | ~~Q-S4-8, Q-S4-13~~ (ADR-0006) |
+| 3 | **S4-02b** *(không còn bị chặn)* | `GET /rfqs/{rfq}` chi tiết + `viewer_side`/`turn` (`TRADER`, `FARMER`) | S4-02a | S | ~~Q-S4-8, Q-S4-13~~ (ADR-0006) |
 | 4 | **S4-03a** | Migration `quotations` + enum + model bất biến + config | S4-02b | S | Q-S4-9, Q-S4-10 |
 | 5 | **S4-03b** | `POST /rfqs/{rfq}/quotations` — báo giá V1 của hộ nuôi | S4-03a | M | Q-S4-2, Q-S4-6 |
 | 6 | **S4-04** | `POST /quotations/{quotation}/counter` — đề xuất điều chỉnh nhiều vòng | S4-03b | M | Q-S4-3, Q-S4-12 |
@@ -326,7 +326,7 @@ Mỗi mục có **đề xuất** (mặc định nếu anh chấp nhận). "Chặ
 | **Q-S4-10** | Khóa phòng thủ ở DB cho "tối đa 1 báo giá chờ" và "tối đa 1 thỏa thuận" mỗi RFQ? | **Có** (cột sinh `pending_rfq_id`, `accepted_rfq_id` + `UNIQUE`, cùng kiểu `verification_requests.pending_farm_id` đã làm ở Sprint 2). Service vẫn là lớp chính | S4-03a |
 | **Q-S4-11** | Hai hạn (RFQ 7 ngày, báo giá 3 ngày) chồng nhau xử lý thế nào? | `rfqs.expires_at` chỉ là hạn để hộ nuôi **báo giá đầu tiên**. Khi đã có báo giá, **`valid_until` của phiên bản mới nhất** quyết định; mỗi phiên bản mới có hạn 3 ngày riêng, nên đàm phán đang diễn ra không bị cắt ở ngày thứ 7 | S4-05b |
 | **Q-S4-12** | Đề xuất lại giống hệt phiên bản trước? | Chặn **422** (khi đơn giá, số lượng, điều khoản, ngày giao đều không đổi) — người nhận hãy chọn "chấp nhận" | S4-04 |
-| **Q-S4-13** | Admin xem danh sách/chi tiết RFQ ở Sprint 4? | **Có, chỉ đọc**, không ghi audit lượt xem; `S6-03` tái dùng, chỉ thêm đơn hàng/thống kê | S4-02a |
+| **Q-S4-13** | Admin xem danh sách/chi tiết RFQ ở Sprint 4? | **Đã chốt (ADR-0006):** dời việc Admin đọc danh sách/chi tiết RFQ sang `S6-03` (cùng quyết định có ghi audit khi Admin đọc dữ liệu RFQ/đơn); `S4-02a`/`S4-02b` chỉ phục vụ `TRADER` và `FARMER`. | ~~S4-02a~~ (không còn bị chặn) |
 | **Q-S4-14** | Điểm móc thông báo `S6-06` | **Không tạo event/listener trong Sprint 4** (YAGNI). Mỗi chuyển trạng thái đã gom về **một điểm** trong service (nơi ghi audit); `S6-06` thêm phát event đúng điểm đó. Bảng điểm móc ở Mục 10 | S6-06 |
 | **Q-S4-15** | Hộ nuôi được từ chối RFQ khi chưa báo giá? | **Có** (`POST /rfqs/{rfq}/reject`, chỉ khi `sent`): đây là "phản hồi RFQ" (FR28); nếu không, hộ nuôi chỉ chờ hết hạn | S4-05a |
 | **Q-S4-16** | Đặt tên endpoint thương lượng | `counter` / `reject` / `confirm` tường minh thay `/responses` của SDPS (CONVENTIONS 2.4). Cần ghi ADR-0006 và sửa spec/SDPS | S4-04 |

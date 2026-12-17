@@ -131,7 +131,7 @@ Mốc M6: Admin quản lý người dùng, danh mục, giám sát giao dịch, x
 |---|---|---|---|---|---|
 | S6-01 | API: Admin quản lý người dùng (tìm, xem, khóa, mở khóa); thu hồi toàn bộ token khi khóa | US25, FR47, FR06, AC16 | 7A, S2-04 | M | |
 | S6-02 | API: Admin quản lý danh mục (loại tôm, kích cỡ, khu vực) | FR50 | S2-01, S6-01 | M | |
-| S6-03 | API: Admin theo dõi danh sách và trạng thái giao dịch (chỉ đọc) | FR51 | S5-02 | S | |
+| S6-03 | API: Admin theo dõi danh sách và trạng thái giao dịch (chỉ đọc; gồm Admin đọc danh sách/chi tiết RFQ dời từ `S4-02a`/`S4-02b` theo `ADR-0006` `Q-S4-13`; quyết định ghi audit khi Admin đọc dữ liệu RFQ/đơn) | FR51 | S5-02 | S | |
 | S6-04 | API: Admin thống kê (người dùng, tin đăng, RFQ, giao dịch) | FR52 | S5-02 | S | |
 | S6-05 | API: yêu cầu mua của khách lẻ (`purchase_requests`; luồng riêng, không dùng RFQ) và phản hồi của người bán | US28, US29, FR42 đến FR46, BR25 | S3-02, S2-10 | M | |
 | S6-06 | API: hạ tầng thông báo trong hệ thống và gắn vào các sự kiện chính (RFQ mới, báo giá, xác nhận, đơn, xác minh, duyệt tin, yêu cầu mua) | US14, US26 | S5-02, S6-05 | L | Q10 |
