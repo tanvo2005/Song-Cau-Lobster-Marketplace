@@ -1,0 +1,111 @@
+# ADR-0006: Quy tắc RFQ ở Sprint 4 — thỏa thuận theo lượt, chống RFQ trùng, riêng tư đối tượng giao dịch hai bên và bổ sung schema
+
+- **Status:** Accepted (các quyết định ở mục "Quyết định"); các điểm còn mở được liệt kê riêng ở mục "Điểm mở và lát đang chờ"
+- **Date:** 2026-12-17
+
+## Bối cảnh (Context)
+
+`S4-01` (API tạo RFQ) đã hoàn tất. Kế hoạch `docs/SPRINT4_PLAN.md` chia phần còn lại của Sprint 4 thành 10 lát (`S4-01b` đến `S4-06b`) và nêu 18 câu hỏi nghiệp vụ. Chủ dự án đã trả lời một phần vào 17/12/2026. ADR này ghi lại các quyết định đã chốt theo `CONVENTIONS.md` mục 12 để các lát sau bám vào một nguồn duy nhất. Các câu chưa trả lời **không** nằm trong phần quyết định; chúng được ghi ở mục "Điểm mở và lát đang chờ".
+
+Với các điểm đã chốt dưới đây, ADR này **thay thế** nội dung tương ứng trong `docs/SPRINT4_PLAN.md` (đặc biệt phạm vi của Q-S4-9 và Q-S4-10 đã được thu hẹp).
+
+## Quyết định (Decision)
+
+### 1. Q1 — Tồn kho nguồn cung (`available_quantity_kg`)
+
+1. **Trừ khi TẠO ĐƠN** (lát `S5-01`, Sprint 5), trong cùng `DB::transaction` có khóa hàng (`lockForUpdate()`).
+2. **Lúc chấp nhận thỏa thuận (`S4-06a`):** phải **kiểm tra** tồn kho còn đủ (`quotations.quantity_kg <= supply_listings.available_quantity_kg`, so sánh bằng `DecimalQuantity`/`bcmath`, dưới khóa theo thứ tự `rfqs → quotations → supply_listings`). Không đủ thì trả **409** với thông báo tiếng Việt "không đủ hàng". Chỉ kiểm tra, **không trừ** tồn kho, **không giữ chỗ** hàng trong lúc thương lượng.
+3. **Hoàn lại số lượng khi đơn bị hủy ở trạng thái trước `delivered`:** đã đồng ý về nguyên tắc; **chi tiết là điểm mở**, sẽ chốt khi lập kế hoạch Sprint 5 (xem mục "Điểm mở").
+
+### 2. Q2 — "Hai bên xác nhận" thỏa thuận
+
+Bên **nhận** đề xuất mới nhất chấp nhận là đủ; bên vừa gửi đề xuất mới nhất **không** được tự chấp nhận; một thỏa thuận chỉ sinh **một** đơn (đơn tạo ở Sprint 5; `S4-06` chỉ ghi nhận thỏa thuận). Ba điều kiện kèm theo:
+
+1. **Ghi nhận cả hai ý chí:** thỏa thuận lưu bên đề xuất (`quotations.proposed_by`) và bên chấp nhận (`quotations.responded_by`); audit ghi cả hai `user_id`.
+2. **Chỉ chấp nhận đề xuất mới nhất còn hiệu lực:** đúng `version_no` lớn nhất của RFQ, `status = 'sent'`, chưa quá `valid_until`.
+3. **Không giữ chỗ hàng** trong lúc thương lượng (khớp quyết định 1.2).
+
+Thỏa thuận **không có bảng riêng**: là dòng `quotations.status = 'accepted'` cùng `rfqs.status = 'accepted'`; `orders.uq_orders_quotation` bảo đảm một thỏa thuận chỉ có một đơn.
+
+### 3. Q-S4-1 — Chống RFQ trùng (lát `S4-01b`)
+
+1. Mỗi thương lái chỉ có **một RFQ đang hoạt động** cho mỗi tin đăng. "Đang hoạt động" = `sent`, `responding`, `quoted`. (`new` hiện không được sinh ra nên không nằm trong tập này.)
+2. RFQ ở trạng thái kết thúc (`accepted`, `rejected`, `expired`, `cancelled`) **không** chặn RFQ mới.
+3. Kiểm tra trong `RfqService::createRfq`, **dưới khóa hàng tin đăng đã có sẵn** (`lockForUpdate` trên `supply_listings`), vi phạm trả **409** với thông báo tiếng Việt.
+4. Lớp phòng thủ thứ hai ở DB theo quyết định 6.1; nếu DB vẫn từ chối do tranh chấp, service ánh xạ lỗi trùng khóa sang **409** (không để lộ 500).
+5. `S4-01b` là thay đổi hành vi của lát đã xong: commit riêng, test mới ở file riêng, **không sửa** 51 test của `S4-01`.
+
+### 4. Q-S4-8 — Người ngoài cuộc nhận 404
+
+Quy tắc chung cho **đối tượng giao dịch giữa hai bên** (RFQ, báo giá, đơn hàng):
+
+- Người dùng **không phải một trong hai bên** của giao dịch (và không phải Admin ở endpoint cho phép Admin đọc) nhận **404** với thông báo chung "Không tìm thấy dữ liệu yêu cầu." — không lộ sự tồn tại của đối tượng; áp dụng cả cho thao tác ghi theo `{id}` (ví dụ `counter`, `reject`, `confirm`).
+- **403 chỉ dành cho sai vai trò** (ví dụ `CUSTOMER` gọi API RFQ, `FARMER` gọi API tạo RFQ, tài khoản khóa).
+- Truy vấn phải được **giới hạn theo bên liên quan ngay từ câu truy vấn** (không tải rồi mới từ chối), để cùng một phản hồi cho "không tồn tại" và "không phải của bạn".
+- **Không đổi** hành vi 403 hiện có của bè nuôi/tin đăng/hồ sơ hộ nuôi (các lát đã xong, theo `ADR-0004` và tiền lệ Sprint 2).
+
+### 5. Q-S4-9 — Cột lý do, tối thiểu, bằng migration MỚI
+
+- Chỉ thêm **một** cột mà spec `S4-09` thực sự cần (Modal "nhập lý do từ chối"): `quotations.reject_reason VARCHAR(500) NULL`, đặt tên theo mẫu `orders.cancel_reason`. Người từ chối và thời điểm dùng `responded_by`/`responded_at` đã có (cùng mẫu `cancelled_by`/`cancelled_at`), nên không thêm cột nào khác.
+- Cột chỉ được ghi một lần, cùng lúc `status → 'rejected'`; là cột vòng đời nên nằm trong nhóm cột được phép đổi của model `Quotation` (cùng `status`, `responded_by`, `responded_at`), không phá tính bất biến của nội dung thương mại.
+- Thêm bằng **migration mới** trong lát `S4-05a` (khi bắt đầu dùng, theo YAGNI), không sửa migration đã commit, và đồng bộ `sc_lobster_schema.sql` bằng commit `docs(schema)` riêng.
+- **Không** thêm cột lý do vào `rfqs` lúc này: spec chỉ yêu cầu Modal xác nhận khi hủy RFQ (không nhập lý do); lý do khi hộ nuôi từ chối RFQ chưa có báo giá phụ thuộc Q-S4-15 (chưa trả lời) — nếu cần sẽ tạo migration mới cùng mẫu đặt tên.
+
+### 6. Q-S4-10 — Cột sinh làm khóa phòng thủ (CHỈ hai bất biến)
+
+Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm ràng buộc** và được **ghi vào `sc_lobster_schema.sql`** (commit `docs(schema)` riêng). Service vẫn là lớp bảo vệ chính; cột sinh chỉ là chốt chặn cuối khi có tranh chấp.
+
+1. **Một RFQ hoạt động cho mỗi cặp (thương lái, tin đăng)** — lát `S4-01b`: cột sinh trên `rfqs` bằng `NULL` khi `status` không thuộc (`sent`, `responding`, `quoted`) và bằng khóa ghép (`buyer_id`, `listing_id`) khi đang hoạt động, kèm `UNIQUE` (đặt tên theo mẫu `uq_rfq_*`). Test: chèn thẳng hai RFQ hoạt động cùng cặp bị DB từ chối; được phép lại sau khi RFQ cũ kết thúc; không ảnh hưởng chuyển giữa các trạng thái hoạt động; khác thương lái/khác tin không xung đột. Tên cột, kiểu và `STORED`/`VIRTUAL` chốt ở bước đặc tả của lát.
+2. **Tối đa một báo giá `accepted` cho mỗi RFQ** — lát `S4-03a`: cột sinh trên `quotations` bằng `rfq_id` khi `status = 'accepted'` và `NULL` ngược lại, kèm `UNIQUE`. Test: chèn/cập nhật hai báo giá `accepted` cùng RFQ bị DB từ chối.
+3. **KHÔNG** thêm khóa DB cho "tối đa một báo giá đang chờ (`sent`) mỗi RFQ" (đề xuất ban đầu `pending_rfq_id`). Bất biến này do service dưới khóa `rfqs` bảo đảm, cùng `UNIQUE (rfq_id, version_no)` đã có trong schema.
+
+## Phương án đã loại (Rejected Alternatives)
+
+1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
+2. **Không kiểm tra tồn kho lúc chấp nhận (để đến lúc tạo đơn mới biết):** có thể ghi nhận thỏa thuận cho lượng hàng không thể bán; người dùng chỉ phát hiện ở bước sau. Giữ kiểm tra nhưng không trừ.
+3. **Bắt cả hai bên xác nhận lại sau khi chấp nhận / cho bên gửi tự chấp nhận:** xác nhận lần hai là thừa vì bên gửi đã chủ động đề xuất đúng bộ điều kiện đó; cho tự chấp nhận thì không còn "hai bên" (BR09).
+4. **Chống RFQ trùng chỉ ở giao diện, hoặc chỉ bằng `UNIQUE` DB:** giao diện không bảo vệ được API; chỉ DB thì trả lỗi 500/không thân thiện. Chọn service (409 tiếng Việt) cộng chốt chặn DB.
+5. **Chặn RFQ mới cả khi RFQ cũ đã `accepted`/kết thúc:** thương lái không thể mua tiếp từ cùng tin đăng sau khi giao dịch cũ đã xong.
+6. **Trả 403 cho người ngoài cuộc (như bè nuôi):** lộ sự tồn tại của RFQ/báo giá/đơn; mã `id` tuần tự nên dễ dò. Giữ 403 cho sai vai trò.
+7. **Một cột lý do dùng chung hoặc chỉ ghi lý do vào `audit_logs`:** đối tác không xem được lý do trên giao diện (trái spec `S4-09`), và nhật ký kiểm toán không nên chứa văn bản tự do có thể chứa thông tin cá nhân.
+8. **Thêm nhiều cột lý do/ghi chú cho `rfqs` và `quotations` ngay bây giờ (`response_note`, `closed_note`):** vượt phạm vi spec; trái YAGNI.
+9. **Trigger DB hoặc `UNIQUE` thường trên (`buyer_id`, `listing_id`) để chống trùng:** `UNIQUE` thường cấm luôn việc gửi lại sau khi RFQ cũ đã kết thúc; trigger khó kiểm thử và bảo trì. Cột sinh biểu diễn đúng điều kiện "đang hoạt động".
+10. **Cột sinh cho "một báo giá chờ mỗi RFQ":** ngoài phạm vi chủ dự án duyệt; đã có khóa hàng và `uq_quote_version`.
+
+## Hệ quả (Consequences)
+
+- **Tích cực:** quy tắc thỏa thuận rõ và kiểm chứng được; ngăn spam RFQ và thỏa thuận kép ở cả tầng ứng dụng lẫn DB; dữ liệu giao dịch giữa hai bên không bị dò theo `id`; thay đổi schema nhỏ, có kiểm thử vi phạm và được ghi vào file schema.
+- **Đánh đổi / lưu ý:**
+  - `S4-01b` không còn "không migration" như kế hoạch ban đầu: có thêm một migration (cột sinh + `UNIQUE`). Trước khi chạy migration trên DB dev phải kiểm tra không có RFQ hoạt động trùng cặp (nếu có sẽ làm migration lỗi).
+  - Schema có thêm 3 chi tiết so với `sc_lobster_schema.sql` hiện tại (cột sinh `rfqs`, cột sinh `quotations`, `quotations.reject_reason`) — mỗi chi tiết phải đồng bộ file schema bằng commit riêng; migration đã commit không bị sửa.
+  - Không giữ chỗ hàng nên hai thỏa thuận ở hai RFQ khác nhau có thể cùng "ăn" một lượng hàng còn lại; `S5-01` phải kiểm tra lại dưới khóa và báo 409 cho thỏa thuận đến sau.
+  - Quy tắc 404 áp dụng cho RFQ/báo giá/đơn nhưng không áp dụng cho bè nuôi: hai kiểu phản hồi cùng tồn tại trong hệ thống; phải ghi rõ trong tài liệu API từng nhóm endpoint.
+  - Cấu hình `max_quotation_versions` (Q-S4-3) dời khỏi `S4-03a` sang `S4-04` vì chưa được chốt.
+
+## Điểm mở và lát đang chờ
+
+**Điểm mở của quyết định đã chốt:**
+
+| Điểm mở | Khi nào chốt | Ảnh hưởng |
+|---|---|---|
+| Q1(b): hoàn lại `available_quantity_kg` khi đơn bị hủy ở trạng thái trước `delivered` (thời điểm hoàn, xử lý trạng thái tin đăng `sold_out → open`, ai được hủy ở trạng thái nào, hoàn khi hủy một phần) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
+
+**Câu hỏi chưa trả lời (chủ dự án sẽ trả lời trước khi lát bị chặn bắt đầu):**
+
+| Câu hỏi | Lát đang chờ |
+|---|---|
+| Q-S4-13: Admin xem danh sách/chi tiết RFQ ở Sprint 4 (chỉ đọc, không audit lượt xem)? | `S4-02a` |
+| Q-S4-2: ngữ nghĩa `new`/`responding`/`quoted`, từ chối = kết thúc RFQ | `S4-03b`, `S4-04`, `S4-05a`, `S4-06a` |
+| Q-S4-5: xử lý khi tin đăng không còn `open` lúc gửi bản mới/chấp nhận (phần **kiểm tồn kho lúc chấp nhận đã chốt** ở 1.2) | `S4-03b`, `S4-04`, `S4-06a` |
+| Q-S4-6: số lượng trong báo giá có được vượt tồn không | `S4-03b` |
+| Q-S4-3: giới hạn số vòng thương lượng (kèm cấu hình `max_quotation_versions`) | `S4-04` |
+| Q-S4-12: đề xuất lại giống hệt phiên bản trước | `S4-04` |
+| Q-S4-16: đặt tên endpoint `counter`/`reject`/`confirm` thay `/responses` của SDPS | `S4-04` (và sửa spec UI trước `S4-07`) |
+| Q-S4-4: rút (withdraw) đề xuất | `S4-05a` |
+| Q-S4-15: hộ nuôi từ chối RFQ khi chưa báo giá (và có cần cột lý do cho `rfqs` không) | `S4-05a` |
+| Q-S4-11: hai hạn RFQ 7 ngày / báo giá 3 ngày chồng nhau | `S4-05b` |
+| Q13: môi trường triển khai và cron/scheduler | `S4-05b` (triển khai thực tế), `R-04` |
+| Q-S4-7: ai thấy thông tin liên hệ đối tác và khi nào (BR23) | `S4-06b` |
+| Q-S4-14: điểm móc thông báo (đề xuất: không tạo event trong Sprint 4) | `S6-06` |
+
+**Lát không còn chờ quyết định:** `S4-01b`, `S4-02b` (sau `S4-02a`), `S4-03a` (sau `S4-02b`).

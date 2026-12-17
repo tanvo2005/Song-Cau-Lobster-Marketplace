@@ -26,7 +26,7 @@ PRD v1.1 và SDPS đề xuất Cloudinary như phương án tham khảo cho lưu
    - Thiết lập `'serve' => false` chỉ là lớp phòng vệ hạ tầng, **không thay thế** việc kiểm tra xác thực (`auth:sanctum`, `active`) và phân quyền (`role` + `Policy`) tại endpoint tải tài liệu.
    - Phân quyền tải tài liệu (`GET /api/v1/verification-documents/{document}/download`):
      - `FARMER` chỉ được xem/tải tài liệu thuộc hộ nuôi của chính mình (`document.request.farm.owner_user_id === user.id`).
-     - `ADMIN` được xem/tải theo quyền quản trị (`role:ADMIN`), và **mọi lần tải tài liệu của Admin bắt buộc ghi `audit_logs`** (`verification.document.view`, không lưu nội dung tệp hay `storage_path`).
+     - `ADMIN` được xem/tải theo quyền quản trị (`role:ADMIN`), và **mọi lần tải tài liệu của Admin bắt buộc ghi `audit_logs`** (`farm.verification.document.view`, không lưu nội dung tệp hay `storage_path`).
      - `TRADER`, `CUSTOMER`, khách chưa đăng nhập, `FARMER` khác và tài khoản bị khóa đều bị từ chối (`401`/`403`).
    - Định dạng cho phép: `JPG`, `PNG`, `PDF`; tối đa **5 MB/file**, từ **1 đến 5 file/lần gửi**; đổi tên tệp bằng `UUID` trên disk `private`; phản hồi tải xuống kèm header `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`, `Content-Disposition: attachment`.
 
