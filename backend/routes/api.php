@@ -84,6 +84,9 @@ Route::prefix('v1/farmer')
 Route::get('/v1/verification-documents/{document}/download', [VerificationDocumentController::class, 'download'])
     ->middleware(['auth:sanctum', 'active', 'role:FARMER,ADMIN']);
 
+Route::get('/v1/rfqs', [RfqController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-read']);
+
 Route::post('/v1/rfqs', [RfqController::class, 'store'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER', 'throttle:rfq-create']);
 

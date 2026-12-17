@@ -1,19 +1,23 @@
-# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b)
+# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a)
 
 Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
-## Scope (`S4-01`, `S4-01b`)
+## Scope (`S4-01`, `S4-01b`, `S4-02a`)
 
-- Endpoint hiện có: `POST /api/v1/rfqs` (tạo và gửi yêu cầu báo giá cho tin đăng nguồn cung đang mở; `S4-01b` bổ sung chặn trùng RFQ đang hoạt động mỗi cặp thương lái – tin đăng).
-- Cấu hình thời hạn hiệu lực (`Q9`, `backend/config/rfq.php`):
+- Endpoint hiện có:
+  - `POST /api/v1/rfqs` (tạo và gửi yêu cầu báo giá cho tin đăng nguồn cung đang mở; `S4-01b` bổ sung chặn trùng RFQ đang hoạt động mỗi cặp thương lái – tin đăng).
+  - `GET /api/v1/rfqs` (`S4-02a` — danh sách RFQ phân trang theo vai trò `TRADER` và `FARMER`; Admin đọc RFQ dời sang `S6-03` theo `ADR-0006` `Q-S4-13`).
+- Cấu hình thời hạn hiệu lực & rate limit (`Q9`, `backend/config/rfq.php`):
   - `RFQ_VALIDITY_DAYS` (mặc định `7` ngày)
   - `QUOTATION_VALIDITY_DAYS` (mặc định `3` ngày — dùng cho `S4-03` / `S4-05`)
   - Rate limit tạo RFQ (`throttle:rfq-create`): `RFQ_CREATE_MAX_ATTEMPTS` (mặc định `30`) / `RFQ_CREATE_DECAY_MINUTES` (mặc định `10`).
+  - Rate limit đọc RFQ (`throttle:rfq-read`): `RFQ_READ_MAX_ATTEMPTS` (mặc định `120`) / `RFQ_READ_DECAY_MINUTES` (mặc định `1`).
 
 ## Endpoint summary
 
 | Method | Path | Auth & Role | Purpose | Success | Errors |
 |---|---|---|---|---|---|
+| `GET` | `/api/v1/rfqs` | `TRADER` hoặc `FARMER` (`active`) + `throttle:rfq-read` | Danh sách RFQ theo vai trò (lọc, phân trang) | `200` | `401`, `403`, `422`, `429` |
 | `POST` | `/api/v1/rfqs` | `TRADER` (`active`) + `throttle:rfq-create` | Tạo và gửi RFQ cho tin nguồn cung `open` | `201` | `401`, `403`, `404`, `409`, `422`, `429` |
 
 ## `POST /api/v1/rfqs` — Tạo và gửi RFQ (`US13`, `FR26`, `FR27`, `BR10`, `BR11`, `BR25`)
@@ -126,3 +130,101 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 - Không tiết lộ `id` hay `code` của RFQ cũ; không trả cột nội bộ `active_buyer_listing_key` trong response `201`.
 - Không trả tọa độ bè nuôi, số điện thoại, địa chỉ, email hay `owner_user_id`.
 - Mọi lỗi (`401`, `403`, `404`, `409`, `422`, `429`) trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.
+
+---
+
+## `GET /api/v1/rfqs` — Danh sách RFQ theo vai trò (`S4-02a`, `US14`, `FR28`, `BR23`)
+
+### Quy tắc nghiệp vụ & phân quyền
+- Chỉ tài khoản `TRADER` hoặc `FARMER` ở trạng thái `active` được truy cập (`CUSTOMER`, `ADMIN` và tài khoản `locked`/`pending` nhận `403`; chưa đăng nhập nhận `401`). Admin đọc danh sách/chi tiết RFQ được dời sang `S6-03` (`ADR-0006` `Q-S4-13`).
+- Phạm vi dữ liệu do **server** áp đặt tại tầng truy vấn SQL (bỏ qua mọi `buyer_id`/`seller_farm_id`/`farm_id` do client tự truyền):
+  - `TRADER`: lọc `rfqs.buyer_id = user.id` (dùng index `idx_rfq_buyer`).
+  - `FARMER`: lọc `rfqs.seller_farm_id = farm.id` của chính hộ nuôi (tìm kèm `withTrashed()` để giữ lịch sử giao dịch); nếu chưa tạo hồ sơ hộ nuôi thì trả `200 OK` với `data: []`, `meta.total = 0` (dùng index `idx_rfq_seller`).
+- Sắp xếp cố định: `created_at DESC, id DESC`.
+- Giao dịch không biến mất khi `supply_listings`, `farms` hoặc `users` bị xóa mềm (`withTrashed()` trên quan hệ eager-load).
+- **Bảo vệ quyền riêng tư (`BR23`, `NFR15`):** tuyệt đối không trả SĐT, email, địa chỉ, `owner_user_id`, thông tin/tọa độ bè nuôi hay `active_buyer_listing_key` (kể cả khi `status = "accepted"` — việc hiển thị liên hệ sau thỏa thuận thuộc `S4-06b`).
+
+### Query parameters
+
+| Tham số | Bắt buộc | Quy tắc |
+|---|---|---|
+| `status` | Không | 1 trạng thái hoặc danh sách phân tách dấu phẩy (VD: `sent,responding`, `rejected,cancelled,expired`). Mọi phần tử phải thuộc 8 trạng thái (`new`, `sent`, `responding`, `quoted`, `accepted`, `rejected`, `expired`, `cancelled`). Chuỗi trắng toàn phần coi như không lọc; phần tử rỗng giữa dấu phẩy hoặc giá trị lạ → `422`. |
+| `listing_id` | Không | Số nguyên `>= 1` (lọc trong phạm vi người gọi). |
+| `page` | Không | Số nguyên `>= 1` (mặc định `1`). |
+| `per_page` | Không | Số nguyên `1..100` (mặc định `20`). |
+
+### Response `200 OK` (ví dụ góc nhìn `TRADER`)
+
+```json
+{
+  "data": [
+    {
+      "id": 12,
+      "code": "RFQ-20261217-A1B2C3",
+      "status": "quoted",
+      "requested_quantity_kg": "45.500",
+      "target_unit_price": 1450000,
+      "needed_by_date": "2026-12-24",
+      "expires_at": "2026-12-24T03:00:00.000000Z",
+      "sent_at": "2026-12-17T03:00:00.000000Z",
+      "created_at": "2026-12-17T03:00:00.000000Z",
+      "updated_at": "2026-12-17T03:00:00.000000Z",
+      "viewer_side": "buyer",
+      "turn": "buyer",
+      "listing": {
+        "id": 10,
+        "title": "Tôm hùm xanh thương phẩm loại 1",
+        "status": "open",
+        "area": {
+          "id": 1,
+          "code": "PHUONG_XUAN_DAI",
+          "name": "Phường Xuân Đài",
+          "level": "ward"
+        }
+      },
+      "species": {
+        "id": 1,
+        "code": "TOM_HUM_XANH",
+        "name": "Tôm hùm xanh"
+      },
+      "size_grade": {
+        "id": 1,
+        "code": "XANH_LOAI_1",
+        "name": "Loại 1",
+        "min_weight_g": 300,
+        "max_weight_g": 500
+      },
+      "counterparty": {
+        "type": "seller_farm",
+        "id": 2,
+        "name": "Hộ nuôi Tôm hùm Xuân Đài",
+        "verification_status": "verified",
+        "area": {
+          "id": 1,
+          "code": "PHUONG_XUAN_DAI",
+          "name": "Phường Xuân Đài",
+          "level": "ward"
+        }
+      }
+    }
+  ],
+  "links": {
+    "first": "...?page=1",
+    "last": "...?page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "per_page": 20,
+    "to": 1,
+    "total": 1
+  }
+}
+```
+
+- Khi người gọi là `FARMER`: `viewer_side` là `"seller"`, `counterparty` có dạng `{ "type": "buyer", "id": 5, "full_name": "...", "business_name": "..." }`.
+- Giá trị `turn`: `"seller"` (`sent`, `responding`), `"buyer"` (`quoted`), `null` (`new`, `accepted`, `rejected`, `expired`, `cancelled`).
+- Mọi lỗi (`401`, `403`, `422`, `429`) trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.

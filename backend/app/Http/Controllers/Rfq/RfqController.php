@@ -4,16 +4,35 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Rfq;
 
+use App\Http\Requests\Rfq\ListRfqsRequest;
 use App\Http\Requests\Rfq\StoreRfqRequest;
 use App\Http\Resources\Rfq\RfqResource;
+use App\Http\Resources\Rfq\RfqSummaryResource;
+use App\Models\Rfq;
 use App\Models\User;
 use App\Services\Rfq\RfqService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 final class RfqController
 {
+    public function index(ListRfqsRequest $request, RfqService $rfqService): AnonymousResourceCollection
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            throw new RuntimeException('Authenticated user is required.');
+        }
+
+        Gate::forUser($user)->authorize('viewAny', Rfq::class);
+
+        return RfqSummaryResource::collection(
+            $rfqService->listForUser($user, $request->toFilter())
+        );
+    }
+
     public function store(StoreRfqRequest $request, RfqService $rfqService): JsonResponse
     {
         $user = $request->user();

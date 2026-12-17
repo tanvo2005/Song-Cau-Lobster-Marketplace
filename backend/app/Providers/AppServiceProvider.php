@@ -97,5 +97,21 @@ class AppServiceProvider extends ServiceProvider
                     Response::HTTP_TOO_MANY_REQUESTS
                 ));
         });
+
+        RateLimiter::for('rfq-read', static function (Request $request): Limit {
+            $maxAttempts = max(1, (int) config('rfq.read_rate_limit_max_attempts', 120));
+            $decayMinutes = max(1, (int) config('rfq.read_rate_limit_decay_minutes', 1));
+            $userId = $request->user()?->getAuthIdentifier();
+            $key = $userId !== null
+                ? 'rfq-read:user:'.(string) $userId
+                : 'rfq-read:ip:'.(string) $request->ip();
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)
+                ->by($key)
+                ->response(static fn (): JsonResponse => response()->json(
+                    ['message' => __('rfq.read_rate_limited')],
+                    Response::HTTP_TOO_MANY_REQUESTS
+                ));
+        });
     }
 }

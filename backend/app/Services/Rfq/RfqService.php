@@ -6,9 +6,11 @@ namespace App\Services\Rfq;
 
 use App\Data\Audit\AuditLogEntry;
 use App\Data\Rfq\CreateRfqData;
+use App\Data\Rfq\ListRfqsFilterData;
 use App\Enums\AuditAction;
 use App\Enums\AuditEntityType;
 use App\Enums\RfqStatus;
+use App\Enums\RoleCode;
 use App\Enums\SupplyListingStatus;
 use App\Exceptions\Domain\BusinessConflictException;
 use App\Exceptions\Domain\ResourceNotFoundException;
@@ -18,13 +20,20 @@ use App\Models\SizeGrade;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class RfqService
 {
+    public const DEFAULT_PER_PAGE = 20;
+
+    public const MAX_PER_PAGE = 100;
+
     private const MAX_CODE_GENERATION_ATTEMPTS = 5;
 
     private const CODE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -36,6 +45,75 @@ final class RfqService
     public function __construct(
         private readonly AuditLogService $auditLogService,
     ) {}
+
+    /**
+     * @return LengthAwarePaginator<int, Rfq>
+     */
+    public function listForUser(User $user, ListRfqsFilterData $filter): LengthAwarePaginator
+    {
+        $user->loadMissing('role');
+
+        $query = Rfq::query();
+
+        if ($user->hasRole(RoleCode::Trader)) {
+            $query->where('buyer_id', $user->id)
+                ->with([
+                    'listing' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with('area');
+                    },
+                    'species',
+                    'sizeGrade',
+                    'sellerFarm' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with('area');
+                    },
+                ]);
+        } else {
+            // Hộ nuôi: tìm hộ (gồm cả xóa mềm để không mất lịch sử giao dịch RFQ đã phát sinh)
+            $farmId = Farm::withTrashed()
+                ->where('owner_user_id', $user->id)
+                ->value('id');
+
+            if ($farmId === null) {
+                return new LengthAwarePaginator(
+                    items: [],
+                    total: 0,
+                    perPage: $filter->perPage,
+                    currentPage: Paginator::resolveCurrentPage(),
+                    options: ['path' => Paginator::resolveCurrentPath()],
+                );
+            }
+
+            $query->where('seller_farm_id', (int) $farmId)
+                ->with([
+                    'listing' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with('area');
+                    },
+                    'species',
+                    'sizeGrade',
+                    'buyer' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with('traderProfile');
+                    },
+                ]);
+        }
+
+        if (count($filter->statuses) === 1) {
+            $query->where('status', $filter->statuses[0]->value);
+        } elseif (count($filter->statuses) > 1) {
+            $query->whereIn(
+                'status',
+                array_map(static fn (RfqStatus $status): string => $status->value, $filter->statuses),
+            );
+        }
+
+        if ($filter->listingId !== null) {
+            $query->where('listing_id', $filter->listingId);
+        }
+
+        return $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($filter->perPage);
+    }
 
     public function createRfq(User $buyer, CreateRfqData $data, ?string $ipAddress = null): Rfq
     {
