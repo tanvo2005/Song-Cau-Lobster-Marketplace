@@ -20,6 +20,7 @@ use App\Models\SizeGrade;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -51,49 +52,16 @@ final class RfqService
      */
     public function listForUser(User $user, ListRfqsFilterData $filter): LengthAwarePaginator
     {
-        $user->loadMissing('role');
+        $query = $this->scopedReadQueryForUser($user);
 
-        $query = Rfq::query();
-
-        if ($user->hasRole(RoleCode::Trader)) {
-            $query->where('buyer_id', $user->id)
-                ->with([
-                    'listing' => static function (BelongsTo $relation): void {
-                        $relation->withTrashed()->with('area');
-                    },
-                    'species',
-                    'sizeGrade',
-                    'sellerFarm' => static function (BelongsTo $relation): void {
-                        $relation->withTrashed()->with('area');
-                    },
-                ]);
-        } else {
-            // Hộ nuôi: tìm hộ (gồm cả xóa mềm để không mất lịch sử giao dịch RFQ đã phát sinh)
-            $farmId = Farm::withTrashed()
-                ->where('owner_user_id', $user->id)
-                ->value('id');
-
-            if ($farmId === null) {
-                return new LengthAwarePaginator(
-                    items: [],
-                    total: 0,
-                    perPage: $filter->perPage,
-                    currentPage: Paginator::resolveCurrentPage(),
-                    options: ['path' => Paginator::resolveCurrentPath()],
-                );
-            }
-
-            $query->where('seller_farm_id', (int) $farmId)
-                ->with([
-                    'listing' => static function (BelongsTo $relation): void {
-                        $relation->withTrashed()->with('area');
-                    },
-                    'species',
-                    'sizeGrade',
-                    'buyer' => static function (BelongsTo $relation): void {
-                        $relation->withTrashed()->with('traderProfile');
-                    },
-                ]);
+        if ($query === null) {
+            return new LengthAwarePaginator(
+                items: [],
+                total: 0,
+                perPage: $filter->perPage,
+                currentPage: Paginator::resolveCurrentPage(),
+                options: ['path' => Paginator::resolveCurrentPath()],
+            );
         }
 
         if (count($filter->statuses) === 1) {
@@ -113,6 +81,82 @@ final class RfqService
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($filter->perPage);
+    }
+
+    /**
+     * Lấy chi tiết một RFQ trong phạm vi bên liên quan (TRADER chủ RFQ hoặc FARMER chủ seller_farm).
+     * ID không hợp lệ, không tồn tại hoặc không thuộc người gọi đều trả 404 thống nhất (ADR-0006, Q-S4-8).
+     */
+    public function findForUserOrFail(User $user, string $rawRfqId): Rfq
+    {
+        if (preg_match('/^[1-9]\d*$/', $rawRfqId) !== 1) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $validatedId = filter_var($rawRfqId, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+
+        if ($validatedId === false) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $query = $this->scopedReadQueryForUser($user);
+        if ($query === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $rfq = $query->whereKey($validatedId)->first();
+        if ($rfq === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        return $rfq;
+    }
+
+    /**
+     * @return Builder<Rfq>|null
+     */
+    private function scopedReadQueryForUser(User $user): ?Builder
+    {
+        $user->loadMissing('role');
+
+        $query = Rfq::query();
+
+        if ($user->hasRole(RoleCode::Trader)) {
+            return $query->where('buyer_id', $user->id)
+                ->with([
+                    'listing' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with('area');
+                    },
+                    'species',
+                    'sizeGrade',
+                    'sellerFarm' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with('area');
+                    },
+                ]);
+        }
+
+        // Hộ nuôi: tìm hộ (gồm cả xóa mềm để không mất lịch sử giao dịch RFQ đã phát sinh)
+        $farmId = Farm::withTrashed()
+            ->where('owner_user_id', $user->id)
+            ->value('id');
+
+        if ($farmId === null) {
+            return null;
+        }
+
+        return $query->where('seller_farm_id', (int) $farmId)
+            ->with([
+                'listing' => static function (BelongsTo $relation): void {
+                    $relation->withTrashed()->with('area');
+                },
+                'species',
+                'sizeGrade',
+                'buyer' => static function (BelongsTo $relation): void {
+                    $relation->withTrashed()->with('traderProfile');
+                },
+            ]);
     }
 
     public function createRfq(User $buyer, CreateRfqData $data, ?string $ipAddress = null): Rfq

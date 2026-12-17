@@ -6,12 +6,14 @@ namespace App\Http\Controllers\Rfq;
 
 use App\Http\Requests\Rfq\ListRfqsRequest;
 use App\Http\Requests\Rfq\StoreRfqRequest;
+use App\Http\Resources\Rfq\RfqDetailResource;
 use App\Http\Resources\Rfq\RfqResource;
 use App\Http\Resources\Rfq\RfqSummaryResource;
 use App\Models\Rfq;
 use App\Models\User;
 use App\Services\Rfq\RfqService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
@@ -31,6 +33,22 @@ final class RfqController
         return RfqSummaryResource::collection(
             $rfqService->listForUser($user, $request->toFilter())
         );
+    }
+
+    public function show(Request $request, string $rfq, RfqService $rfqService): RfqDetailResource
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            throw new RuntimeException('Authenticated user is required.');
+        }
+
+        Gate::forUser($user)->authorize('viewAny', Rfq::class);
+
+        $found = $rfqService->findForUserOrFail($user, $rfq);
+
+        Gate::forUser($user)->authorize('view', $found);
+
+        return new RfqDetailResource($found);
     }
 
     public function store(StoreRfqRequest $request, RfqService $rfqService): JsonResponse
