@@ -18,6 +18,7 @@ use App\Models\SizeGrade;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Rfq\QuotationService;
+use App\Services\Rfq\RfqExpirationService;
 use App\Services\Rfq\RfqService;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Database\Events\QueryExecuted;
@@ -248,6 +249,53 @@ class RfqLockContractTest extends TestCase
             expectsQuotationPkLock: true,
             forbidsSupplyListingLock: true,
             requirePlainQuotationSelectAfterRfqLock: true,
+        );
+    }
+
+    public function test_expire_stale_rfq_group_1_and_group_2_obey_global_lock_contract_without_bulk_updates(): void
+    {
+        $ctx = $this->createFixture();
+        /** @var RfqExpirationService $expirationService */
+        $expirationService = $this->app->make(RfqExpirationService::class);
+        /** @var QuotationService $quotationService */
+        $quotationService = $this->app->make(QuotationService::class);
+
+        // Nhóm 1: RFQ sent quá hạn -> khóa rfqs PK, không khóa supply_listings, không UPDATE hàng loạt
+        $rfq1Id = $this->insertRfq('RFQ-20261219-LCK006', $ctx['listing'], $ctx['trader'], RfqStatus::Sent);
+        DB::table('rfqs')->where('id', $rfq1Id)->update(['expires_at' => now()->subMinute()]);
+
+        $group1Sql = $this->captureSql(function () use ($expirationService, $rfq1Id): void {
+            $expirationService->expireSentRfq($rfq1Id, 'command');
+        });
+
+        $this->assertRfqWriteLockContract(
+            capturedSql: $group1Sql,
+            operationName: 'RfqExpirationService::expireSentRfq',
+            expectsSupplyListingLock: false,
+            expectsQuotationPkLock: false,
+            forbidsSupplyListingLock: true,
+        );
+
+        // Nhóm 2: RFQ quoted có báo giá V1 quá hạn -> khóa rfqs PK -> khóa quotations PK, không khóa supply_listings, không UPDATE hàng loạt
+        $rfq2Id = $this->insertRfq('RFQ-20261219-LCK007', $ctx['listing'], $ctx['trader'], RfqStatus::Sent);
+        $v1 = $quotationService->submitInitialQuotation(
+            farmer: $ctx['farmer'],
+            rawRfqId: (string) $rfq2Id,
+            data: new SubmitQuotationData(1450000, '20.000', null, null, null, null),
+            ipAddress: '127.0.0.1',
+        );
+        DB::table('quotations')->where('id', $v1->id)->update(['valid_until' => now()->subMinute()]);
+
+        $group2Sql = $this->captureSql(function () use ($expirationService, $rfq2Id, $v1): void {
+            $expirationService->expireNegotiatingRfq($rfq2Id, $v1->id, 'schedule');
+        });
+
+        $this->assertRfqWriteLockContract(
+            capturedSql: $group2Sql,
+            operationName: 'RfqExpirationService::expireNegotiatingRfq',
+            expectsSupplyListingLock: false,
+            expectsQuotationPkLock: true,
+            forbidsSupplyListingLock: true,
         );
     }
 

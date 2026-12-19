@@ -64,10 +64,15 @@ final class RfqSummaryResource extends JsonResource
             }
         }
 
+        $now = now();
+        $isExpired = $rfq->isEffectivelyExpired($now);
+
         return [
             'id' => $rfq->id,
             'code' => $rfq->code,
             'status' => $rfq->status->value,
+            'display_status' => $rfq->resolveDisplayStatus($now),
+            'is_expired' => $isExpired,
             'requested_quantity_kg' => DecimalQuantity::normalize($rfq->requested_quantity_kg),
             'target_unit_price' => $rfq->target_unit_price,
             'needed_by_date' => $rfq->needed_by_date?->format('Y-m-d'),
@@ -80,7 +85,7 @@ final class RfqSummaryResource extends JsonResource
             'created_at' => $rfq->created_at?->toISOString(),
             'updated_at' => $rfq->updated_at?->toISOString(),
             'viewer_side' => $viewerSide,
-            'turn' => $rfq->status->turn(),
+            'turn' => $rfq->resolveEffectiveTurn($now),
             'latest_quotation' => $rfq->relationLoaded('latestQuotation') && $rfq->latestQuotation !== null
                 ? (new QuotationResource($rfq->latestQuotation))->resolve($request)
                 : null,

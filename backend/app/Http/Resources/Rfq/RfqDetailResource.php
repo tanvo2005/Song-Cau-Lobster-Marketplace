@@ -64,6 +64,9 @@ final class RfqDetailResource extends JsonResource
             }
         }
 
+        $now = now();
+        $isExpired = $rfq->isEffectivelyExpired($now);
+
         return [
             'id' => $rfq->id,
             'code' => $rfq->code,
@@ -82,11 +85,13 @@ final class RfqDetailResource extends JsonResource
             'closed_by_side' => $rfq->resolveClosedBySide(),
             'note' => $rfq->note,
             'status' => $rfq->status->value,
+            'display_status' => $rfq->resolveDisplayStatus($now),
+            'is_expired' => $isExpired,
             'sent_at' => $rfq->sent_at?->toISOString(),
             'created_at' => $rfq->created_at?->toISOString(),
             'updated_at' => $rfq->updated_at?->toISOString(),
             'viewer_side' => $viewerSide,
-            'turn' => $rfq->status->turn(),
+            'turn' => $rfq->resolveEffectiveTurn($now),
             'agreement' => null,
             'quotations' => $rfq->relationLoaded('quotations')
                 ? QuotationResource::collection($rfq->quotations)->resolve($request)

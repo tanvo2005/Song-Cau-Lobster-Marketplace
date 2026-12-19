@@ -182,4 +182,49 @@ class Rfq extends Model
 
         return null;
     }
+
+    /**
+     * Xác định RFQ đã quá hạn thực tế hay chưa (kể cả khi scheduler chưa kịp quét — S4-05b, Q-S4-11).
+     */
+    public function isEffectivelyExpired(?Carbon $now = null): bool
+    {
+        if ($this->status === RfqStatus::Expired) {
+            return true;
+        }
+
+        if (
+            $this->status !== RfqStatus::Sent
+            && $this->status !== RfqStatus::Quoted
+            && $this->status !== RfqStatus::Responding
+        ) {
+            return false;
+        }
+
+        $deadline = $this->resolveDeadlineAt();
+        if ($deadline === null) {
+            return false;
+        }
+
+        return $deadline->lte($now ?? now());
+    }
+
+    /**
+     * Trạng thái hiển thị cho giao diện: trả 'expired' khi quá hạn dù cron chưa quét (S4-05b).
+     */
+    public function resolveDisplayStatus(?Carbon $now = null): string
+    {
+        return $this->isEffectivelyExpired($now)
+            ? RfqStatus::Expired->value
+            : $this->status->value;
+    }
+
+    /**
+     * Lượt phản hồi thực tế: trả null nếu RFQ đã quá hạn (Phương án A — S4-05b).
+     */
+    public function resolveEffectiveTurn(?Carbon $now = null): ?string
+    {
+        return $this->isEffectivelyExpired($now)
+            ? null
+            : $this->status->turn();
+    }
 }
