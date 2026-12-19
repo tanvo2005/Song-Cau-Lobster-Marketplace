@@ -65,6 +65,28 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 2. Toàn bộ nhu cầu Admin đọc danh sách và chi tiết RFQ được **dời sang lát `S6-03`** (giám sát giao dịch chỉ đọc của Admin), đi kèm quyết định có ghi `audit_logs` khi Admin đọc dữ liệu thương mại (RFQ/đơn hàng) hay không.
 3. Nhờ tách rõ phạm vi, `S4-02a` và `S4-02b` không còn bị chặn và không phải mở thêm nhánh `viewer_side = admin` hay bộ lọc `buyer_id`/`seller_farm_id` của Admin trong Sprint 4.
 
+### 8. Q-S4-2 — Ngữ nghĩa trạng thái RFQ & nguyên tắc điểm cuối *(bổ sung 19/12/2026)*
+
+1. **`sent` và `responding`** là lượt **hộ nuôi**; **`quoted`** là lượt **thương lái**; **`new`** không dùng (vẫn giữ trong `CHECK` của schema).
+2. **Từ chối một đề xuất** làm RFQ chuyển ngay sang **`rejected`** (kết thúc đàm phán); muốn tiếp tục thương lượng thì bên nhận dùng **đề xuất lại (`counter`)**.
+3. **Nguyên tắc điểm cuối:** mọi trạng thái kết thúc (`accepted`, `rejected`, `expired`, `cancelled`) đều là **ĐIỂM CUỐI**, tuyệt đối không có đường chuyển quay đầu (nguyên tắc này áp dụng cả khi chốt `Q-S4-4`).
+4. **Bộ lọc "cần tôi phản hồi":** hộ nuôi = `sent,responding`; thương lái = `quoted`.
+
+### 9. Q-S4-5 — Trạng thái tin đăng khi gửi báo giá / thương lượng / chấp nhận *(bổ sung & điều chỉnh 19/12/2026)*
+
+1. **(a) Gửi báo giá đầu tiên V1 (`S4-03b`):** bắt buộc tin đăng đang ở trạng thái **`open`** (chưa xóa mềm tin đăng và hộ nuôi chưa xóa mềm); nếu không → **`409`**.
+2. **(b) Đề xuất lại (`counter`, `S4-04`) và chấp nhận (`confirm`, `S4-06a`):** **CHỈ** bị chặn **`409`** khi tin đăng ở trạng thái **`hidden`**, **`closed`** hoặc **đã xóa mềm** (tin đăng hoặc hộ nuôi). Các trạng thái `open`, `pending_review`, `sold_out`, `rejected` **KHÔNG** chặn cuộc thương lượng đang diễn ra.
+   - **Lý do điều chỉnh so với đề xuất ban đầu:** theo quy tắc Sprint 2 (`S2-07`/`S2-08`), khi hộ nuôi chỉnh sửa trường cốt lõi hoặc ảnh của tin đang `open`, hệ thống tự đưa tin về `pending_review` chờ duyệt lại; nếu chặn cứng mọi trạng thái khác `open`, một thao tác sửa nội dung hợp lệ của hộ nuôi sẽ làm đóng băng các cuộc thương lượng đang mở.
+3. **(c) Từ chối (`reject`), hủy (`cancel`), hết hạn (`expire`):** luôn được phép, không chặn theo trạng thái tin đăng.
+4. **(d) Bảo vệ tồn kho:** bảo đảm bởi `Q-S4-6` (không cho báo giá vượt tồn kho lúc gửi) và `Q1(a)` (kiểm tra lại tồn kho lúc chấp nhận ở `S4-06a`, thiếu → `409`; trừ tồn dưới khóa ở `S5-01`).
+
+### 10. Q-S4-6 — Giới hạn số lượng báo giá theo tồn kho hiện có *(bổ sung 19/12/2026)*
+
+1. `quantity_kg` trong **mọi phiên bản báo giá** không được vượt `listing.available_quantity_kg` hiện tại; nếu vượt → **`422`** với thông báo tiếng Việt nêu rõ khối lượng còn lại của nguồn cung.
+2. RFQ ban đầu (`S4-01`) vẫn được phép yêu cầu vượt tồn kho hiện có (không đổi hành vi đã chốt).
+3. Lúc chấp nhận thỏa thuận (`S4-06a`) kiểm tra lại tồn kho hiện có; thiếu → **`409`** (`Q1(a)`).
+4. Mọi phép so sánh khối lượng bắt buộc dùng `DecimalQuantity` (`bcmath`), tuyệt đối không dùng `float`.
+
 ## Phương án đã loại (Rejected Alternatives)
 
 1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
@@ -78,6 +100,8 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 9. **Trigger DB hoặc `UNIQUE` thường trên (`buyer_id`, `listing_id`) để chống trùng:** `UNIQUE` thường cấm luôn việc gửi lại sau khi RFQ cũ đã kết thúc; trigger khó kiểm thử và bảo trì. Cột sinh biểu diễn đúng điều kiện "đang hoạt động".
 10. **Cột sinh cho "một báo giá chờ mỗi RFQ":** ngoài phạm vi chủ dự án duyệt; đã có khóa hàng và `uq_quote_version`.
 11. **Cho Admin đọc toàn bộ RFQ ngay trong `S4-02a`/`S4-02b` không ghi audit:** trộn phạm vi giám sát quản trị (`S6-03`) vào luồng giao dịch B2B và có thể phải sửa lại hành vi audit khi chốt chính sách giám sát dữ liệu thương mại ở Sprint 6.
+12. **Chặn cứng `counter`/`confirm` khi tin đăng ở `pending_review`/`sold_out`/`rejected`:** chỉ cần hộ nuôi sửa ảnh hoặc nội dung tin đăng (tự chuyển `pending_review`) là toàn bộ thương lượng đang diễn ra bị đóng băng; thay vào đó chỉ chặn `hidden`/`closed`/xóa mềm và bảo vệ số lượng bằng `Q-S4-6` + `Q1(a)`.
+13. **Cho phép báo giá vượt `available_quantity_kg` hiện tại:** hộ nuôi không nên cam kết bán vượt lượng hàng đang có trên tin đăng; chặn `422` sớm ngay khi gửi báo giá giúp hai bên thấy rõ lượng còn lại.
 
 ## Hệ quả (Consequences)
 
@@ -102,17 +126,14 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 
 | Câu hỏi | Lát đang chờ |
 |---|---|
-| Q-S4-2: ngữ nghĩa `new`/`responding`/`quoted`, từ chối = kết thúc RFQ | `S4-03b`, `S4-04`, `S4-05a`, `S4-06a` |
-| Q-S4-5: xử lý khi tin đăng không còn `open` lúc gửi bản mới/chấp nhận (phần **kiểm tồn kho lúc chấp nhận đã chốt** ở 1.2) | `S4-03b`, `S4-04`, `S4-06a` |
-| Q-S4-6: số lượng trong báo giá có được vượt tồn không | `S4-03b` |
 | Q-S4-3: giới hạn số vòng thương lượng (kèm cấu hình `max_quotation_versions`) | `S4-04` |
 | Q-S4-12: đề xuất lại giống hệt phiên bản trước | `S4-04` |
 | Q-S4-16: đặt tên endpoint `counter`/`reject`/`confirm` thay `/responses` của SDPS | `S4-04` (và sửa spec UI trước `S4-07`) |
-| Q-S4-4: rút (withdraw) đề xuất | `S4-05a` |
+| Q-S4-4: rút (withdraw) đề xuất *(phải tuân nguyên tắc điểm cuối của `Q-S4-2`)* | `S4-05a` |
 | Q-S4-15: hộ nuôi từ chối RFQ khi chưa báo giá (và có cần cột lý do cho `rfqs` không) | `S4-05a` |
-| Q-S4-11: hai hạn RFQ 7 ngày / báo giá 3 ngày chồng nhau | `S4-05b` |
+| Q-S4-11: hai hạn RFQ 7 ngày / báo giá 3 ngày chồng nhau *(cũng ảnh hưởng công thức `valid_until` ở `S4-03b`)* | `S4-03b` (công thức `valid_until`), `S4-05b` |
 | Q13: môi trường triển khai và cron/scheduler | `S4-05b` (triển khai thực tế), `R-04` |
 | Q-S4-7: ai thấy thông tin liên hệ đối tác và khi nào (BR23) | `S4-06b` |
 | Q-S4-14: điểm móc thông báo (đề xuất: không tạo event trong Sprint 4) | `S6-06` |
 
-**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a`, `S4-02b` *(sau `S4-02a`)*, `S4-03a` *(sau `S4-02b`)*.
+**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b` *(cần xác nhận thêm quan hệ `valid_until` vs `expires_at` ở `Q-S4-11` trong đặc tả)*, `S4-06a` *(sau khi xong `S4-05b`)*.

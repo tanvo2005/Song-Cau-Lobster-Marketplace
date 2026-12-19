@@ -64,14 +64,14 @@ Cỡ: **S** ≤ ~150 dòng code nghiệp vụ, **M** ≤ ~300, **L** ≤ ~400 (k
 |---|---|---|---|---|---|
 | 0 | ADR-0006 | Ghi quyết định đã chốt (doc-only, commit `docs(adr)`) | Chủ dự án trả lời Q | — | tất cả Q |
 | 1 | **S4-01b** *(đã Xong)* | Chống RFQ trùng: mỗi thương lái 1 RFQ đang hoạt động / tin | S4-01 | S | ~~Q-S4-1~~ (ADR-0006) |
-| 2 | **S4-02a** *(không còn bị chặn)* | `GET /rfqs` danh sách theo vai trò (`TRADER`, `FARMER`; Admin dời sang `S6-03`) | S4-01 | M | ~~Q-S4-8, Q-S4-13~~ (ADR-0006) |
-| 3 | **S4-02b** *(không còn bị chặn)* | `GET /rfqs/{rfq}` chi tiết + `viewer_side`/`turn` (`TRADER`, `FARMER`) | S4-02a | S | ~~Q-S4-8, Q-S4-13~~ (ADR-0006) |
-| 4 | **S4-03a** | Migration `quotations` + enum + model bất biến + config | S4-02b | S | Q-S4-9, Q-S4-10 |
-| 5 | **S4-03b** | `POST /rfqs/{rfq}/quotations` — báo giá V1 của hộ nuôi | S4-03a | M | Q-S4-2, Q-S4-6 |
-| 6 | **S4-04** | `POST /quotations/{quotation}/counter` — đề xuất điều chỉnh nhiều vòng | S4-03b | M | Q-S4-3, Q-S4-12 |
-| 7 | **S4-05a** | `reject` báo giá, `reject` RFQ, `cancel` RFQ | S4-04 | M | Q-S4-4, Q-S4-9, Q-S4-15 |
+| 2 | **S4-02a** *(đã Xong)* | `GET /rfqs` danh sách theo vai trò (`TRADER`, `FARMER`; Admin dời sang `S6-03`) | S4-01 | M | ~~Q-S4-8, Q-S4-13~~ (ADR-0006) |
+| 3 | **S4-02b** *(đã Xong)* | `GET /rfqs/{rfq}` chi tiết + `viewer_side`/`turn` (`TRADER`, `FARMER`) | S4-02a | S | ~~Q-S4-8, Q-S4-13~~ (ADR-0006) |
+| 4 | **S4-03a** *(đã Xong)* | Migration `quotations` + enum + model bất biến + config | S4-02b | S | ~~Q-S4-9, Q-S4-10~~ (ADR-0006) |
+| 5 | **S4-03b** *(hết bị chặn)* | `POST /rfqs/{rfq}/quotations` — báo giá V1 của hộ nuôi | S4-03a | M | ~~Q-S4-2, Q-S4-5, Q-S4-6~~ (ADR-0006) |
+| 6 | **S4-04** | `POST /quotations/{quotation}/counter` — đề xuất điều chỉnh nhiều vòng | S4-03b | M | Q-S4-3, Q-S4-12, Q-S4-16 |
+| 7 | **S4-05a** | `reject` báo giá, `reject` RFQ, `cancel` RFQ | S4-04 | M | Q-S4-4, Q-S4-15 |
 | 8 | **S4-05b** | Lệnh `rfq:expire-stale` + scheduler, idempotent | S4-05a | M | Q-S4-11 |
-| 9 | **S4-06a** | `POST /quotations/{quotation}/confirm` — chốt thỏa thuận | S4-05b | L | Q1, Q2, Q-S4-5 |
+| 9 | **S4-06a** *(hết bị chặn sau S4-05b)* | `POST /quotations/{quotation}/confirm` — chốt thỏa thuận | S4-05b | L | ~~Q1, Q2, Q-S4-5~~ (ADR-0006) |
 | 10 | **S4-06b** | Khối `agreement`, lộ thông tin liên hệ sau thỏa thuận, bộ test ma trận trạng thái, hợp nhất `API_RFQ.md` | S4-06a | M | Q-S4-7 |
 
 > Vì sao thêm `S4-01b`/tách `a`/`b`: ROADMAP gộp "S4-02 đến S4-06" nhưng mỗi lát vượt ~400 dòng nếu gộp (đặc biệt `S4-05` có 3 endpoint + lệnh lịch, `S4-06` có chốt + lộ liên hệ). Nếu chủ dự án bác `S4-01b` (Q-S4-1) thì bỏ hàng 1, các hàng còn lại không đổi.
@@ -315,11 +315,11 @@ Mỗi mục có **đề xuất** (mặc định nếu anh chấp nhận). "Chặ
 | Mã | Câu hỏi | Đề xuất | Chặn |
 |---|---|---|---|
 | **Q-S4-1** | Chống RFQ trùng? | **Có.** Mỗi thương lái chỉ 1 RFQ ở `new/sent/responding/quoted` cho mỗi tin đăng; kiểm trong service dưới khóa tin đăng; không đổi schema; RFQ `accepted/rejected/expired/cancelled` không chặn gửi lại. Bác đề xuất thì bỏ `S4-01b` | S4-01b |
-| **Q-S4-2** | Ngữ nghĩa `new` / `responding` / `quoted`, và "từ chối" có kết thúc RFQ không? | `new` không dùng. `sent` = chưa có báo giá; `quoted` = bản mới nhất do hộ nuôi gửi (lượt thương lái); `responding` = bản mới nhất do thương lái gửi (lượt hộ nuôi). **Từ chối một đề xuất = kết thúc RFQ (`rejected`)**; muốn thương lượng tiếp thì dùng "đề xuất lại" | S4-03b trở đi |
+| **Q-S4-2** | Ngữ nghĩa `new` / `responding` / `quoted`, và "từ chối" có kết thúc RFQ không? | **Đã chốt (ADR-0006):** `sent`+`responding` = lượt hộ nuôi, `quoted` = lượt thương lái, `new` không dùng; từ chối = RFQ `rejected` (kết thúc); mọi trạng thái kết thúc là ĐIỂM CUỐI không quay đầu. | ~~S4-03b trở đi~~ (ADR-0006) |
 | **Q-S4-3** | Giới hạn số vòng thương lượng? | **Có, mặc định 10 phiên bản/RFQ** (tính cả báo giá đầu), cấu hình `rfq.max_quotation_versions`; vượt → 409. Ngăn thương lượng vô hạn và bảng phình; chủ dự án đổi số được | S4-04 |
 | **Q-S4-4** | Ai được rút (withdraw) đề xuất của mình khi đối tác chưa phản hồi? | **Không có endpoint rút riêng trong MVP.** `withdrawn` chỉ xuất hiện khi thương lái hủy RFQ lúc đề xuất chờ là của chính họ. *Phương án B:* cho bên gửi rút bản mới nhất đang `sent` → khôi phục bản trước về `sent` và gia hạn lại hiệu lực — phức tạp (sửa lại bản đã `countered`), chỉ làm nếu thật sự cần | S4-05a |
-| **Q-S4-5** | Tin đăng hết hàng/ẩn/đóng khi đang đàm phán hoặc lúc chấp nhận? | Khi **chấp nhận** và khi **gửi bản mới** (V1/counter): bắt buộc tin `open` (kể cả `quantity_kg <= available_quantity_kg` lúc chấp nhận); nếu không → 409. **Từ chối/hủy/hết hạn vẫn cho phép** để dọn dẹp. Không giữ chỗ hàng (Q1) | S4-03b, S4-04, S4-06a |
-| **Q-S4-6** | Số lượng trong báo giá có được vượt tồn? | **Không**: `quantity_kg <= available_quantity_kg` hiện tại cho **mọi** phiên bản (422). Riêng RFQ ban đầu vẫn được lớn hơn tồn (đã chốt ở S4-01) | S4-03b |
+| **Q-S4-5** | Tin đăng hết hàng/ẩn/đóng khi đang đàm phán hoặc lúc chấp nhận? | **Đã chốt & điều chỉnh (ADR-0006):** (a) gửi V1 bắt buộc tin `open`; (b) `counter`/`confirm` CHỈ chặn `409` khi `hidden`/`closed`/xóa mềm (tin hoặc hộ), KHÔNG chặn `open`/`pending_review`/`sold_out`/`rejected`; (c) từ chối/hủy/hết hạn luôn cho phép; (d) bảo vệ tồn bằng `Q-S4-6` & `Q1(a)`. | ~~S4-03b, S4-04, S4-06a~~ (ADR-0006) |
+| **Q-S4-6** | Số lượng trong báo giá có được vượt tồn? | **Đã chốt (ADR-0006):** Không — `quantity_kg <= available_quantity_kg` hiện tại cho mọi phiên bản báo giá (vượt → `422` nêu lượng còn lại, so bằng `DecimalQuantity`); RFQ ban đầu vẫn được vượt; `S4-06a` kiểm lại (thiếu → `409`). | ~~S4-03b~~ (ADR-0006) |
 | **Q-S4-7** | Ai thấy liên hệ đối tác, khi nào (BR23)? | Trước thỏa thuận: chỉ tên doanh nghiệp/tên hộ nuôi + khu vực. **Sau `accepted`**: hai bên thấy họ tên + SĐT của nhau; thương lái thấy thêm địa chỉ hộ nuôi (để nhận hàng). Không lộ email, tọa độ bè. Admin không cần | S4-06b |
 | **Q-S4-8** | Người ngoài cuộc truy cập `GET /rfqs/{id}`: 403 hay 404? | **404** (không tiết lộ RFQ tồn tại; `id` tuần tự dễ dò). Khác tiền lệ bè nuôi (403) nên cần anh xác nhận | S4-02a/b |
 | **Q-S4-9** | Lưu **lý do** từ chối/hủy ở đâu? | **Migration bổ sung nhỏ:** `quotations.response_note VARCHAR(500) NULL` (trong S4-03a) và `rfqs.closed_note VARCHAR(500) NULL` (trong S4-05a); đồng bộ `sc_lobster_schema.sql`. Phương án B (chỉ audit) không cho đối tác xem lý do → trái spec S4-09 | S4-03a, S4-05a |
