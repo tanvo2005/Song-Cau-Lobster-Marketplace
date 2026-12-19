@@ -9,4 +9,8 @@ return [
     'create_rate_limit_decay_minutes' => max(1, (int) env('RFQ_CREATE_DECAY_MINUTES', 10)),
     'read_rate_limit_max_attempts' => max(1, (int) env('RFQ_READ_MAX_ATTEMPTS', 120)),
     'read_rate_limit_decay_minutes' => max(1, (int) env('RFQ_READ_DECAY_MINUTES', 1)),
+    'negotiate_rate_limit_max_attempts' => max(1, (int) env('RFQ_NEGOTIATE_MAX_ATTEMPTS', 30)),
+    'negotiate_rate_limit_decay_minutes' => max(1, (int) env('RFQ_NEGOTIATE_DECAY_MINUTES', 10)),
+    'action_rate_limit_max_attempts' => max(1, (int) env('RFQ_ACTION_MAX_ATTEMPTS', 60)),
+    'action_rate_limit_decay_minutes' => max(1, (int) env('RFQ_ACTION_DECAY_MINUTES', 10)),
 ];

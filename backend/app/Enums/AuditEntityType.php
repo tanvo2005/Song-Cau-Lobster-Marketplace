@@ -12,5 +12,6 @@ enum AuditEntityType: string
     case VerificationDocument = 'verification_document';
     case SupplyListing = 'supply_listing';
     case Rfq = 'rfq';
+    case Quotation = 'quotation';
     case User = 'user';
 }

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\RfqStatus;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -31,6 +34,8 @@ use Illuminate\Support\Carbon;
  * @property-read Farm|null $sellerFarm
  * @property-read LobsterSpecies|null $species
  * @property-read SizeGrade|null $sizeGrade
+ * @property-read Collection<int, Quotation> $quotations
+ * @property-read Quotation|null $latestQuotation
  */
 class Rfq extends Model
 {
@@ -102,5 +107,23 @@ class Rfq extends Model
     public function sizeGrade(): BelongsTo
     {
         return $this->belongsTo(SizeGrade::class, 'size_grade_id');
+    }
+
+    /**
+     * @return HasMany<Quotation, $this>
+     */
+    public function quotations(): HasMany
+    {
+        return $this->hasMany(Quotation::class, 'rfq_id')
+            ->orderBy('version_no');
+    }
+
+    /**
+     * @return HasOne<Quotation, $this>
+     */
+    public function latestQuotation(): HasOne
+    {
+        return $this->hasOne(Quotation::class, 'rfq_id')
+            ->ofMany('version_no', 'max');
     }
 }
