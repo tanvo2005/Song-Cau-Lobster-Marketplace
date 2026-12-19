@@ -49,6 +49,7 @@
 | 4 | S4-05b: lệnh hết hạn tự động `rfq:expire-stale` + scheduler (FR31, Q9) | Chưa làm | | Hết câu hỏi chặn nghiệp vụ (`Q-S4-11` đã chốt Phương án A tại `ADR-0006`); chỉ cần cấu hình cron khi triển khai (Q13). |
 | 4 | S4-06a: API chốt thỏa thuận `POST /api/v1/quotations/{quotation}/confirm` (US18, FR32, BR09, AC10) | Chưa làm | | Hết câu hỏi chặn (`Q1`, `Q2`, `Q-S4-2`, `Q-S4-5`, `Q-S4-6` đã chốt ở `ADR-0006`); phụ thuộc `S4-05b`. |
 | 4 | S4-06b: khối `agreement`, lộ liên hệ sau thỏa thuận, test ma trận trạng thái (BR23) | Chưa làm | | Chờ chốt Q-S4-7. |
+| 4 | S4-H: củng cố đồng thời — retry `DB::transaction`, ánh xạ `503` JSON tiếng Việt, log warning retry, side-effect sau commit | Chưa làm | | Việc đã hẹn theo `ADR-0006` (Phương án D), đặt sau `S4-06b`, trước khi triển khai production. |
 
 Trạng thái hợp lệ: Chưa làm \| Đang làm \| Chờ xác nhận \| Xong \| Bị chặn
 

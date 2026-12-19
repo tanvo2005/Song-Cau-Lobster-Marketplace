@@ -73,6 +73,7 @@ Cỡ: **S** ≤ ~150 dòng code nghiệp vụ, **M** ≤ ~300, **L** ≤ ~400 (k
 | 8 | **S4-05b** *(hết câu hỏi chặn nghiệp vụ)* | Lệnh `rfq:expire-stale` + scheduler, idempotent | S4-05a | M | ~~Q-S4-11~~ (ADR-0006; chỉ còn Q13 cho cron triển khai) |
 | 9 | **S4-06a** *(hết bị chặn sau S4-05b)* | `POST /quotations/{quotation}/confirm` — chốt thỏa thuận | S4-05b | L | ~~Q1, Q2, Q-S4-5~~ (ADR-0006) |
 | 10 | **S4-06b** | Khối `agreement`, lộ thông tin liên hệ sau thỏa thuận, bộ test ma trận trạng thái, hợp nhất `API_RFQ.md` | S4-06a | M | Q-S4-7 |
+| 11 | **S4-H** *(việc đã hẹn)* | Củng cố đồng thời: `DB::transaction` retry + ánh xạ `503` JSON tiếng Việt + log warning mỗi lần retry + side-effect sau commit | S4-06b | S | — (đã chốt Phương án D ở ADR-0006) |
 
 > Vì sao thêm `S4-01b`/tách `a`/`b`: ROADMAP gộp "S4-02 đến S4-06" nhưng mỗi lát vượt ~400 dòng nếu gộp (đặc biệt `S4-05` có 3 endpoint + lệnh lịch, `S4-06` có chốt + lộ liên hệ). Nếu chủ dự án bác `S4-01b` (Q-S4-1) thì bỏ hàng 1, các hàng còn lại không đổi.
 
@@ -263,7 +264,7 @@ Quy ước chung cho mọi endpoint ghi: middleware `auth:sanctum`, `active`, `r
 
 - **Body:** `reason` (bắt buộc 5–500 ký tự khi từ chối — khớp spec S4-09; tùy chọn khi hủy; trim; lưu theo Q-S4-9). **Không** có lý do nào được ghi vào `audit_logs` dưới dạng văn bản tự do — chỉ id + trạng thái.
 - **Mã lỗi:** `403/404` IDOR; `409` RFQ/đề xuất không còn ở trạng thái cho phép, không đến lượt, hết hạn, RFQ đã `accepted`; `422` thiếu/ngắn lý do; `429`.
-- **Test:** ma trận (vai × trạng thái) cho 3 endpoint; hiệu ứng lên báo giá đang chờ (`rejected` vs `withdrawn`); lý do được lưu và hiển thị cho đối tác (và chỉ họ); xung đột hủy ↔ chấp nhận (Mục 5.2 #3) bằng trạng thái tiền điều kiện; rollback audit; 429.
+- **Test:** ma trận (vai × trạng thái) cho 3 endpoint; **bắt buộc kiểm tra khi RFQ đã đạt số phiên bản tối đa (`max_quotation_versions`), bên nhận vẫn gọi được `reject` (chỉ `counter` bị chặn — `Q-S4-3`)**; hiệu ứng lên báo giá đang chờ (`rejected` vs `withdrawn`); lý do được lưu và hiển thị cho đối tác (và chỉ họ); xung đột hủy ↔ chấp nhận (Mục 5.2 #3) bằng trạng thái tiền điều kiện; rollback audit; 429.
 - **Không làm:** endpoint rút riêng (Q-S4-4), hết hạn tự động, hoàn tác.
 - **Rủi ro:** vừa — cần thêm cột `rfqs.closed_note` (migration mới ở lát này nếu Q-S4-9 chọn phương án A).
 
@@ -278,7 +279,7 @@ Quy ước chung cho mọi endpoint ghi: middleware `auth:sanctum`, `active`, `r
 - **Hiệu ứng:** quotation `accepted` (+`responded_by/at`), `rfqs.status='accepted'`; audit `rfq.agreement.confirm` (ghi `rfq_id`, `quotation_id`, `version_no`, `proposed_by`, `responded_by`, `unit_price`, `quantity_kg`). **Không** tạo đơn, **không** trừ `available_quantity_kg`, **không** đổi trạng thái tin đăng.
 - **Response `200`:** chi tiết RFQ kèm khối `agreement` = bản chụp điều kiện cuối (đơn giá, số lượng, `delivery_terms`, `payment_terms`, `delivery_date`, bên đề xuất, bên xác nhận, thời điểm) — nền cho `S5-01` sao chép sang đơn (BR15).
 - **Mã lỗi:** `403/404` IDOR; `409` phiên bản cũ/đã phản hồi, không đến lượt (bên gửi tự chấp nhận), RFQ `accepted/rejected/expired/cancelled`, hết hạn, tin không còn mở, số lượng vượt tồn; `429`.
-- **Test:** chấp nhận hợp lệ cả hai chiều (`quoted` do thương lái, `responding` do hộ nuôi); bên gửi bị chặn tự chấp nhận (409); phiên bản cũ; hết hạn đúng biên; tin `hidden/closed/sold_out/xóa mềm`; số lượng vượt/bằng tồn (biên); không trừ tồn, không tạo đơn; bấm đúp (lần 2 → 409); audit đủ hai `user_id`; rollback audit; IDOR đủ vai; chạy thật song song `confirm` ↔ `counter` ↔ `cancel`.
+- **Test:** chấp nhận hợp lệ cả hai chiều (`quoted` do thương lái, `responding` do hộ nuôi); **bắt buộc kiểm tra khi RFQ đã đạt số phiên bản tối đa (`max_quotation_versions`), bên nhận vẫn gọi được `confirm` (chỉ `counter` bị chặn — `Q-S4-3`)**; bên gửi bị chặn tự chấp nhận (409); phiên bản cũ; hết hạn đúng biên; tin `hidden`/`closed`/xóa mềm; số lượng vượt/bằng tồn (biên); không trừ tồn, không tạo đơn; bấm đúp (lần 2 → 409); audit đủ hai `user_id`; rollback audit; IDOR đủ vai; chạy thật song song `confirm` ↔ `counter` ↔ `cancel`.
 - **Không làm:** tạo đơn/trừ kho (`S5-01`), thông tin liên hệ (`S4-06b`).
 - **Rủi ro:** cao — lát nhạy cảm nhất; hai thỏa thuận cùng tranh một lượng hàng (Mục 11).
 

@@ -116,6 +116,11 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 3. **Phân biệt rõ tên hành động và trạng thái:** hành động `confirm` trên báo giá dẫn tới trạng thái **`accepted`** (chốt thỏa thuận thương lượng) và **tách bạch hoàn toàn** với `POST /api/v1/orders/{order}/confirm` ở Sprint 5.
 4. Đồng bộ lại đặc tả giao diện `docs/ui_spec_sprint4_*.md` thực hiện ở một commit `docs(ui-spec)` riêng **trước `S4-07`**, không làm trong `S4-04`.
 
+### 15. Kiến trúc khóa mutex trên `rfqs` & chiến lược xử lý Deadlock (`1213`) *(bổ sung 19/12/2026)*
+
+1. **Lý do thiết kế khóa:** khóa dòng `rfqs` trước tiên (`lockForUpdate()`) đóng vai trò **mutex** cho mọi thao tác ghi trên cùng một RFQ, nên không cần dựa vào khóa khoảng (gap lock). **Giữ nguyên tuyệt đối** thứ tự khóa toàn cục `rfqs → quotations → supply_listings` (không thay đổi).
+2. **Chiến lược Deadlock cho `S4-04` (Phương án A):** chưa thêm retry transaction hay ánh xạ `503` trong `S4-04`, để bộ kiểm chứng đồng thời thật (3 kịch bản, mỗi kịch bản 20 vòng) phản ánh trung thực tuyệt đối có deadlock hay không. Nếu xuất hiện bất kỳ deadlock hay lỗi `500` nào phải dừng báo cáo ngay, không tự xử lý.
+
 ## Phương án đã loại (Rejected Alternatives)
 
 1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
@@ -154,6 +159,12 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 |---|---|---|
 | Q1(b): hoàn lại `available_quantity_kg` khi đơn bị hủy ở trạng thái trước `delivered` (thời điểm hoàn, xử lý trạng thái tin đăng `sold_out → open`, ai được hủy ở trạng thái nào, hoàn khi hủy một phần) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
 | Q-S4-13 (audit đọc): có ghi `audit_logs` khi Admin đọc dữ liệu thương mại (RFQ/đơn hàng) hay không | Khi triển khai `S6-03` | `S6-03`; **không chặn Sprint 4** |
+
+**Việc đã hẹn:**
+
+| Lát / hạng mục | Nội dung đã chốt | Thời điểm thực hiện |
+|---|---|---|
+| `S4-H`: củng cố đồng thời | Áp dụng **Phương án D** xử lý deadlock MySQL (`1213`/`40001`): `DB::transaction` với tham số `attempts` thử lại + ánh xạ `503` JSON tiếng Việt khi kiệt số lần thử lại + ghi log cảnh báo mỗi lần thử lại + bảo đảm mọi tác dụng phụ ngoài DB chạy sau commit | **SAU `S4-06b`**, trước khi triển khai production |
 
 **Câu hỏi chưa trả lời (chủ dự án sẽ trả lời trước khi lát bị chặn bắt đầu):**
 
