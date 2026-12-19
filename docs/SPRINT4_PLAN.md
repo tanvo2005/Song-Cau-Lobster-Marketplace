@@ -155,12 +155,15 @@ stateDiagram-v2
 
 ## 5. Đồng thời và khóa hàng
 
-### 5.1 Quy ước khóa
+### 5.1 Quy ước khóa (cập nhật theo thực chứng InnoDB `ADR-0006` §15)
 
-- **Thứ tự khóa toàn cục (chống deadlock): `rfqs` → `quotations` (phiên bản mới nhất của RFQ đó) → `supply_listings` → (Sprint 5) `orders`.** Không bao giờ khóa ngược chiều. `S4-01` chỉ khóa `supply_listings` khi chưa có `rfqs` nên không vi phạm; `S4-01b` chỉ **đọc** `rfqs` dưới khóa tin đăng.
-- Mọi endpoint ghi nhận `{quotation}`/`{rfq}` trên đường dẫn: đọc **không khóa** để biết `rfq_id` → `lockForUpdate` `rfqs` → đọc lại quotation `lockForUpdate` → kiểm tra lại toàn bộ điều kiện **sau** khi giữ khóa (không tin dữ liệu đọc trước khóa).
+- **Ba luật khóa bắt buộc:**
+  1. **Khóa dòng `rfqs` làm mutex trước tiên:** mọi thao tác GHI vào `quotations` hoặc đổi trạng thái RFQ PHẢI giữ khóa dòng `rfqs` (`WHERE id = ? ... FOR UPDATE`) TRƯỚC — kể cả lệnh hết hạn tự động `S4-05b` (xử lý từng RFQ, khóa `rfqs` rồi mới cập nhật; **cấm** `UPDATE` hàng loạt theo điều kiện trên cả bảng).
+  2. **CẤM khóa đọc theo khoảng (gap lock):** `lockForUpdate()` / `sharedLock()` chỉ dùng với điều kiện bằng trên **khóa chính (PK)** hoặc **khóa duy nhất (UK)**; **cấm** kết hợp `ORDER BY`, `LIMIT` hay cột thường (tránh `supremum` gap lock trên `uq_quote_version`).
+  3. **Thứ tự khóa toàn cục thống nhất (chống deadlock): `rfqs` (PK) → `supply_listings` (PK) → `quotations` (chỉ theo PK) → (Sprint 5) `orders`.** Không bao giờ khóa ngược chiều. `S4-01` chỉ khóa `supply_listings` khi chưa có `rfqs` nên không vi phạm; `S4-01b` chỉ **đọc** `rfqs` dưới khóa tin đăng.
+- Mọi endpoint ghi nhận `{quotation}` trên đường dẫn: đọc cột bất biến `rfq_id` ngoài transaction → `lockForUpdate` `rfqs` theo PK → `lockForUpdate` `supply_listings` theo PK (nếu cần kiểm tin/tồn kho) → `lockForUpdate` `{quotation}` mục tiêu theo PK (`WHERE id = ? AND rfq_id = ? FOR UPDATE`) → kiểm tra bất biến `status = 'sent'` và toàn bộ điều kiện **sau** khi giữ khóa (không dùng `ORDER BY version_no DESC ... FOR UPDATE`).
 - Thời điểm "bây giờ" lấy **một lần sau khi giữ khóa** (`$now = now()`) và dùng cho mọi so sánh `valid_until`/`expires_at`/`needed_by_date` trong giao dịch đó.
-- Lớp bảo vệ thứ hai: `UNIQUE (rfq_id, version_no)` đã có; nếu bắt được SQLSTATE `23000`/1062 → trả `409` (không 500).
+- Lớp bảo vệ thứ hai: `UNIQUE (rfq_id, version_no)` (`uq_quote_version`) đã có; nếu bắt được SQLSTATE `23000`/1062 → trả `409` (không 500). Hợp đồng khóa được kiểm tự động bằng `RfqLockContractTest` (`DB::listen`).
 
 ### 5.2 Ba kịch bản bắt buộc và kết quả
 
@@ -182,7 +185,7 @@ Vì PHPUnit bọc transaction, mỗi lát có tranh chấp phải thêm bước 
 ## 6. Hết hạn tự động (`S4-05b`)
 
 - **Lệnh:** `php artisan rfq:expire-stale` (`final class ExpireStaleRfqsCommand`), đăng ký trong `routes/console.php`: `Schedule::command('rfq:expire-stale')->everyFiveMinutes()->withoutOverlapping()`. (`onOneServer()` chỉ cần khi chạy nhiều máy; hiện cache driver là database nên dùng được, quyết định ở Q13.)
-- **Quét 2 nhóm** *(tuân ràng buộc `ADR-0006` `Q-S4-11`: `rfqs.expires_at` chỉ chi phối RFQ ở `sent`; khi đã `quoted`/`responding` BẮT BUỘC kiểm theo `quotations.valid_until`, KHÔNG kiểm `rfqs.expires_at`)*, mỗi RFQ xử lý trong **giao dịch riêng** (một RFQ lỗi không làm hỏng cả lô), dữ liệu lấy bằng `chunkById(100)` từ danh sách id ứng viên, rồi **khóa lại + kiểm tra lại điều kiện** bên trong giao dịch:
+- **Quét 2 nhóm** *(tuân ràng buộc `ADR-0006` `Q-S4-11` & §15: `rfqs.expires_at` chỉ chi phối RFQ ở `sent`; khi đã `quoted`/`responding` BẮT BUỘC kiểm theo `quotations.valid_until`, KHÔNG kiểm `rfqs.expires_at`; xử lý **từng RFQ riêng lẻ** trong giao dịch riêng — lấy danh sách ID ứng viên bằng `chunkById(100)`, **khóa dòng `rfqs` theo PK trước** rồi mới khóa `quotations` theo PK nếu cần và cập nhật; **cấm `UPDATE` hàng loạt theo điều kiện trên cả bảng** và **cấm `ORDER BY ... FOR UPDATE`**)*:
   1. `rfqs.status='sent'` và `expires_at <= now` → `rfqs.status='expired'`.
   2. `rfqs.status IN ('quoted','responding')` và báo giá mới nhất `status='sent'` và `valid_until <= now` → báo giá `expired` + RFQ `expired` (không xét `rfqs.expires_at`).
 - **Idempotent:** điều kiện lọc chỉ chọn trạng thái chưa terminal; chạy lần 2 không đổi gì và không ghi audit thêm. Cạnh tranh với `confirm/cancel/counter` xử lý bằng khóa ở Mục 5.
@@ -245,12 +248,12 @@ Quy ước chung cho mọi endpoint ghi: middleware `auth:sanctum`, `active`, `r
 - **Mã:** US16, US17, FR30, BR13, AC10.
 - **Endpoint:** `POST /api/v1/quotations/{quotation}/counter` · quyền `TRADER` (chủ RFQ) hoặc `FARMER` (chủ `seller_farm`) — **chỉ bên nhận** phiên bản `{quotation}` · `throttle:rfq-negotiate`.
 - **Body:** như V1 (đơn giá, số lượng, điều khoản, ngày giao, ghi chú); `valid_until` do server đặt lại `now + 3 ngày`.
-- **Điều kiện (khóa `rfqs` → khóa quotation → khóa `supply_listings`):** `{quotation}` là phiên bản **mới nhất** và `status='sent'`; `proposer_side` đối lập với bên gọi (bên gửi không tự đề xuất lại phiên bản của chính mình); `valid_until > now` (theo `Q-S4-11`, KHÔNG xét `rfqs.expires_at`); `rfqs.status ∈ {quoted, responding}` khớp lượt; số phiên bản `< max_quotation_versions` (`Q-S4-3`, mặc định 10 — đạt tối đa vẫn cho `confirm`/`reject`, chỉ chặn `counter`); tin không ở `hidden`/`closed`/xóa mềm và hộ chưa xóa mềm (`Q-S4-5(b)`); `quantity_kg <= available_quantity_kg` (`Q-S4-6`); đề xuất không giống hệt phiên bản trước trên 5 trường thương mại (`Q-S4-12`, bỏ qua `note`).
-- **Hiệu ứng (một giao dịch):** phiên bản cũ → `countered` (+`responded_by/at`); tạo `V(n+1)` (`proposer_side` = bên gọi, `status='sent'`, `valid_until = now + quotation_validity_days`); `rfqs.status` đổi `quoted ↔ responding`; audit `quotation.counter` (`old/new`: `version_no`, `unit_price`, `quantity_kg`; **không** ghi văn bản tự do).
-- **Mã lỗi:** `403/404` (IDOR); `409` không phải phiên bản mới nhất / đã phản hồi / không đến lượt / RFQ kết thúc / hết hạn / đạt giới hạn vòng / tin không còn mở / va chạm `version_no`; `422` dữ liệu hoặc đề xuất trùng lặp; `429`.
-- **Test:** chuỗi V1→V2→V3→V4 đúng `version_no`, trạng thái và lượt; bên gửi không đề xuất lại bản của mình; phản hồi phiên bản cũ → 409; phiên bản cũ không bị sửa nội dung; giới hạn vòng; hết hạn; IDOR 6 vai/đối tượng; rollback audit; xung đột song song (chạy thật, Mục 5.3).
+- **Điều kiện (thứ tự khóa `rfqs` PK → `supply_listings` PK → `{quotation}` mục tiêu PK; cấm `ORDER BY ... FOR UPDATE`):** `{quotation}` đang ở `status='sent'` (theo bất biến máy trạng thái, chỉ phiên bản mới nhất mới ở `sent`); `proposer_side` đối lập với bên gọi (bên gửi không tự đề xuất lại phiên bản của chính mình); `valid_until > now` (theo `Q-S4-11`, KHÔNG xét `rfqs.expires_at`); `rfqs.status ∈ {quoted, responding}` khớp lượt; `version_no < max_quotation_versions` (`Q-S4-3`, mặc định 10 — đạt tối đa vẫn cho `confirm`/`reject`, chỉ chặn `counter`); tin không ở `hidden`/`closed`/xóa mềm và hộ chưa xóa mềm (`Q-S4-5(b)`); `quantity_kg <= available_quantity_kg` (`Q-S4-6`); đề xuất không giống hệt phiên bản mục tiêu trên 5 trường thương mại (`Q-S4-12`, bỏ qua `note`).
+- **Hiệu ứng (một giao dịch):** phiên bản mục tiêu → `countered` (+`responded_by/at`); tạo `V(n+1)` (`version_no = target.version_no + 1`, `proposer_side` = bên gọi, `status='sent'`, `valid_until = now + quotation_validity_days`); `rfqs.status` đổi `quoted ↔ responding`; audit `quotation.counter` (`old/new`: `version_no`, `unit_price`, `quantity_kg`; **không** ghi văn bản tự do).
+- **Mã lỗi:** `403/404` (IDOR); `409` theo đúng thứ tự `(i)` RFQ không còn thương lượng → `(ii)` không còn là phiên bản mới nhất (`status != sent`) → `(iii)` sai lượt → `(iv)` hết hạn → `(v)` đạt giới hạn vòng → `(vi)` tin bị ẩn/đóng/xóa mềm; `422` dữ liệu, vượt tồn kho `(vii)` hoặc đề xuất giống hệt `(viii)`; `429`.
+- **Test:** chuỗi V1→V2→V3→V4→V5 đúng `version_no`, trạng thái, lượt và bất biến chỉ phiên bản mới nhất ở `sent`; bên gửi không đề xuất lại bản của mình; phản hồi phiên bản không ở `sent` (`countered/rejected/expired/withdrawn/accepted`) → 409; phiên bản cũ không bị sửa nội dung; giới hạn vòng (kể cả hạ `max_quotation_versions`); hết hạn; IDOR 6 vai/đối tượng; rollback audit; `RfqLockContractTest` (`DB::listen`); xung đột song song thật 6 kịch bản × 30 vòng.
 - **Không làm:** chấp nhận/từ chối/hủy/hết hạn, rút đề xuất.
-- **Rủi ro:** vừa — phần khóa thứ tự `rfqs → quotations`; dễ sai nếu đọc phiên bản mới nhất trước khi khóa.
+- **Rủi ro:** vừa — tuân thủ tuyệt đối 3 luật khóa `ADR-0006` §15 để không phát sinh `supremum` gap lock trên `uq_quote_version`.
 
 ### S4-05a — Từ chối và hủy — cỡ M (~350 dòng)
 - **Mã:** FR31, US16/US17.
@@ -275,7 +278,7 @@ Quy ước chung cho mọi endpoint ghi: middleware `auth:sanctum`, `active`, `r
 ### S4-06a — Chốt thỏa thuận — cỡ L (~400 dòng)
 - **Mã:** US18, FR32, BR09, AC10 · **Quyết định cần có trước:** Q1, Q2 (đã phản biện), Q-S4-5.
 - **Endpoint:** `POST /api/v1/quotations/{quotation}/confirm` · quyền bên **nhận** phiên bản mới nhất · `throttle:rfq-action`.
-- **Điều kiện (khóa `rfqs` → quotation → `supply_listings`):** quotation mới nhất, `sent`, `valid_until > now`; RFQ `quoted/responding` đúng lượt; tin đăng tồn tại (kể cả xóa mềm → coi là không còn bán), `status='open'`, `quantity_kg <= available_quantity_kg` (so bằng `DecimalQuantity`/bcmath).
+- **Điều kiện (khóa `rfqs` PK → `supply_listings` PK → `{quotation}` mục tiêu PK; cấm `ORDER BY ... FOR UPDATE`):** `{quotation}` đang ở `status='sent'`, `valid_until > now` (theo `Q-S4-11`); RFQ `quoted/responding` đúng lượt; tin đăng không ở `hidden`/`closed`/xóa mềm và hộ chưa xóa mềm (`Q-S4-5(b)`), `quantity_kg <= available_quantity_kg` (so bằng `DecimalQuantity`/bcmath, thiếu trả `409` theo `Q1(a)`).
 - **Hiệu ứng:** quotation `accepted` (+`responded_by/at`), `rfqs.status='accepted'`; audit `rfq.agreement.confirm` (ghi `rfq_id`, `quotation_id`, `version_no`, `proposed_by`, `responded_by`, `unit_price`, `quantity_kg`). **Không** tạo đơn, **không** trừ `available_quantity_kg`, **không** đổi trạng thái tin đăng.
 - **Response `200`:** chi tiết RFQ kèm khối `agreement` = bản chụp điều kiện cuối (đơn giá, số lượng, `delivery_terms`, `payment_terms`, `delivery_date`, bên đề xuất, bên xác nhận, thời điểm) — nền cho `S5-01` sao chép sang đơn (BR15).
 - **Mã lỗi:** `403/404` IDOR; `409` phiên bản cũ/đã phản hồi, không đến lượt (bên gửi tự chấp nhận), RFQ `accepted/rejected/expired/cancelled`, hết hạn, tin không còn mở, số lượng vượt tồn; `429`.
@@ -288,6 +291,14 @@ Quy ước chung cho mọi endpoint ghi: middleware `auth:sanctum`, `active`, `r
 - **Nội dung:** (1) khối `agreement` ổn định trong chi tiết RFQ; (2) sau `accepted`, trả `contact` cho **cả hai bên** theo Q-S4-7 (đề xuất: họ tên + SĐT của đối tác; với bên mua thêm địa chỉ hộ nuôi để nhận/giao hàng; không email); trước `accepted` **không** trả; Admin chỉ đọc không cần liên hệ; (3) `RfqStateMachineMatrixTest` — kiểm bằng bảng dữ liệu mọi cặp (trạng thái RFQ × hành động × vai) ⇒ mã HTTP mong đợi (đảm bảo mọi chuyển trạng thái không hợp lệ đều `409`); (4) hợp nhất `docs/API_RFQ.md` cho toàn bộ endpoint Sprint 4.
 - **Không làm:** nhắn tin/chat, thông báo.
 - **Rủi ro:** vừa — lộ thông tin liên hệ là quyết định riêng tư; sai điều kiện thì rò dữ liệu → test âm bắt buộc cho mọi trạng thái trừ `accepted`.
+
+### S4-H — Củng cố đồng thời (đặt SAU `S4-06b`, trước khi triển khai production) — cỡ M (~250 dòng)
+- **Mục tiêu:** (1) áp dụng **Phương án D** xử lý deadlock MySQL (`1213`/`40001`): `DB::transaction` với tham số `attempts` thử lại, ánh xạ `503` JSON tiếng Việt khi kiệt số lần thử lại, ghi log cảnh báo mỗi lần thử lại, và bảo đảm mọi tác dụng phụ ngoài DB chạy sau commit; (2) rà soát và xử lý các điểm `lockForUpdate()` không phải PK / có nguy cơ gap lock đã phát hiện khi rà soát `backend/app` ở `S4-04`:
+  - `backend/app/Services/Raft/RaftService.php:143–148` (`supply_listings` theo `raft_id` + `status` + `ORDER BY id` — nguy cơ **Trung bình–Cao**).
+  - `backend/app/Services/Supply/SupplyImageService.php:43–48` (`supply_images` theo `listing_id` + `ORDER BY sort_order, id` — nguy cơ **Trung bình**, `supremum` gap lock khi 2 hộ cùng tải ảnh ở cuối bảng).
+  - `backend/app/Services/Supply/SupplyImageService.php:217–222` (`supply_images` `ORDER BY sort_order, id LIMIT 1 FOR UPDATE` — nguy cơ **Thấp–Trung bình**).
+  - `backend/app/Services/Farm/FarmService.php:54–57` (`farms.owner_user_id` UK chưa tồn tại — nguy cơ **Trung bình**, gap lock khi 2 hộ mới cùng tạo hồ sơ).
+  - `backend/app/Services/Verification/VerificationService.php:87–90` (`farms.owner_user_id` UK trên nhánh lỗi chưa có hộ — nguy cơ **Thấp**) và đối chiếu thứ tự khóa `verification_requests` ↔ `farms` tại dòng `215–227`/`270–282`.
 
 ---
 
@@ -383,7 +394,7 @@ Mặc định rate limit đề xuất (có căn cứ: bám mức đã dùng cho 
 | Rủi ro | Mức | Giảm thiểu |
 |---|---|---|
 | Hai thỏa thuận ở hai RFQ cùng tranh một lượng hàng (không giữ chỗ) | Cao | `S4-06a` kiểm tồn khi chấp nhận; `S5-01` kiểm lại dưới khóa và báo `409`; cân nhắc "giữ chỗ" nếu thực tế xảy ra nhiều (quyết định Sprint 5) |
-| Khóa sai thứ tự gây deadlock | Vừa | Thứ tự `rfqs → quotations → supply_listings` ghi trong ADR-0006; chạy song song thật mỗi lát |
+| Khóa sai thứ tự hoặc khóa khoảng gây deadlock | Vừa | Áp dụng 3 luật khóa `ADR-0006` §15 (`rfqs` PK → `supply_listings` PK → `quotations` PK, cấm `ORDER BY ... FOR UPDATE`), test `RfqLockContractTest`, chạy song song thật mỗi lát và củng cố retry ở `S4-H` |
 | Scheduler không chạy khi triển khai | Vừa | Endpoint tự kiểm hạn; checklist `R-04`/`R-05`; kiểm tra `schedule:list` trong test |
 | Đổi schema (`response_note`, `closed_note`, cột sinh) | Vừa | Chỉ khi Q-S4-9/10 được duyệt; migration mới (không sửa migration cũ), đồng bộ file `.sql` bằng commit `docs(schema)` riêng |
 | Lệch spec UI ↔ API (Mục 8) | Vừa | Vá spec trước `S4-07` (Quy tắc 8 ROADMAP: ưu tiên hợp đồng API thực tế) |

@@ -116,10 +116,20 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 3. **Phân biệt rõ tên hành động và trạng thái:** hành động `confirm` trên báo giá dẫn tới trạng thái **`accepted`** (chốt thỏa thuận thương lượng) và **tách bạch hoàn toàn** với `POST /api/v1/orders/{order}/confirm` ở Sprint 5.
 4. Đồng bộ lại đặc tả giao diện `docs/ui_spec_sprint4_*.md` thực hiện ở một commit `docs(ui-spec)` riêng **trước `S4-07`**, không làm trong `S4-04`.
 
-### 15. Kiến trúc khóa mutex trên `rfqs` & chiến lược xử lý Deadlock (`1213`) *(bổ sung 19/12/2026)*
+### 15. Kiến trúc khóa mutex trên `rfqs`, cấm khóa khoảng InnoDB & chiến lược Deadlock (`1213`) *(cập nhật thực chứng 19/12/2026)*
 
-1. **Lý do thiết kế khóa:** khóa dòng `rfqs` trước tiên (`lockForUpdate()`) đóng vai trò **mutex** cho mọi thao tác ghi trên cùng một RFQ, nên không cần dựa vào khóa khoảng (gap lock). **Giữ nguyên tuyệt đối** thứ tự khóa toàn cục `rfqs → quotations → supply_listings` (không thay đổi).
-2. **Chiến lược Deadlock cho `S4-04` (Phương án A):** chưa thêm retry transaction hay ánh xạ `503` trong `S4-04`, để bộ kiểm chứng đồng thời thật (3 kịch bản, mỗi kịch bản 20 vòng) phản ánh trung thực tuyệt đối có deadlock hay không. Nếu xuất hiện bất kỳ deadlock hay lỗi `500` nào phải dừng báo cáo ngay, không tự xử lý.
+1. **Ba luật khóa bắt buộc (áp dụng từ `S4-04` cho toàn bộ Sprint 4 và các lát sau):**
+   - **Luật 1 — Khóa dòng `rfqs` làm mutex trước mọi ghi:** mọi thao tác GHI vào `quotations` hoặc đổi trạng thái `rfqs` PHẢI giữ khóa dòng `rfqs` (`WHERE id = ? ... FOR UPDATE`) TRƯỚC tiên — kể cả lệnh hết hạn tự động ở `S4-05b` (xử lý từng RFQ theo lô ID, khóa dòng `rfqs` rồi mới cập nhật; **cấm** `UPDATE` hàng loạt theo điều kiện trên cả bảng).
+   - **Luật 2 — CẤM khóa đọc theo khoảng (gap lock):** `lockForUpdate()` / `sharedLock()` chỉ được dùng với điều kiện bằng (`=`) trên **khóa chính (PK)** hoặc **khóa duy nhất (UK)**; **CẤM** kết hợp `ORDER BY`, `LIMIT` hay điều kiện lọc trên cột thường. Trong `counterQuotation` (và `reject`/`confirm` sau này), bỏ hẳn truy vấn `ORDER BY version_no DESC LIMIT 1 FOR UPDATE`, khóa trực tiếp bản ghi `{quotation}` mục tiêu theo PK (`WHERE id = ? AND rfq_id = ? FOR UPDATE`) và dựa vào bất biến máy trạng thái (chỉ phiên bản mới nhất mới ở `status = 'sent'`), kèm chốt chặn DB `uq_quote_version` (`1062 → 409`).
+   - **Luật 3 — Thứ tự khóa toàn cục thống nhất:** **`rfqs` (PK) → `supply_listings` (PK) → `quotations` (chỉ theo PK)** (giữ nguyên thứ tự khóa của `submitInitialQuotation` làm chuẩn; không bao giờ khóa ngược chiều). Trong `counterQuotation`, khóa `supply_listings` theo PK ngay sau `rfqs`, sau đó khóa `{quotation}` mục tiêu theo PK, rồi mới kiểm tra lần lượt thứ tự ưu tiên báo lỗi `(i) → (viii)` (giữ nguyên `(i)..(v)` trước `(vi)..(viii)`).
+2. **Bài học thực chứng InnoDB (`supremum` gap lock trên `uq_quote_version`):**
+   - Trong đợt kiểm chứng đồng thời thật đầu tiên của `S4-04` trên MySQL `8.0.44` (`sc_lobster`), khi `counterQuotation` dùng `SELECT * FROM quotations WHERE rfq_id = ? ORDER BY version_no DESC LIMIT 1 FOR UPDATE` theo thứ tự `rfqs → quotations → supply_listings`, kịch bản hỗn hợp 3 luồng trên cùng tin đăng phát sinh **17/20 vòng deadlock (`SQLSTATE[40001]`, mã lỗi `1213`)** tại `submitInitialQuotation` (`INSERT INTO quotations`).
+   - Tóm tắt `SHOW ENGINE INNODB STATUS` (`LATEST DETECTED DEADLOCK`, `2026-12-19 16:52:56`):
+     - `TX (1)` (`counterQuotation`, `rfq_id = 320`): **HOLDS** `lock_mode X` trên index `uq_quote_version` của `quotations` gồm cả **`supremum pseudo-record`** (khóa khoảng cuối bảng `(320, +∞)`) → **WAITING FOR** `lock_mode X` trên `PRIMARY` của `supply_listings.id = 229`.
+     - `TX (2)` (`submitInitialQuotation`, `rfq_id = 321`): **HOLDS** `lock_mode X` trên `PRIMARY` của `supply_listings.id = 229` → **WAITING FOR** `lock_mode X insert intention` trên **`supremum`** của `uq_quote_version` để chèn `(rfq_id = 321, version_no = 1)`.
+     - InnoDB rollback `TX (2)`. Ngoài vòng khóa với `supply_listings`, truy vấn `ORDER BY ... FOR UPDATE` ở cuối bảng `quotations` còn có thể làm 2 lệnh `counter` trên 2 RFQ khác nhau ở cuối bảng (dù khác tin đăng) tự deadlock nhau trên `supremum`.
+   - Sau khi bỏ `ORDER BY ... FOR UPDATE` và thống nhất thứ tự khóa `rfqs (PK) → supply_listings (PK) → quotations (PK)`, chạy lại kiểm chứng đồng thời thật **7 tổ hợp × 30 vòng = 210 vòng** (kể cả hỗn hợp 3 luồng cùng tin đăng và 2 `counter` song song ở cuối bảng cùng/khác tin đăng) đạt **0 deadlock, 0 lỗi 500**, được bảo vệ lâu dài bởi test hợp đồng khóa tự động (`RfqLockContractTest` dùng `DB::listen`).
+3. **Chiến lược Deadlock cho `S4-04` (Phương án A):** giữ nguyên chưa thêm retry transaction hay ánh xạ `503` trong `S4-04` để kiểm chứng đồng thời phản ánh trung thực tuyệt đối. Phương án D tiếp tục đặt ở lát riêng `S4-H` sau `S4-06b`.
 
 ## Phương án đã loại (Rejected Alternatives)
 
@@ -164,7 +174,7 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 
 | Lát / hạng mục | Nội dung đã chốt | Thời điểm thực hiện |
 |---|---|---|
-| `S4-H`: củng cố đồng thời | Áp dụng **Phương án D** xử lý deadlock MySQL (`1213`/`40001`): `DB::transaction` với tham số `attempts` thử lại + ánh xạ `503` JSON tiếng Việt khi kiệt số lần thử lại + ghi log cảnh báo mỗi lần thử lại + bảo đảm mọi tác dụng phụ ngoài DB chạy sau commit | **SAU `S4-06b`**, trước khi triển khai production |
+| `S4-H`: củng cố đồng thời | Áp dụng **Phương án D** xử lý deadlock MySQL (`1213`/`40001`): `DB::transaction` với tham số `attempts` thử lại + ánh xạ `503` JSON tiếng Việt khi kiệt số lần thử lại + ghi log cảnh báo mỗi lần thử lại + bảo đảm mọi tác dụng phụ ngoài DB chạy sau commit. **Đồng thời rà soát và xử lý 5 điểm `lockForUpdate()` không phải PK / có nguy cơ gap lock đã phát hiện trong đợt rà soát `S4-04`:** (1) `RaftService.php:143–148` (`supply_listings` theo `raft_id`+`status`+`ORDER BY id` — Trung bình–Cao), (2) `SupplyImageService.php:43–48` (`supply_images` theo `listing_id`+`ORDER BY` — Trung bình, `supremum` gap lock), (3) `SupplyImageService.php:217–222` (`supply_images` `ORDER BY ... LIMIT 1 FOR UPDATE` — Thấp–Trung bình), (4) `FarmService.php:54–57` (`farms.owner_user_id` UK chưa tồn tại gây gap lock — Trung bình), (5) `VerificationService.php:87–90` (`farms.owner_user_id` UK khi thiếu hộ — Thấp) & kiểm tra thứ tự khóa `verification_requests` ↔ `farms` ở dòng `215–227`/`270–282` | **SAU `S4-06b`**, trước khi triển khai production |
 
 **Câu hỏi chưa trả lời (chủ dự án sẽ trả lời trước khi lát bị chặn bắt đầu):**
 
