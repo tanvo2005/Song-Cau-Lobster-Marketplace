@@ -270,6 +270,9 @@ CREATE TABLE rfqs (
   status              VARCHAR(15) NOT NULL DEFAULT 'new',
   active_buyer_listing_key VARCHAR(45) GENERATED ALWAYS AS (IF(status IN ('sent','responding','quoted'), CONCAT(buyer_id, ':', listing_id), NULL)) STORED NULL, -- bổ sung S4-01b (ADR-0006, migration 2026_12_17_000001)
   sent_at             DATETIME NULL,
+  closed_by           BIGINT UNSIGNED NULL,                  -- bổ sung S4-05a (ADR-0006, migration 2026_12_19_000001); NULL khi expired do hệ thống hoặc accepted
+  close_reason        VARCHAR(500) NULL,                     -- bổ sung S4-05a (ADR-0006, migration 2026_12_19_000001)
+  closed_at           DATETIME NULL,                         -- bổ sung S4-05a (ADR-0006, migration 2026_12_19_000001)
   created_at          TIMESTAMP NULL,
   updated_at          TIMESTAMP NULL,
   PRIMARY KEY (id),
@@ -283,6 +286,7 @@ CREATE TABLE rfqs (
   CONSTRAINT fk_rfq_farm    FOREIGN KEY (seller_farm_id) REFERENCES farms (id),
   CONSTRAINT fk_rfq_species FOREIGN KEY (species_id)     REFERENCES lobster_species (id),
   CONSTRAINT fk_rfq_size    FOREIGN KEY (size_grade_id)  REFERENCES size_grades (id),
+  CONSTRAINT fk_rfq_closer  FOREIGN KEY (closed_by)      REFERENCES users (id), -- bổ sung S4-05a (ADR-0006, migration 2026_12_19_000001)
   CONSTRAINT ck_rfq_status  CHECK (status IN ('new','sent','responding','quoted','accepted','rejected','expired','cancelled')),
   CONSTRAINT ck_rfq_qty     CHECK (requested_quantity_kg > 0),
   CONSTRAINT ck_rfq_target_price CHECK (target_unit_price IS NULL OR target_unit_price > 0)  -- bổ sung S4-01 (đã đồng bộ migration 2026_12_16_000001)
@@ -306,6 +310,7 @@ CREATE TABLE quotations (
   accepted_rfq_id   BIGINT UNSIGNED GENERATED ALWAYS AS (IF(status = 'accepted', rfq_id, NULL)) STORED NULL, -- bổ sung S4-03a (ADR-0006, Q-S4-10, migration 2026_12_17_000002)
   responded_by      BIGINT UNSIGNED NULL,
   responded_at      DATETIME NULL,
+  reject_reason     VARCHAR(500) NULL,                       -- bổ sung S4-05a (ADR-0006, Q-S4-9, migration 2026_12_19_000001)
   created_at        TIMESTAMP NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_quote_version (rfq_id, version_no),
