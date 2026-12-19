@@ -18,6 +18,9 @@ enum AuditAction: string
     case ListingHide = 'listing.hide';
     case ListingUnhide = 'listing.unhide';
     case RfqCreate = 'rfq.create';
+    case RfqReject = 'rfq.reject';
+    case RfqCancel = 'rfq.cancel';
     case QuotationCreate = 'quotation.create';
     case QuotationCounter = 'quotation.counter';
+    case QuotationReject = 'quotation.reject';
 }

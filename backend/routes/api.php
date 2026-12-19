@@ -92,10 +92,16 @@ Route::get('/v1/rfqs/{rfq}', [RfqController::class, 'show'])
 
 Route::post('/v1/rfqs', [RfqController::class, 'store'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER', 'throttle:rfq-create']);
+Route::post('/v1/rfqs/{rfq}/reject', [RfqController::class, 'reject'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:rfq-action']);
+Route::post('/v1/rfqs/{rfq}/cancel', [RfqController::class, 'cancel'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER', 'throttle:rfq-action']);
 Route::post('/v1/rfqs/{rfq}/quotations', [QuotationController::class, 'store'])
     ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:rfq-negotiate']);
 Route::post('/v1/quotations/{quotation}/counter', [QuotationController::class, 'counter'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-negotiate']);
+Route::post('/v1/quotations/{quotation}/reject', [QuotationController::class, 'reject'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-action']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])

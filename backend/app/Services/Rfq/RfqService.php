@@ -9,12 +9,15 @@ use App\Data\Rfq\CreateRfqData;
 use App\Data\Rfq\ListRfqsFilterData;
 use App\Enums\AuditAction;
 use App\Enums\AuditEntityType;
+use App\Enums\QuotationSide;
+use App\Enums\QuotationStatus;
 use App\Enums\RfqStatus;
 use App\Enums\RoleCode;
 use App\Enums\SupplyListingStatus;
 use App\Exceptions\Domain\BusinessConflictException;
 use App\Exceptions\Domain\ResourceNotFoundException;
 use App\Models\Farm;
+use App\Models\Quotation;
 use App\Models\Rfq;
 use App\Models\SizeGrade;
 use App\Models\SupplyListing;
@@ -27,7 +30,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 final class RfqService
 {
@@ -116,6 +121,268 @@ final class RfqService
         }
 
         return $rfq;
+    }
+
+    /**
+     * Nạp đầy đủ quan hệ chi tiết cho RfqDetailResource (chống N+1 và giữ lịch sử khi listing/farm/user xóa mềm).
+     */
+    public function loadDetailForUser(Rfq $rfq, User $user): Rfq
+    {
+        $user->loadMissing('role');
+
+        if ($user->hasRole(RoleCode::Trader)) {
+            return $rfq->load([
+                'listing' => static function (BelongsTo $relation): void {
+                    $relation->withTrashed()->with('area');
+                },
+                'species',
+                'sizeGrade',
+                'quotations.proposer',
+                'sellerFarm' => static function (BelongsTo $relation): void {
+                    $relation->withTrashed()->with('area');
+                },
+            ]);
+        }
+
+        return $rfq->load([
+            'listing' => static function (BelongsTo $relation): void {
+                $relation->withTrashed()->with('area');
+            },
+            'species',
+            'sizeGrade',
+            'quotations.proposer',
+            'buyer' => static function (BelongsTo $relation): void {
+                $relation->withTrashed()->with('traderProfile');
+            },
+        ]);
+    }
+
+    /**
+     * Hộ nuôi từ chối RFQ đang ở trạng thái sent (chưa có báo giá V1 — Q-S4-15, Q-S4-5(c)).
+     * Chỉ khóa dòng rfqs theo PK (không khóa supply_listings).
+     */
+    public function rejectRfq(
+        User $farmer,
+        string $rawRfqId,
+        string $reason,
+        ?string $ipAddress = null,
+    ): Rfq {
+        $rfqId = $this->parsePositiveIdOrFail($rawRfqId);
+
+        $farmId = Farm::withTrashed()
+            ->where('owner_user_id', $farmer->id)
+            ->value('id');
+
+        if ($farmId === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        /** @var Rfq $rfq */
+        $rfq = DB::transaction(function () use ($farmer, $rfqId, $farmId, $reason, $ipAddress): Rfq {
+            // Luật khóa ADR-0006 §15: câu đầu tiên là khóa dòng rfqs theo PK; không khóa supply_listings theo Q-S4-5(c).
+            $rfq = Rfq::query()
+                ->whereKey($rfqId)
+                ->where('seller_farm_id', (int) $farmId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($rfq === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            $now = now();
+
+            // Thứ tự báo lỗi 409 cố định: (i) không ở trạng thái sent -> (ii) quá hạn expires_at <= now
+            if ($rfq->status !== RfqStatus::Sent) {
+                throw new BusinessConflictException(__('rfq.not_awaiting_initial_response'));
+            }
+
+            if ($rfq->expires_at !== null && $rfq->expires_at->lte($now)) {
+                throw new BusinessConflictException(__('rfq.expired_reject'));
+            }
+
+            $previousStatus = $rfq->status->value;
+
+            $rfq->status = RfqStatus::Rejected;
+            $rfq->closed_by = $farmer->id;
+            $rfq->close_reason = $reason;
+            $rfq->closed_at = $now;
+            $rfq->save();
+
+            // Không lưu lý do (văn bản tự do) vào audit_logs
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::RfqReject,
+                entityType: AuditEntityType::Rfq,
+                entityId: $rfq->id,
+                actorUserId: $farmer->id,
+                oldValues: [
+                    'status' => $previousStatus,
+                ],
+                newValues: [
+                    'status' => RfqStatus::Rejected->value,
+                ],
+                ipAddress: $ipAddress,
+            ));
+
+            return $rfq;
+        });
+
+        return $this->loadDetailForUser($rfq, $farmer);
+    }
+
+    /**
+     * Thương lái hủy RFQ đang hoạt động (sent/quoted/responding — Q-S4-5(c), Q-S4-11).
+     * Đóng báo giá đang sent (nếu có) thành rejected (của hộ nuôi) hoặc withdrawn (của chính thương lái)
+     * trong cùng transaction để giữ bất biến: RFQ kết thúc không còn quotation sent.
+     */
+    public function cancelRfq(
+        User $buyer,
+        string $rawRfqId,
+        ?string $reason,
+        ?string $ipAddress = null,
+    ): Rfq {
+        $rfqId = $this->parsePositiveIdOrFail($rawRfqId);
+
+        /** @var Rfq $rfq */
+        $rfq = DB::transaction(function () use ($buyer, $rfqId, $reason, $ipAddress): Rfq {
+            // Luật khóa ADR-0006 §15: câu đầu tiên là khóa dòng rfqs theo PK (mutex);
+            // không khóa supply_listings theo Q-S4-5(c).
+            $rfq = Rfq::query()
+                ->whereKey($rfqId)
+                ->where('buyer_id', $buyer->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($rfq === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            $now = now();
+
+            // Thứ tự báo lỗi 409 cố định: (i) RFQ đã kết thúc -> (ii) quá hạn theo mốc hiện hành (Q-S4-11)
+            if (
+                $rfq->status !== RfqStatus::Sent
+                && $rfq->status !== RfqStatus::Quoted
+                && $rfq->status !== RfqStatus::Responding
+            ) {
+                throw new BusinessConflictException(__('rfq.already_terminal_cancel'));
+            }
+
+            $previousStatus = $rfq->status->value;
+            $activeQuotationId = null;
+            $newQuotationStatus = null;
+
+            if ($rfq->status === RfqStatus::Sent) {
+                if ($rfq->expires_at !== null && $rfq->expires_at->lte($now)) {
+                    throw new BusinessConflictException(__('rfq.expired_cancel'));
+                }
+            } else {
+                // An toàn đọc thường (không khóa) tìm id báo giá sent:
+                // mọi thao tác ghi quotations/rfqs đều giữ khóa dòng rfqs trước tiên (mutex),
+                // và không có truy vấn đọc thường nào trước khóa rfqs nên ReadView InnoDB luôn nhìn thấy
+                // bản ghi mới nhất đã commit mà không tạo gap lock / supremum lock trên quotations.
+                $foundActiveId = Quotation::query()
+                    ->where('rfq_id', $rfq->id)
+                    ->where('status', QuotationStatus::Sent->value)
+                    ->value('id');
+
+                if ($foundActiveId === null) {
+                    Log::error('RFQ cancel invariant violation: missing active sent quotation for negotiating RFQ.', [
+                        'rfq_id' => $rfq->id,
+                        'rfq_status' => $rfq->status->value,
+                        'actor_user_id' => $buyer->id,
+                    ]);
+
+                    throw new LogicException('Invariant violation: negotiating RFQ is missing an active sent quotation.');
+                }
+
+                $activeQuotation = Quotation::query()
+                    ->whereKey((int) $foundActiveId)
+                    ->where('rfq_id', $rfq->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                // Kiểm tra lại bất biến ngay sau khi khóa theo PK (không được bỏ qua nếu lệch)
+                if (
+                    $activeQuotation === null
+                    || $activeQuotation->rfq_id !== $rfq->id
+                    || $activeQuotation->status !== QuotationStatus::Sent
+                ) {
+                    Log::error('RFQ cancel invariant violation: locked quotation state mismatch.', [
+                        'rfq_id' => $rfq->id,
+                        'quotation_id' => (int) $foundActiveId,
+                        'quotation_status' => $activeQuotation?->status->value,
+                        'actor_user_id' => $buyer->id,
+                    ]);
+
+                    throw new LogicException('Invariant violation: locked quotation is not in sent status for this RFQ.');
+                }
+
+                // Q-S4-11: khi RFQ đã có báo giá (quoted/responding), chỉ kiểm quotation.valid_until
+                if ($activeQuotation->valid_until !== null && $activeQuotation->valid_until->lte($now)) {
+                    throw new BusinessConflictException(__('rfq.expired_cancel'));
+                }
+
+                $targetQuotationStatus = $activeQuotation->proposer_side === QuotationSide::Buyer
+                    ? QuotationStatus::Withdrawn
+                    : QuotationStatus::Rejected;
+
+                $activeQuotation->status = $targetQuotationStatus;
+                $activeQuotation->responded_by = $buyer->id;
+                $activeQuotation->responded_at = $now;
+                $activeQuotation->reject_reason = null;
+                $activeQuotation->save();
+
+                $activeQuotationId = $activeQuotation->id;
+                $newQuotationStatus = $targetQuotationStatus->value;
+            }
+
+            $rfq->status = RfqStatus::Cancelled;
+            $rfq->closed_by = $buyer->id;
+            $rfq->close_reason = $reason;
+            $rfq->closed_at = $now;
+            $rfq->save();
+
+            // Không lưu lý do hủy (văn bản tự do) vào audit_logs
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::RfqCancel,
+                entityType: AuditEntityType::Rfq,
+                entityId: $rfq->id,
+                actorUserId: $buyer->id,
+                oldValues: [
+                    'status' => $previousStatus,
+                    'active_quotation_id' => $activeQuotationId,
+                    'active_quotation_status' => $activeQuotationId !== null ? QuotationStatus::Sent->value : null,
+                ],
+                newValues: [
+                    'status' => RfqStatus::Cancelled->value,
+                    'active_quotation_id' => $activeQuotationId,
+                    'active_quotation_status' => $newQuotationStatus,
+                ],
+                ipAddress: $ipAddress,
+            ));
+
+            return $rfq;
+        });
+
+        return $this->loadDetailForUser($rfq, $buyer);
+    }
+
+    private function parsePositiveIdOrFail(string $rawId): int
+    {
+        if (preg_match('/^[1-9]\d*$/', $rawId) !== 1) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $validatedId = filter_var($rawId, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+
+        if ($validatedId === false) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        return (int) $validatedId;
     }
 
     /**

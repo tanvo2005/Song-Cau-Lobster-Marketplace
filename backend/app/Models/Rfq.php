@@ -28,6 +28,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $note
  * @property RfqStatus $status
  * @property Carbon|null $sent_at
+ * @property int|null $closed_by
+ * @property string|null $close_reason
+ * @property Carbon|null $closed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read SupplyListing|null $listing
@@ -40,7 +43,8 @@ use Illuminate\Support\Carbon;
  */
 class Rfq extends Model
 {
-    // code, buyer_id, seller_farm_id, species_id, status, sent_at và expires_at do hệ thống quản lý, không cho mass-assign.
+    // code, buyer_id, seller_farm_id, species_id, status, sent_at, expires_at,
+    // closed_by, close_reason và closed_at do hệ thống quản lý, không cho mass-assign.
     protected $fillable = [
         'listing_id',
         'size_grade_id',
@@ -67,6 +71,8 @@ class Rfq extends Model
             'expires_at' => 'datetime',
             'status' => RfqStatus::class,
             'sent_at' => 'datetime',
+            'closed_by' => 'integer',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -126,6 +132,19 @@ class Rfq extends Model
     {
         return $this->hasOne(Quotation::class, 'rfq_id')
             ->ofMany('version_no', 'max');
+    }
+
+    /**
+     * Phía đã đóng yêu cầu (rejected/cancelled), suy ra từ closed_by để không lộ user id trong Resource.
+     * Trả null nếu chưa đóng hoặc hệ thống đóng tự động (expired, closed_by = NULL).
+     */
+    public function resolveClosedBySide(): ?string
+    {
+        if ($this->closed_by === null) {
+            return null;
+        }
+
+        return $this->closed_by === $this->buyer_id ? 'buyer' : 'seller';
     }
 
     /**

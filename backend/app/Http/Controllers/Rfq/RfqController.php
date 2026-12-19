@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Rfq;
 
+use App\Http\Requests\Rfq\CancelRfqRequest;
 use App\Http\Requests\Rfq\ListRfqsRequest;
+use App\Http\Requests\Rfq\RejectRfqOrQuotationRequest;
 use App\Http\Requests\Rfq\StoreRfqRequest;
 use App\Http\Resources\Rfq\RfqDetailResource;
 use App\Http\Resources\Rfq\RfqResource;
@@ -64,5 +66,49 @@ final class RfqController
             ->additional(['message' => __('rfq.created')])
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    public function reject(
+        RejectRfqOrQuotationRequest $request,
+        string $rfq,
+        RfqService $rfqService,
+    ): JsonResponse {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            throw new RuntimeException('Authenticated user is required.');
+        }
+
+        $rejected = $rfqService->rejectRfq(
+            farmer: $user,
+            rawRfqId: $rfq,
+            reason: $request->trimmedReason(),
+            ipAddress: $request->ip(),
+        );
+
+        return (new RfqDetailResource($rejected))
+            ->additional(['message' => __('rfq.rejected')])
+            ->response();
+    }
+
+    public function cancel(
+        CancelRfqRequest $request,
+        string $rfq,
+        RfqService $rfqService,
+    ): JsonResponse {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            throw new RuntimeException('Authenticated user is required.');
+        }
+
+        $cancelled = $rfqService->cancelRfq(
+            buyer: $user,
+            rawRfqId: $rfq,
+            reason: $request->trimmedReason(),
+            ipAddress: $request->ip(),
+        );
+
+        return (new RfqDetailResource($cancelled))
+            ->additional(['message' => __('rfq.cancelled')])
+            ->response();
     }
 }

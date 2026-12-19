@@ -32,6 +32,7 @@ final class QuotationService
 
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly RfqService $rfqService,
     ) {}
 
     public function submitInitialQuotation(
@@ -352,6 +353,132 @@ final class QuotationService
         });
 
         return $newQuotation->load('proposer');
+    }
+
+    /**
+     * Bên nhận từ chối phiên bản báo giá hiện hành (Q-S4-3, Q-S4-5(c), Q-S4-11, Q-S4-16).
+     * Chỉ khóa rfqs PK -> quotations PK (không khóa supply_listings).
+     * Ghi lý do từ chối vào CẢ quotations.reject_reason và rfqs.close_reason trong cùng transaction.
+     */
+    public function rejectQuotation(
+        User $user,
+        string $rawQuotationId,
+        string $reason,
+        ?string $ipAddress = null,
+    ): Rfq {
+        $quotationId = $this->parsePositiveIdOrFail($rawQuotationId);
+
+        // Chỉ đọc cột bất biến rfq_id ngoài transaction để biết dòng rfqs cần khóa mutex đầu tiên
+        $rfqId = Quotation::query()
+            ->whereKey($quotationId)
+            ->value('rfq_id');
+
+        if ($rfqId === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $user->loadMissing('role');
+        $isTrader = $user->hasRole(RoleCode::Trader);
+        $callerSide = $isTrader ? QuotationSide::Buyer : QuotationSide::Seller;
+
+        $farmId = null;
+        if (! $isTrader) {
+            $farmId = Farm::withTrashed()
+                ->where('owner_user_id', $user->id)
+                ->value('id');
+
+            if ($farmId === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+        }
+
+        /** @var Rfq $rfq */
+        $rfq = DB::transaction(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $reason, $ipAddress): Rfq {
+            // Luật khóa ADR-0006 §15: rfqs PK -> quotations PK (không khóa supply_listings theo Q-S4-5(c))
+            $rfqQuery = Rfq::query()->whereKey((int) $rfqId);
+            if ($isTrader) {
+                $rfqQuery->where('buyer_id', $user->id);
+            } else {
+                $rfqQuery->where('seller_farm_id', (int) $farmId);
+            }
+
+            $rfq = $rfqQuery->lockForUpdate()->first();
+            if ($rfq === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            $now = now();
+
+            // Thứ tự kiểm tra 409 cố định:
+            // (i) RFQ không còn thương lượng
+            if ($rfq->status !== RfqStatus::Quoted && $rfq->status !== RfqStatus::Responding) {
+                throw new BusinessConflictException(__('rfq.not_in_negotiation'));
+            }
+
+            $target = Quotation::query()
+                ->whereKey($quotationId)
+                ->where('rfq_id', $rfq->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($target === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            // (ii) Bất biến máy trạng thái: chỉ phiên bản mới nhất mới ở trạng thái sent (Q-S4-16)
+            if ($target->status !== QuotationStatus::Sent) {
+                throw new BusinessConflictException(__('rfq.quotation_outdated'));
+            }
+
+            // (iii) Sai lượt (bên gửi không được tự từ chối phiên bản của mình)
+            $expectedRfqStatus = $callerSide === QuotationSide::Buyer ? RfqStatus::Quoted : RfqStatus::Responding;
+            if ($target->proposer_side === $callerSide || $rfq->status !== $expectedRfqStatus) {
+                throw new BusinessConflictException(__('rfq.not_your_turn'));
+            }
+
+            // (iv) Quá hạn theo RÀNG BUỘC Q-S4-11 (chỉ kiểm quotation.valid_until, KHÔNG kiểm rfqs.expires_at)
+            if ($target->valid_until !== null && $target->valid_until->lte($now)) {
+                throw new BusinessConflictException(__('rfq.quotation_expired_reject'));
+            }
+
+            $previousRfqStatus = $rfq->status->value;
+
+            $target->status = QuotationStatus::Rejected;
+            $target->responded_by = $user->id;
+            $target->responded_at = $now;
+            $target->reject_reason = $reason;
+            $target->save();
+
+            $rfq->status = RfqStatus::Rejected;
+            $rfq->closed_by = $user->id;
+            $rfq->close_reason = $reason;
+            $rfq->closed_at = $now;
+            $rfq->save();
+
+            // Không lưu lý do (văn bản tự do) vào audit_logs
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::QuotationReject,
+                entityType: AuditEntityType::Quotation,
+                entityId: $target->id,
+                actorUserId: $user->id,
+                oldValues: [
+                    'status' => QuotationStatus::Sent->value,
+                    'rfq_status' => $previousRfqStatus,
+                ],
+                newValues: [
+                    'rfq_id' => $rfq->id,
+                    'version_no' => $target->version_no,
+                    'proposer_side' => $target->proposer_side->value,
+                    'status' => QuotationStatus::Rejected->value,
+                    'rfq_status' => RfqStatus::Rejected->value,
+                ],
+                ipAddress: $ipAddress,
+            ));
+
+            return $rfq;
+        });
+
+        return $this->rfqService->loadDetailForUser($rfq, $user);
     }
 
     private function isIdenticalCommercialProposal(Quotation $previous, SubmitQuotationData $candidate): bool

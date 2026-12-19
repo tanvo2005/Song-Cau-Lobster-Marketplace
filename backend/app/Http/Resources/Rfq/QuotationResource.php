@@ -44,6 +44,7 @@ final class QuotationResource extends JsonResource
                 'full_name' => $proposer->full_name,
             ],
             'responded_at' => $quotation->responded_at?->toISOString(),
+            'reject_reason' => $quotation->reject_reason,
             'created_at' => $quotation->created_at?->toISOString(),
         ];
     }

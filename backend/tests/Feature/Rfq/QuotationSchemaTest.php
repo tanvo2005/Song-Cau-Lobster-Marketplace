@@ -49,6 +49,7 @@ final class QuotationSchemaTest extends TestCase
             'accepted_rfq_id',
             'responded_by',
             'responded_at',
+            'reject_reason',
             'created_at',
         ]));
         $this->assertFalse(Schema::hasColumn('quotations', 'updated_at'));
@@ -66,7 +67,7 @@ final class QuotationSchemaTest extends TestCase
             $colMap[$col->COLUMN_NAME] = $col;
         }
 
-        $this->assertCount(17, $colMap);
+        $this->assertCount(18, $colMap);
         $this->assertSame('smallint', strtolower($colMap['version_no']->DATA_TYPE));
         $this->assertSame('NO', strtoupper($colMap['version_no']->IS_NULLABLE));
 

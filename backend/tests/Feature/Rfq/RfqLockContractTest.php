@@ -18,6 +18,7 @@ use App\Models\SizeGrade;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Rfq\QuotationService;
+use App\Services\Rfq\RfqService;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -143,6 +144,113 @@ class RfqLockContractTest extends TestCase
         );
     }
 
+    public function test_reject_quotation_obeys_global_lock_contract_without_locking_supply_listing(): void
+    {
+        $ctx = $this->createFixture();
+        $rfqId = $this->insertRfq('RFQ-20261219-LCK003', $ctx['listing'], $ctx['trader'], RfqStatus::Sent);
+
+        /** @var QuotationService $quotationService */
+        $quotationService = $this->app->make(QuotationService::class);
+
+        $v1 = $quotationService->submitInitialQuotation(
+            farmer: $ctx['farmer'],
+            rawRfqId: (string) $rfqId,
+            data: new SubmitQuotationData(
+                unitPrice: 1500000,
+                quantityKg: '30.000',
+                deliveryTerms: null,
+                paymentTerms: null,
+                deliveryDate: null,
+                note: null,
+            ),
+            ipAddress: '127.0.0.1',
+        );
+
+        $sqlLog = $this->captureSql(function () use ($quotationService, $ctx, $v1): void {
+            $quotationService->rejectQuotation(
+                user: $ctx['trader'],
+                rawQuotationId: (string) $v1->id,
+                reason: 'Giá không phù hợp ngân sách.',
+                ipAddress: '127.0.0.1',
+            );
+        });
+
+        $this->assertRfqWriteLockContract(
+            capturedSql: $sqlLog,
+            operationName: 'QuotationService::rejectQuotation',
+            expectsSupplyListingLock: false,
+            expectsQuotationPkLock: true,
+            forbidsSupplyListingLock: true,
+        );
+    }
+
+    public function test_reject_rfq_and_cancel_rfq_obey_global_lock_contract_and_plain_select_runs_after_rfq_lock(): void
+    {
+        $ctx = $this->createFixture();
+
+        /** @var RfqService $rfqService */
+        $rfqService = $this->app->make(RfqService::class);
+        /** @var QuotationService $quotationService */
+        $quotationService = $this->app->make(QuotationService::class);
+
+        // 1. rejectRfq (ở trạng thái sent): chỉ khóa rfqs PK, không khóa supply_listings/quotations
+        $rfq1Id = $this->insertRfq('RFQ-20261219-LCK004', $ctx['listing'], $ctx['trader'], RfqStatus::Sent);
+        $rejectRfqSql = $this->captureSql(function () use ($rfqService, $ctx, $rfq1Id): void {
+            $rfqService->rejectRfq(
+                farmer: $ctx['farmer'],
+                rawRfqId: (string) $rfq1Id,
+                reason: 'Hộ tạm ngưng thu hoạch tuần này.',
+                ipAddress: '127.0.0.1',
+            );
+        });
+
+        $this->assertRfqWriteLockContract(
+            capturedSql: $rejectRfqSql,
+            operationName: 'RfqService::rejectRfq',
+            expectsSupplyListingLock: false,
+            expectsQuotationPkLock: false,
+            forbidsSupplyListingLock: true,
+        );
+
+        // 2. cancelRfq (ở trạng thái quoted có V1 sent):
+        //    (a) câu đầu tiên trong transaction là khóa rfqs PK
+        //    (b) câu đọc thường quotations (không khóa) chạy SAU khi đã giữ khóa rfqs
+        //    (c) sau đó mới khóa đúng 1 bản ghi quotation theo PK (`where quotations.id = ? ... for update`)
+        //    (d) không khóa supply_listings, không UPDATE hàng loạt
+        $rfq2Id = $this->insertRfq('RFQ-20261219-LCK005', $ctx['listing'], $ctx['trader'], RfqStatus::Sent);
+        $quotationService->submitInitialQuotation(
+            farmer: $ctx['farmer'],
+            rawRfqId: (string) $rfq2Id,
+            data: new SubmitQuotationData(
+                unitPrice: 1480000,
+                quantityKg: '30.000',
+                deliveryTerms: null,
+                paymentTerms: null,
+                deliveryDate: null,
+                note: null,
+            ),
+            ipAddress: '127.0.0.1',
+        );
+
+        $cancelSql = $this->captureSql(function () use ($rfqService, $ctx, $rfq2Id): void {
+            $rfqService->cancelRfq(
+                buyer: $ctx['trader'],
+                rawRfqId: (string) $rfq2Id,
+                reason: 'Đổi kế hoạch thu mua.',
+                ipAddress: '127.0.0.1',
+            );
+        });
+
+        $this->assertRfqWriteLockContract(
+            capturedSql: $cancelSql,
+            operationName: 'RfqService::cancelRfq',
+            expectsSupplyListingLock: false,
+            expectsQuotationPkLock: true,
+            forbidsSupplyListingLock: true,
+            requirePlainQuotationSelectAfterRfqLock: true,
+        );
+    }
+
     /**
      * @param  callable(): void  $callback
      * @return list<string>
@@ -179,9 +287,13 @@ class RfqLockContractTest extends TestCase
         string $operationName,
         bool $expectsSupplyListingLock,
         bool $expectsQuotationPkLock,
+        bool $forbidsSupplyListingLock = false,
+        bool $requirePlainQuotationSelectAfterRfqLock = false,
     ): void {
         $lockQueries = [];
         $firstWriteIndex = null;
+        $firstPlainQuotationSelectIndex = null;
+        $firstQuotationPkLockIndex = null;
 
         foreach ($capturedSql as $idx => $sql) {
             $normalized = strtolower(preg_replace('/\s+/', ' ', trim($sql)) ?? $sql);
@@ -195,11 +307,29 @@ class RfqLockContractTest extends TestCase
                 $firstWriteIndex = $idx;
             }
 
-            if (
-                str_contains($normalized, 'for update')
+            // Cấm UPDATE hàng loạt trên quotations không theo PK (`where `id` = ?`)
+            if (preg_match('/^update\s+`?quotations`?/', $normalized) === 1) {
+                $this->assertMatchesRegularExpression(
+                    '/where\s+`?id`?\s*=\s*\?/',
+                    $normalized,
+                    "{$operationName}: cấm UPDATE hàng loạt trên quotations, chỉ cập nhật theo PK: {$normalized}"
+                );
+            }
+
+            $isLocking = str_contains($normalized, 'for update')
                 || str_contains($normalized, 'lock in share mode')
-                || str_contains($normalized, 'for share')
+                || str_contains($normalized, 'for share');
+
+            if (
+                ! $isLocking
+                && $firstPlainQuotationSelectIndex === null
+                && str_contains($normalized, 'from `quotations`')
+                && str_contains($normalized, '`status` = ?')
             ) {
+                $firstPlainQuotationSelectIndex = $idx;
+            }
+
+            if ($isLocking) {
                 $lockQueries[] = ['index' => $idx, 'sql' => $normalized];
             }
         }
@@ -255,6 +385,9 @@ class RfqLockContractTest extends TestCase
             } elseif (str_contains($sql, 'from `quotations`')) {
                 $rank = 3;
                 $sawQuotationLock = true;
+                if ($firstQuotationPkLockIndex === null) {
+                    $firstQuotationPkLockIndex = $lock['index'];
+                }
                 // (c) Mọi câu khóa trên quotations phải có dạng where `quotations`.`id` = ?
                 $this->assertMatchesRegularExpression(
                     '/where `quotations`\.`id` = \?/',
@@ -277,8 +410,30 @@ class RfqLockContractTest extends TestCase
             $this->assertTrue($sawSupplyListingLock, "{$operationName}: kỳ vọng có khóa supply_listings theo PK.");
         }
 
+        if ($forbidsSupplyListingLock) {
+            $this->assertFalse($sawSupplyListingLock, "{$operationName}: không được khóa supply_listings theo Q-S4-5(c).");
+        }
+
         if ($expectsQuotationPkLock) {
             $this->assertTrue($sawQuotationLock, "{$operationName}: kỳ vọng có khóa quotations theo PK.");
+        }
+
+        if ($requirePlainQuotationSelectAfterRfqLock) {
+            $this->assertNotNull(
+                $firstPlainQuotationSelectIndex,
+                "{$operationName}: phải có truy vấn đọc thường (không khóa) để tìm id báo giá sent."
+            );
+            $this->assertGreaterThan(
+                $firstLock['index'],
+                $firstPlainQuotationSelectIndex,
+                "{$operationName}: truy vấn đọc thường quotations phải chạy SAU khi đã giữ khóa rfqs."
+            );
+            $this->assertNotNull($firstQuotationPkLockIndex);
+            $this->assertGreaterThan(
+                $firstPlainQuotationSelectIndex,
+                $firstQuotationPkLockIndex,
+                "{$operationName}: khóa quotations theo PK phải chạy SAU khi tìm được id."
+            );
         }
     }
 

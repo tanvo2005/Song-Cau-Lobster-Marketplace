@@ -31,6 +31,7 @@ use LogicException;
  * @property QuotationStatus $status
  * @property int|null $responded_by
  * @property Carbon|null $responded_at
+ * @property string|null $reject_reason
  * @property Carbon|null $created_at
  * @property-read Rfq|null $rfq
  * @property-read User|null $proposer
@@ -47,6 +48,7 @@ class Quotation extends Model
         'status',
         'responded_by',
         'responded_at',
+        'reject_reason',
     ];
 
     // Các trường định danh và vòng đời (rfq_id, version_no, proposed_by, proposer_side, valid_until,
@@ -86,6 +88,16 @@ class Quotation extends Model
             if (! $newStatus->isTerminal()) {
                 throw new LogicException(
                     'Quotation lifecycle update must transition from sent to a terminal status.'
+                );
+            }
+
+            if (
+                $quotation->isDirty('reject_reason')
+                && $quotation->reject_reason !== null
+                && $newStatus !== QuotationStatus::Rejected
+            ) {
+                throw new LogicException(
+                    'Quotation reject_reason can only be set when transitioning to rejected.'
                 );
             }
         });
