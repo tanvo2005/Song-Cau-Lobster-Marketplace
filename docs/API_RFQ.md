@@ -1,23 +1,28 @@
-# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a, S4-02b, S4-03b, S4-04)
+# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a, S4-02b, S4-03b, S4-04, S4-05a)
 
 Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
-## Scope (`S4-01`, `S4-01b`, `S4-02a`, `S4-02b`, `S4-03b`, `S4-04`)
+## Scope (`S4-01`, `S4-01b`, `S4-02a`, `S4-02b`, `S4-03b`, `S4-04`, `S4-05a`)
 
 - Endpoint hiện có:
   - `POST /api/v1/rfqs` (tạo và gửi yêu cầu báo giá cho tin đăng nguồn cung đang mở; `S4-01b` bổ sung chặn trùng RFQ đang hoạt động mỗi cặp thương lái – tin đăng).
-  - `GET /api/v1/rfqs` (`S4-02a` — danh sách RFQ phân trang theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `latest_quotation`; Admin đọc RFQ dời sang `S6-03` theo `ADR-0006` `Q-S4-13`).
-  - `GET /api/v1/rfqs/{rfq}` (`S4-02b` — chi tiết một RFQ theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `quotations[]`; người ngoài cuộc và ID không hợp lệ nhận `404` thống nhất theo `ADR-0006` `Q-S4-8`).
-  - `POST /api/v1/rfqs/{rfq}/quotations` (`S4-03b` — hộ nuôi gửi báo giá đầu tiên V1 cho RFQ đang ở trạng thái `sent`).
-  - `POST /api/v1/quotations/{quotation}/counter` (`S4-04` — thương lượng nhiều vòng: bên nhận đề xuất mới nhất gửi phiên bản điều chỉnh `V(n+1)`; hành động `confirm` ở `S4-06a` dẫn tới trạng thái `accepted` và tách bạch hoàn toàn với `POST /api/v1/orders/{order}/confirm` ở Sprint 5).
+  - `GET /api/v1/rfqs` (`S4-02a` — danh sách RFQ phân trang theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `latest_quotation`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`; Admin đọc RFQ dời sang `S6-03` theo `ADR-0006` `Q-S4-13`).
+  - `GET /api/v1/rfqs/{rfq}` (`S4-02b` — chi tiết một RFQ theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `quotations[]`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`, `quotations[].reject_reason`; người ngoài cuộc và ID không hợp lệ nhận `404` thống nhất theo `ADR-0006` `Q-S4-8`).
+  - `POST /api/v1/rfqs/{rfq}/quotations` (`S4-03b` — hộ nuôi gửi báo giá đầu tiên V1 cho RFQ đang ở trạng thái `sent`; ngoại lệ trả `201` + `QuotationResource`, UI tải lại chi tiết RFQ).
+  - `POST /api/v1/quotations/{quotation}/counter` (`S4-04` — thương lượng nhiều vòng: bên nhận đề xuất mới nhất gửi phiên bản điều chỉnh `V(n+1)`; ngoại lệ trả `201` + `QuotationResource`, UI tải lại chi tiết RFQ).
+  - `POST /api/v1/quotations/{quotation}/reject` (`S4-05a` — bên nhận từ chối phiên bản đề xuất hiện hành, trả `200` + `RfqDetailResource`).
+  - `POST /api/v1/rfqs/{rfq}/reject` (`S4-05a`, `Q-S4-15` — hộ nuôi từ chối RFQ ở trạng thái `sent` chưa có báo giá, trả `200` + `RfqDetailResource`).
+  - `POST /api/v1/rfqs/{rfq}/cancel` (`S4-05a` — thương lái hủy RFQ đang hoạt động `sent`/`quoted`/`responding`, đóng báo giá `sent` trong cùng transaction, trả `200` + `RfqDetailResource`).
+- **Quy tắc phản hồi hành động (`ADR-0006` §18):** từ `S4-05a` trở đi, mọi endpoint hành động làm đổi trạng thái RFQ (bao gồm `reject`/`cancel` ở `S4-05a` và `confirm` ở `S4-06a`) trả **`200 OK` + `RfqDetailResource`** (kèm `quotations[]` đã cập nhật) + `message` tiếng Việt. Hai ngoại lệ đã hoàn thành trước đó là gửi báo giá đầu V1 (`POST /api/v1/rfqs/{rfq}/quotations`) và đề xuất lại (`POST /api/v1/quotations/{quotation}/counter`) trả `QuotationResource` (`201 Created`) và giao diện tải lại chi tiết sau hai thao tác đó.
 - Cấu hình thời hạn hiệu lực, giới hạn vòng & rate limit (`Q9`, `Q-S4-3`, `Q-S4-11`, `backend/config/rfq.php`):
   - `RFQ_VALIDITY_DAYS` (mặc định `7` ngày)
   - `QUOTATION_VALIDITY_DAYS` (mặc định `3` ngày)
   - `RFQ_MAX_QUOTATION_VERSIONS` (mặc định `10` phiên bản/RFQ, tính cả V1; đạt tối đa chỉ chặn `counter`, bên nhận vẫn được `confirm`/`reject`)
-  - **RÀNG BUỘC hạn hiệu lực (`ADR-0006` `Q-S4-11` — Phương án A):** `rfqs.expires_at` **chỉ chi phối** RFQ ở trạng thái `sent` (hạn gửi báo giá đầu V1). Khi tạo báo giá, `quotations.valid_until = now + QUOTATION_VALIDITY_DAYS` (không cắt theo `rfqs.expires_at`, không sửa `rfqs.expires_at`). Khi RFQ đã `quoted` hoặc `responding`, hạn hiệu lực là `valid_until` của báo giá còn hiệu lực (`status = "sent"`) mới nhất — các lát `S4-04`, `S4-05b`, `S4-06a` **bắt buộc** kiểm tra theo `quotations.valid_until`, không theo `rfqs.expires_at`.
+  - **RÀNG BUỘC hạn hiệu lực (`ADR-0006` `Q-S4-11` — Phương án A):** `rfqs.expires_at` **chỉ chi phối** RFQ ở trạng thái `sent` (hạn gửi báo giá đầu V1). Khi tạo báo giá, `quotations.valid_until = now + QUOTATION_VALIDITY_DAYS` (không cắt theo `rfqs.expires_at`, không sửa `rfqs.expires_at`). Khi RFQ đã `quoted` hoặc `responding`, hạn hiệu lực là `valid_until` của báo giá còn hiệu lực (`status = "sent"`) mới nhất — các lát `S4-04`, `S4-05a`, `S4-05b`, `S4-06a` **bắt buộc** kiểm tra theo `quotations.valid_until`, không theo `rfqs.expires_at`.
   - Rate limit tạo RFQ (`throttle:rfq-create`): `RFQ_CREATE_MAX_ATTEMPTS` (mặc định `30`) / `RFQ_CREATE_DECAY_MINUTES` (mặc định `10`).
   - Rate limit đọc RFQ (`throttle:rfq-read`): `RFQ_READ_MAX_ATTEMPTS` (mặc định `120`) / `RFQ_READ_DECAY_MINUTES` (mặc định `1`).
   - Rate limit gửi báo giá / đề xuất lại (`throttle:rfq-negotiate`): `RFQ_NEGOTIATE_MAX_ATTEMPTS` (mặc định `30`) / `RFQ_NEGOTIATE_DECAY_MINUTES` (mặc định `10`).
+  - Rate limit hành động kết thúc (`throttle:rfq-action`): `RFQ_ACTION_MAX_ATTEMPTS` (mặc định `60`) / `RFQ_ACTION_DECAY_MINUTES` (mặc định `10`).
 
 ## Endpoint summary
 
@@ -28,6 +33,9 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 | `POST` | `/api/v1/rfqs` | `TRADER` (`active`) + `throttle:rfq-create` | Tạo và gửi RFQ cho tin nguồn cung `open` | `201` | `401`, `403`, `404`, `409`, `422`, `429` |
 | `POST` | `/api/v1/rfqs/{rfq}/quotations` | `FARMER` chủ `seller_farm` (`active`) + `throttle:rfq-negotiate` | Hộ nuôi gửi báo giá đầu tiên (V1) cho RFQ `sent` | `201` | `401`, `403`, `404`, `409`, `422`, `429` |
 | `POST` | `/api/v1/quotations/{quotation}/counter` | `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`, đúng lượt nhận) + `throttle:rfq-negotiate` | Gửi đề xuất điều chỉnh phiên bản mới `V(n+1)` | `201` | `401`, `403`, `404`, `409`, `422`, `429` |
+| `POST` | `/api/v1/quotations/{quotation}/reject` | `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`, đúng lượt nhận) + `throttle:rfq-action` | Từ chối đề xuất hiện hành (`rejected`) và kết thúc RFQ | `200` | `401`, `403`, `404`, `409`, `422`, `429` |
+| `POST` | `/api/v1/rfqs/{rfq}/reject` | `FARMER` chủ `seller_farm` (`active`) + `throttle:rfq-action` | Hộ nuôi từ chối RFQ đang ở `sent` (chưa có báo giá) | `200` | `401`, `403`, `404`, `409`, `422`, `429` |
+| `POST` | `/api/v1/rfqs/{rfq}/cancel` | `TRADER` chủ RFQ (`active`) + `throttle:rfq-action` | Thương lái hủy RFQ đang hoạt động (`sent`/`quoted`/`responding`) | `200` | `401`, `403`, `404`, `409`, `422`, `429` |
 
 ## `POST /api/v1/rfqs` — Tạo và gửi RFQ (`US13`, `FR26`, `FR27`, `BR10`, `BR11`, `BR25`)
 
@@ -445,6 +453,81 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
 ---
 
+## Nhóm endpoint Từ chối & Hủy (`S4-05a`, `FR31`, `US16`, `US17`, `throttle:rfq-action`)
+
+> **Trường mới trong Resource (`S4-05a`):**
+> - `RfqSummaryResource` và `RfqDetailResource` bổ sung `close_reason` (`string|null`), `closed_at` (`UTC ISO|null`), và `closed_by_side` (`"buyer" | "seller" | null`, suy ra từ `closed_by`; **KHÔNG** trả `closed_by` user id). Khi kết thúc, `deadline_at = null` và `turn = null`.
+> - `QuotationResource` bổ sung `reject_reason` (`string|null`).
+> - **Ngữ nghĩa hiển thị cho giao diện:** một phiên bản báo giá có `status = "rejected"` và `reject_reason = null` nằm dưới RFQ có `status = "cancelled"` nghĩa là **báo giá đó bị đóng cùng yêu cầu** khi thương lái hủy RFQ; giao diện hiển thị lý do từ trường `rfq.close_reason`.
+
+### 1. `POST /api/v1/quotations/{quotation}/reject` — Bên nhận từ chối đề xuất hiện hành
+- **Quyền:** `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`), bắt buộc là bên **nhận** `{quotation}`. `CUSTOMER`/`ADMIN`/`locked`/`pending` → `403`; người ngoài cuộc / ID sai → `404`.
+- **Body:** `{"reason": "..."}` — bắt buộc, chuỗi `trim`, độ dài **`5–500` ký tự** (`422` nếu thiếu/trắng/`< 5`/`> 500`).
+- **Quy tắc & thứ tự báo lỗi `409` cố định (khóa `rfqs` PK → `quotations` PK; KHÔNG khóa `supply_listings` theo `Q-S4-5(c)`; KHÔNG chặn ở `max_quotation_versions` theo `Q-S4-3`):**
+  1. `(i)` RFQ không ở `{quoted, responding}` → `409` `"Yêu cầu báo giá không còn trong trạng thái thương lượng."`
+  2. `(ii)` `{quotation}` không ở `status = "sent"` → `409` `"Đề xuất đã được cập nhật hoặc không còn là phiên bản mới nhất."`
+  3. `(iii)` Sai lượt (bên gửi tự từ chối bản của mình) → `409` `"Chưa đến lượt bạn phản hồi đề xuất này."`
+  4. `(iv)` Quá hạn (`target.valid_until <= now`, `Q-S4-11`) → `409` `"Đề xuất báo giá đã hết hạn, không thể từ chối."`
+- **Hiệu ứng:** `{quotation}` `sent → rejected` (`responded_by/at`, `reject_reason = reason`), `rfq` `→ rejected` (`closed_by`, `close_reason = reason`, `closed_at`), audit `quotation.reject` (không lưu văn bản lý do). Trả **`200 OK`** + `RfqDetailResource` (`message: "Đã từ chối đề xuất báo giá."`).
+
+### 2. `POST /api/v1/rfqs/{rfq}/reject` — Hộ nuôi từ chối RFQ ở trạng thái `sent` (`Q-S4-15`)
+- **Quyền:** chỉ `FARMER` chủ `seller_farm` (`active`). `TRADER`/`CUSTOMER`/`ADMIN`/`locked`/`pending` → `403`; `FARMER` khác / chưa có hộ / ID sai → `404`.
+- **Body:** `{"reason": "..."}` — bắt buộc, chuỗi `trim`, độ dài **`5–500` ký tự** (`422` nếu không hợp lệ).
+- **Quy tắc & thứ tự báo lỗi `409` cố định (chỉ khóa `rfqs` PK; không khóa `supply_listings` theo `Q-S4-5(c)`):**
+  1. `(i)` RFQ không ở `sent` → `409` `"Yêu cầu báo giá không còn ở trạng thái chờ phản hồi ban đầu."`
+  2. `(ii)` Quá hạn (`rfqs.expires_at <= now`) → `409` `"Yêu cầu báo giá đã hết hạn, không thể từ chối."`
+- **Hiệu ứng:** `rfq` `sent → rejected` (`closed_by`, `close_reason = reason`, `closed_at`), audit `rfq.reject` (không lưu văn bản lý do). Trả **`200 OK`** + `RfqDetailResource` (`message: "Đã từ chối yêu cầu báo giá."`).
+
+### 3. `POST /api/v1/rfqs/{rfq}/cancel` — Thương lái hủy RFQ đang hoạt động
+- **Quyền:** chỉ `TRADER` chủ RFQ (`active`). `FARMER`/`CUSTOMER`/`ADMIN`/`locked`/`pending` → `403`; `TRADER` khác / ID sai → `404`.
+- **Body:** `{"reason": "..."}` — tùy chọn (`nullable`, `trim`, trắng → `null`, tối đa **`500` ký tự**; `> 500` → `422`).
+- **Quy tắc & thứ tự báo lỗi `409` cố định (khóa `rfqs` PK → nếu `quoted`/`responding`, đọc thường tìm `id` báo giá `sent` rồi khóa theo PK và kiểm lại `status = 'sent'`; không khóa `supply_listings` theo `Q-S4-5(c)`):**
+  1. `(i)` RFQ đã kết thúc (`accepted`/`rejected`/`expired`/`cancelled`) → `409` `"Yêu cầu báo giá đã kết thúc, không thể hủy."`
+  2. `(ii)` Quá hạn theo mốc hiện hành (`sent`: `rfqs.expires_at <= now`; `quoted`/`responding`: `activeQuotation.valid_until <= now`, `Q-S4-11`) → `409` `"Yêu cầu báo giá đã hết hạn, không thể hủy."`
+- **Hiệu ứng (bảo toàn bất biến 0 quotation `sent` dưới RFQ kết thúc):**
+  - `rfq` `→ cancelled` (`closed_by = buyer.id`, `close_reason = reason`, `closed_at = now`).
+  - Nếu có báo giá `sent` đang chờ: đóng thành **`rejected`** (`reject_reason = null`) nếu báo giá của hộ nuôi (`quoted`), hoặc **`withdrawn`** (`reject_reason = null`) nếu báo giá của chính thương lái (`responding`).
+  - Ghi audit `rfq.cancel` (không lưu văn bản lý do). Trả **`200 OK`** + `RfqDetailResource` (`message: "Đã hủy yêu cầu báo giá."`).
+
+### Response `200 OK` mẫu (`POST /api/v1/quotations/{quotation}/reject`)
+
+```json
+{
+  "data": {
+    "id": 12,
+    "code": "RFQ-20261219-REJ001",
+    "status": "rejected",
+    "deadline_at": null,
+    "close_reason": "Giá hiện tại cao hơn mức thu mua dự kiến của vựa.",
+    "closed_at": "2026-12-19T10:00:00.000000Z",
+    "closed_by_side": "buyer",
+    "viewer_side": "buyer",
+    "turn": null,
+    "agreement": null,
+    "quotations": [
+      {
+        "id": 7,
+        "rfq_id": 12,
+        "version_no": 1,
+        "proposer_side": "seller",
+        "unit_price": 1500000,
+        "quantity_kg": "30.000",
+        "status": "rejected",
+        "reject_reason": "Giá hiện tại cao hơn mức thu mua dự kiến của vựa.",
+        "responded_at": "2026-12-19T10:00:00.000000Z"
+      }
+    ]
+  },
+  "message": "Đã từ chối đề xuất báo giá."
+}
+```
+
+- Rate limit `429` (`throttle:rfq-action`): `{"message": "Bạn đã thực hiện thao tác trên yêu cầu báo giá quá nhiều lần. Vui lòng thử lại sau ít phút."}`.
+- Không lộ `closed_by` (user id), SĐT, email, địa chỉ, tọa độ bè nuôi hay cột nội bộ (`accepted_rfq_id`, `active_buyer_listing_key`).
+- Mọi lỗi trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.
+
+---
+
 ## `POST /api/v1/quotations/{quotation}/counter` — Đề xuất điều chỉnh nhiều vòng (`S4-04`, `US16`, `US17`, `FR30`, `BR13`)
 
 ### Quy tắc nghiệp vụ, phân quyền & khóa (`ADR-0006` `Q-S4-2`, `Q-S4-3`, `Q-S4-5(b)`, `Q-S4-6`, `Q-S4-8`, `Q-S4-11`, `Q-S4-12`, `Q-S4-16`, §15)
@@ -512,4 +595,79 @@ Giống hợp đồng body của `POST /api/v1/rfqs/{rfq}/quotations` (`unit_pri
 | `429` | Vượt `throttle:rfq-negotiate` | `"Bạn đã thực hiện thao tác thương lượng quá nhiều lần. Vui lòng thử lại sau ít phút."` |
 
 - Không lộ SĐT, email, địa chỉ, tọa độ bè nuôi hay cột nội bộ (`accepted_rfq_id`, `active_buyer_listing_key`).
+- Mọi lỗi trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.
+
+---
+
+## Nhóm endpoint Từ chối & Hủy (`S4-05a`, `FR31`, `US16`, `US17`, `throttle:rfq-action`)
+
+> **Trường mới trong Resource (`S4-05a`):**
+> - `RfqSummaryResource` và `RfqDetailResource` bổ sung `close_reason` (`string|null`), `closed_at` (`UTC ISO|null`), và `closed_by_side` (`"buyer" | "seller" | null`, suy ra từ `closed_by`; **KHÔNG** trả `closed_by` user id). Khi kết thúc, `deadline_at = null` và `turn = null`.
+> - `QuotationResource` bổ sung `reject_reason` (`string|null`).
+> - **Ngữ nghĩa hiển thị cho giao diện:** một phiên bản báo giá có `status = "rejected"` và `reject_reason = null` nằm dưới RFQ có `status = "cancelled"` nghĩa là **báo giá đó bị đóng cùng yêu cầu** khi thương lái hủy RFQ; giao diện hiển thị lý do từ trường `rfq.close_reason`.
+
+### 1. `POST /api/v1/quotations/{quotation}/reject` — Bên nhận từ chối đề xuất hiện hành
+- **Quyền:** `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`), bắt buộc là bên **nhận** `{quotation}`. `CUSTOMER`/`ADMIN`/`locked`/`pending` → `403`; người ngoài cuộc / ID sai → `404`.
+- **Body:** `{"reason": "..."}` — bắt buộc, chuỗi `trim`, độ dài **`5–500` ký tự** (`422` nếu thiếu/trắng/`< 5`/`> 500`).
+- **Quy tắc & thứ tự báo lỗi `409` cố định (khóa `rfqs` PK → `quotations` PK; KHÔNG khóa `supply_listings` theo `Q-S4-5(c)`; KHÔNG chặn ở `max_quotation_versions` theo `Q-S4-3`):**
+  1. `(i)` RFQ không ở `{quoted, responding}` → `409` `"Yêu cầu báo giá không còn trong trạng thái thương lượng."`
+  2. `(ii)` `{quotation}` không ở `status = "sent"` → `409` `"Đề xuất đã được cập nhật hoặc không còn là phiên bản mới nhất."`
+  3. `(iii)` Sai lượt (bên gửi tự từ chối bản của mình) → `409` `"Chưa đến lượt bạn phản hồi đề xuất này."`
+  4. `(iv)` Quá hạn (`target.valid_until <= now`, `Q-S4-11`) → `409` `"Đề xuất báo giá đã hết hạn, không thể từ chối."`
+- **Hiệu ứng:** `{quotation}` `sent → rejected` (`responded_by/at`, `reject_reason = reason`), `rfq` `→ rejected` (`closed_by`, `close_reason = reason`, `closed_at`), audit `quotation.reject` (không lưu văn bản lý do). Trả **`200 OK`** + `RfqDetailResource` (`message: "Đã từ chối đề xuất báo giá."`).
+
+### 2. `POST /api/v1/rfqs/{rfq}/reject` — Hộ nuôi từ chối RFQ ở trạng thái `sent` (`Q-S4-15`)
+- **Quyền:** chỉ `FARMER` chủ `seller_farm` (`active`). `TRADER`/`CUSTOMER`/`ADMIN`/`locked`/`pending` → `403`; `FARMER` khác / chưa có hộ / ID sai → `404`.
+- **Body:** `{"reason": "..."}` — bắt buộc, chuỗi `trim`, độ dài **`5–500` ký tự** (`422` nếu không hợp lệ).
+- **Quy tắc & thứ tự báo lỗi `409` cố định (chỉ khóa `rfqs` PK; không khóa `supply_listings` theo `Q-S4-5(c)`):**
+  1. `(i)` RFQ không ở `sent` → `409` `"Yêu cầu báo giá không còn ở trạng thái chờ phản hồi ban đầu."`
+  2. `(ii)` Quá hạn (`rfqs.expires_at <= now`) → `409` `"Yêu cầu báo giá đã hết hạn, không thể từ chối."`
+- **Hiệu ứng:** `rfq` `sent → rejected` (`closed_by`, `close_reason = reason`, `closed_at`), audit `rfq.reject` (không lưu văn bản lý do). Trả **`200 OK`** + `RfqDetailResource` (`message: "Đã từ chối yêu cầu báo giá."`).
+
+### 3. `POST /api/v1/rfqs/{rfq}/cancel` — Thương lái hủy RFQ đang hoạt động
+- **Quyền:** chỉ `TRADER` chủ RFQ (`active`). `FARMER`/`CUSTOMER`/`ADMIN`/`locked`/`pending` → `403`; `TRADER` khác / ID sai → `404`.
+- **Body:** `{"reason": "..."}` — tùy chọn (`nullable`, `trim`, trắng → `null`, tối đa **`500` ký tự**; `> 500` → `422`).
+- **Quy tắc & thứ tự báo lỗi `409` cố định (khóa `rfqs` PK → nếu `quoted`/`responding`, đọc thường tìm `id` báo giá `sent` rồi khóa theo PK và kiểm lại `status = 'sent'`; không khóa `supply_listings` theo `Q-S4-5(c)`):**
+  1. `(i)` RFQ đã kết thúc (`accepted`/`rejected`/`expired`/`cancelled`) → `409` `"Yêu cầu báo giá đã kết thúc, không thể hủy."`
+  2. `(ii)` Quá hạn theo mốc hiện hành (`sent`: `rfqs.expires_at <= now`; `quoted`/`responding`: `activeQuotation.valid_until <= now`, `Q-S4-11`) → `409` `"Yêu cầu báo giá đã hết hạn, không thể hủy."`
+- **Hiệu ứng (bảo toàn bất biến 0 quotation `sent` dưới RFQ kết thúc):**
+  - `rfq` `→ cancelled` (`closed_by = buyer.id`, `close_reason = reason`, `closed_at = now`).
+  - Nếu có báo giá `sent` đang chờ: đóng thành **`rejected`** (`reject_reason = null`) nếu báo giá của hộ nuôi (`quoted`), hoặc **`withdrawn`** (`reject_reason = null`) nếu báo giá của chính thương lái (`responding`).
+  - Ghi audit `rfq.cancel` (không lưu văn bản lý do). Trả **`200 OK`** + `RfqDetailResource` (`message: "Đã hủy yêu cầu báo giá."`).
+
+### Response `200 OK` mẫu (`POST /api/v1/quotations/{quotation}/reject`)
+
+```json
+{
+  "data": {
+    "id": 12,
+    "code": "RFQ-20261219-REJ001",
+    "status": "rejected",
+    "deadline_at": null,
+    "close_reason": "Giá hiện tại cao hơn mức thu mua dự kiến của vựa.",
+    "closed_at": "2026-12-19T10:00:00.000000Z",
+    "closed_by_side": "buyer",
+    "viewer_side": "buyer",
+    "turn": null,
+    "agreement": null,
+    "quotations": [
+      {
+        "id": 7,
+        "rfq_id": 12,
+        "version_no": 1,
+        "proposer_side": "seller",
+        "unit_price": 1500000,
+        "quantity_kg": "30.000",
+        "status": "rejected",
+        "reject_reason": "Giá hiện tại cao hơn mức thu mua dự kiến của vựa.",
+        "responded_at": "2026-12-19T10:00:00.000000Z"
+      }
+    ]
+  },
+  "message": "Đã từ chối đề xuất báo giá."
+}
+```
+
+- Rate limit `429` (`throttle:rfq-action`): `{"message": "Bạn đã thực hiện thao tác trên yêu cầu báo giá quá nhiều lần. Vui lòng thử lại sau ít phút."}`.
+- Không lộ `closed_by` (user id), SĐT, email, địa chỉ, tọa độ bè nuôi hay cột nội bộ (`accepted_rfq_id`, `active_buyer_listing_key`).
 - Mọi lỗi trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.

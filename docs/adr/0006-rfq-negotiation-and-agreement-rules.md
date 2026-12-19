@@ -140,10 +140,18 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
    - **(b) Kế hoạch Sprint 5 (`Q3`, điểm mở):** cho phép hủy đơn hàng ở trạng thái `pending_confirmation` không phạt khi chốt `Q3` của Sprint 5.
 4. Có thể mở lại quyết định này nếu thực tế vận hành phát sinh nhiều ca gõ nhầm (giá trị `withdrawn` đã có sẵn trong schema).
 
-### 17. Q-S4-15 — Hộ nuôi từ chối RFQ ở trạng thái `sent` & cột lý do tối thiểu *(bổ sung 19/12/2026)*
+### 17. Q-S4-15 — Hộ nuôi từ chối RFQ ở trạng thái `sent` & cột lý do tối thiểu *(cập nhật 19/12/2026)*
 
 1. **Cho phép** hộ nuôi chủ `seller_farm` từ chối RFQ khi đang ở trạng thái `sent` (chưa có báo giá V1) qua endpoint tường minh `POST /api/v1/rfqs/{rfq}/reject` với lý do bắt buộc (`5–500` ký tự).
-2. Bổ sung các cột lý do/vòng đời kết thúc tối thiểu bằng **migration mới** trong lát `S4-05a` (không sửa migration đã commit), đặt tên thống nhất theo mẫu `orders.cancelled_by`/`cancel_reason` và `quotations.reject_reason`, và đồng bộ `docs/database/sc_lobster_schema.sql` bằng commit `docs(schema)` riêng.
+2. **Migration rút gọn (không sửa migration đã commit, đồng bộ `sc_lobster_schema.sql` bằng commit `docs(schema)` riêng):**
+   - `rfqs`: thêm đúng 3 cột `closed_by` (`BIGINT UNSIGNED NULL`, FK `fk_rfq_closer → users.id`), `close_reason` (`VARCHAR(500) NULL`), `closed_at` (`DATETIME NULL`) — đặt khi RFQ kết thúc bằng `rejected`, `cancelled` hoặc `expired` (`expired`: `closed_by = NULL` do hệ thống, `S4-05b` dùng lại); **KHÔNG** đặt khi `accepted`.
+   - `quotations`: thêm `reject_reason` (`VARCHAR(500) NULL`, nằm trong `LIFECYCLE_MUTABLE_COLUMNS`, ghi đúng 1 lần khi `sent → rejected`). Khi từ chối báo giá (`POST /quotations/{q}/reject`), ghi cùng lý do vào **CẢ** `quotations.reject_reason` và `rfqs.close_reason` trong cùng transaction.
+   - API Resource (`RfqSummaryResource`, `RfqDetailResource`) trả `close_reason`, `closed_at`, và `closed_by_side` (`'buyer' | 'seller' | null`, suy ra từ `closed_by`), **KHÔNG** trả `closed_by` (user id).
+
+### 18. Quy tắc phản hồi `RfqDetailResource` cho các endpoint hành động đổi trạng thái RFQ *(bổ sung 19/12/2026)*
+
+1. Từ lát `S4-05a` trở đi, **mọi endpoint hành động làm đổi trạng thái RFQ** — gồm `POST /api/v1/quotations/{quotation}/reject`, `POST /api/v1/rfqs/{rfq}/reject`, `POST /api/v1/rfqs/{rfq}/cancel` (`S4-05a`) và `POST /api/v1/quotations/{quotation}/confirm` (`S4-06a`) — trả **`200 OK`** với **`RfqDetailResource`** (kèm mảng `quotations[]` đã cập nhật) và `message` tiếng Việt.
+2. **Hai ngoại lệ đã hoàn thành trước đó** giữ nguyên không đổi: `POST /api/v1/rfqs/{rfq}/quotations` (V1, `S4-03b`) và `POST /api/v1/quotations/{quotation}/counter` (`S4-04`) trả `QuotationResource` (`201 Created`); giao diện sẽ tải lại chi tiết RFQ sau hai thao tác này.
 
 ## Phương án đã loại (Rejected Alternatives)
 
