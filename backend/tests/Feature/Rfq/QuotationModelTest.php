@@ -63,7 +63,7 @@ final class QuotationModelTest extends TestCase
         $this->assertSame(10, (int) config('rfq.negotiate_rate_limit_decay_minutes'));
         $this->assertSame(60, (int) config('rfq.action_rate_limit_max_attempts'));
         $this->assertSame(10, (int) config('rfq.action_rate_limit_decay_minutes'));
-        $this->assertNull(config('rfq.max_quotation_versions'));
+        $this->assertSame(10, (int) config('rfq.max_quotation_versions'));
     }
 
     public function test_quotation_casts_decimals_strictly_and_blocks_mass_assignment_of_system_fields(): void

@@ -11,6 +11,7 @@ use App\Enums\AuditEntityType;
 use App\Enums\QuotationSide;
 use App\Enums\QuotationStatus;
 use App\Enums\RfqStatus;
+use App\Enums\RoleCode;
 use App\Enums\SupplyListingStatus;
 use App\Exceptions\Domain\BusinessConflictException;
 use App\Exceptions\Domain\ResourceNotFoundException;
@@ -149,6 +150,232 @@ final class QuotationService
         });
 
         return $quotation->load('proposer');
+    }
+
+    public function counterQuotation(
+        User $user,
+        string $rawQuotationId,
+        SubmitQuotationData $data,
+        ?string $ipAddress = null,
+    ): Quotation {
+        $quotationId = $this->parsePositiveIdOrFail($rawQuotationId);
+
+        // Chỉ đọc cột bất biến rfq_id ngoài khóa để biết dòng rfqs nào cần khóa mutex đầu tiên;
+        // mọi trạng thái, version_no và hạn đều sẽ được đọc lại dưới khóa.
+        $rfqId = Quotation::query()
+            ->whereKey($quotationId)
+            ->value('rfq_id');
+
+        if ($rfqId === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $user->loadMissing('role');
+        $isTrader = $user->hasRole(RoleCode::Trader);
+        $callerSide = $isTrader ? QuotationSide::Buyer : QuotationSide::Seller;
+
+        $farmId = null;
+        if (! $isTrader) {
+            $farmId = Farm::withTrashed()
+                ->where('owner_user_id', $user->id)
+                ->value('id');
+
+            if ($farmId === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+        }
+
+        /** @var Quotation $newQuotation */
+        $newQuotation = DB::transaction(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $data, $ipAddress): Quotation {
+            // Thứ tự khóa toàn cục (ADR-0006 §15, CONVENTIONS.md §2.3):
+            // 1) rfqs (PK, mutex cho mọi thao tác trên cùng RFQ)
+            // 2) supply_listings (PK)
+            // 3) quotations (chỉ theo PK, cấm range scan ORDER BY ... FOR UPDATE để không sinh supremum gap lock)
+            $rfqQuery = Rfq::query()->whereKey((int) $rfqId);
+            if ($isTrader) {
+                $rfqQuery->where('buyer_id', $user->id);
+            } else {
+                $rfqQuery->where('seller_farm_id', (int) $farmId);
+            }
+
+            $rfq = $rfqQuery->lockForUpdate()->first();
+            if ($rfq === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            $now = now();
+
+            // Thứ tự kiểm tra lỗi bắt buộc (i -> viii):
+            // (i) RFQ không còn thương lượng
+            if ($rfq->status !== RfqStatus::Quoted && $rfq->status !== RfqStatus::Responding) {
+                throw new BusinessConflictException(__('rfq.not_in_negotiation'));
+            }
+
+            // Khóa supply_listings theo PK ngay sau rfqs để tuân thủ tuyệt đối thứ tự khóa toàn cục
+            // (rfqs -> supply_listings -> quotations PK); chưa ném lỗi (vi) tại đây để giữ nguyên
+            // thứ tự ưu tiên báo lỗi (ii)..(v) trước (vi)..(viii).
+            $listing = SupplyListing::query()
+                ->whereKey($rfq->listing_id)
+                ->lockForUpdate()
+                ->first();
+
+            // Khóa bản ghi quotation mục tiêu duy nhất theo khóa chính (không dùng ORDER BY ... FOR UPDATE).
+            $target = Quotation::query()
+                ->whereKey($quotationId)
+                ->where('rfq_id', $rfq->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($target === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            // (ii) Bất biến máy trạng thái: chỉ phiên bản mới nhất mới ở trạng thái sent (Q-S4-16)
+            if ($target->status !== QuotationStatus::Sent) {
+                throw new BusinessConflictException(__('rfq.quotation_outdated'));
+            }
+
+            // (iii) Sai lượt (bên vừa gửi không được tự counter bản của mình)
+            $expectedRfqStatus = $callerSide === QuotationSide::Buyer ? RfqStatus::Quoted : RfqStatus::Responding;
+            if ($target->proposer_side === $callerSide || $rfq->status !== $expectedRfqStatus) {
+                throw new BusinessConflictException(__('rfq.not_your_turn'));
+            }
+
+            // (iv) Hết hạn theo RÀNG BUỘC Q-S4-11 (chỉ kiểm quotation.valid_until, KHÔNG kiểm rfqs.expires_at)
+            if ($target->valid_until !== null && $target->valid_until->lte($now)) {
+                throw new BusinessConflictException(__('rfq.quotation_expired'));
+            }
+
+            // (v) Đạt số vòng tối đa (Q-S4-3; bên nhận vẫn được confirm/reject, chỉ chặn counter)
+            $maxVersions = max(1, (int) config('rfq.max_quotation_versions', 10));
+            if ($target->version_no >= $maxVersions) {
+                throw new BusinessConflictException(__('rfq.max_quotation_versions_reached', ['max' => $maxVersions]));
+            }
+
+            // (vi) Kiểm tra Q-S4-5(b) trên supply_listings đã khóa và trạng thái farm
+            $farmActive = Farm::query()
+                ->whereKey($rfq->seller_farm_id)
+                ->exists();
+
+            if (
+                $listing === null
+                || ! $farmActive
+                || $listing->status === SupplyListingStatus::Hidden
+                || $listing->status === SupplyListingStatus::Closed
+            ) {
+                throw new BusinessConflictException(__('rfq.listing_unavailable_for_negotiation'));
+            }
+
+            // (vii) Kiểm tra tồn kho hiện tại (Q-S4-6)
+            $availableQty = DecimalQuantity::normalize($listing->available_quantity_kg);
+            if (DecimalQuantity::compare($data->quantityKg, $availableQty) > 0) {
+                throw ValidationException::withMessages([
+                    'quantity_kg' => [__('rfq.quotation_quantity_exceeds_stock', ['available' => $availableQty])],
+                ]);
+            }
+
+            // (viii) Chặn đề xuất lại giống hệt phiên bản hiện tại trên 5 trường thương mại (Q-S4-12, bỏ qua note)
+            if ($this->isIdenticalCommercialProposal($target, $data)) {
+                throw ValidationException::withMessages([
+                    'proposal' => [__('rfq.identical_counter_proposal')],
+                ]);
+            }
+
+            $previousUnitPrice = $target->unit_price;
+            $previousQuantityKg = DecimalQuantity::normalize($target->quantity_kg);
+            $previousVersionNo = $target->version_no;
+
+            $target->status = QuotationStatus::Countered;
+            $target->responded_by = $user->id;
+            $target->responded_at = $now;
+            $target->save();
+
+            // Q-S4-11 Phương án A: valid_until độc lập theo quotation_validity_days
+            $validityDays = max(1, (int) config('rfq.quotation_validity_days', 3));
+            $validUntil = $now->copy()->addDays($validityDays);
+
+            $newQuotation = new Quotation([
+                'unit_price' => $data->unitPrice,
+                'quantity_kg' => $data->quantityKg,
+                'delivery_terms' => $data->deliveryTerms,
+                'payment_terms' => $data->paymentTerms,
+                'delivery_date' => $data->deliveryDate,
+                'note' => $data->note,
+            ]);
+            $newQuotation->rfq_id = $rfq->id;
+            $newQuotation->version_no = $target->version_no + 1;
+            $newQuotation->proposed_by = $user->id;
+            $newQuotation->proposer_side = $callerSide;
+            $newQuotation->valid_until = $validUntil;
+            $newQuotation->status = QuotationStatus::Sent;
+            $newQuotation->created_at = $now;
+
+            try {
+                $newQuotation->save();
+            } catch (QueryException $exception) {
+                if ($this->isUniqueVersionViolation($exception)) {
+                    throw new BusinessConflictException(__('rfq.quotation_outdated'), previous: $exception);
+                }
+
+                throw $exception;
+            }
+
+            $rfq->status = $callerSide === QuotationSide::Buyer
+                ? RfqStatus::Responding
+                : RfqStatus::Quoted;
+            $rfq->save();
+
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::QuotationCounter,
+                entityType: AuditEntityType::Quotation,
+                entityId: $newQuotation->id,
+                actorUserId: $user->id,
+                oldValues: [
+                    'previous_quotation_id' => $target->id,
+                    'previous_version_no' => $previousVersionNo,
+                    'unit_price' => $previousUnitPrice,
+                    'quantity_kg' => $previousQuantityKg,
+                ],
+                newValues: [
+                    'rfq_id' => $rfq->id,
+                    'version_no' => $newQuotation->version_no,
+                    'proposer_side' => $newQuotation->proposer_side->value,
+                    'unit_price' => $newQuotation->unit_price,
+                    'quantity_kg' => $newQuotation->quantity_kg,
+                    'valid_until' => $validUntil->toISOString(),
+                    'status' => $newQuotation->status->value,
+                ],
+                ipAddress: $ipAddress,
+            ));
+
+            return $newQuotation;
+        });
+
+        return $newQuotation->load('proposer');
+    }
+
+    private function isIdenticalCommercialProposal(Quotation $previous, SubmitQuotationData $candidate): bool
+    {
+        $prevDeliveryTerms = $this->normalizeOptionalText($previous->delivery_terms);
+        $prevPaymentTerms = $this->normalizeOptionalText($previous->payment_terms);
+        $prevDeliveryDate = $previous->delivery_date?->format('Y-m-d');
+
+        return $previous->unit_price === $candidate->unitPrice
+            && DecimalQuantity::compare(DecimalQuantity::normalize($previous->quantity_kg), $candidate->quantityKg) === 0
+            && $prevDeliveryTerms === $this->normalizeOptionalText($candidate->deliveryTerms)
+            && $prevPaymentTerms === $this->normalizeOptionalText($candidate->paymentTerms)
+            && $prevDeliveryDate === $candidate->deliveryDate;
+    }
+
+    private function normalizeOptionalText(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     private function parsePositiveIdOrFail(string $rawId): int

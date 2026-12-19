@@ -36,4 +36,27 @@ final class QuotationController
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }
+
+    public function counter(
+        StoreInitialQuotationRequest $request,
+        string $quotation,
+        QuotationService $quotationService,
+    ): JsonResponse {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            throw new RuntimeException('Authenticated user is required.');
+        }
+
+        $countered = $quotationService->counterQuotation(
+            user: $user,
+            rawQuotationId: $quotation,
+            data: $request->toData(),
+            ipAddress: $request->ip(),
+        );
+
+        return (new QuotationResource($countered))
+            ->additional(['message' => __('rfq.quotation_countered')])
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
+    }
 }
