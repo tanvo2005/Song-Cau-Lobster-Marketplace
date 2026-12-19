@@ -303,11 +303,13 @@ CREATE TABLE quotations (
   note              VARCHAR(1000) NULL,
   valid_until       DATETIME NULL,
   status            VARCHAR(15) NOT NULL DEFAULT 'sent',     -- sent | countered | accepted | rejected | expired | withdrawn
+  accepted_rfq_id   BIGINT UNSIGNED GENERATED ALWAYS AS (IF(status = 'accepted', rfq_id, NULL)) STORED NULL, -- bổ sung S4-03a (ADR-0006, Q-S4-10, migration 2026_12_17_000002)
   responded_by      BIGINT UNSIGNED NULL,
   responded_at      DATETIME NULL,
   created_at        TIMESTAMP NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_quote_version (rfq_id, version_no),
+  UNIQUE KEY uq_quote_one_accepted (accepted_rfq_id),        -- bổ sung S4-03a (ADR-0006, Q-S4-10, migration 2026_12_17_000002)
   KEY idx_quote_status (rfq_id, status),
   CONSTRAINT fk_quote_rfq       FOREIGN KEY (rfq_id)       REFERENCES rfqs (id),
   CONSTRAINT fk_quote_proposer  FOREIGN KEY (proposed_by)  REFERENCES users (id),
