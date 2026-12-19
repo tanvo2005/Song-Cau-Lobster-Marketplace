@@ -97,6 +97,25 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 3. **Trường tính sẵn `deadline_at` (UTC/ISO-8601):** bổ sung vào `RfqSummaryResource` và `RfqDetailResource`: `sent` → `rfqs.expires_at`; `quoted`/`responding` → `valid_until` của báo giá còn hiệu lực mới nhất; trạng thái kết thúc (`accepted`/`rejected`/`expired`/`cancelled`) và `new` → `null`.
 4. **Quy ước tên `audit_logs.action` cho báo giá:** gửi báo giá đầu tiên dùng **`quotation.create`** (`entity_type = quotation`); các hành động báo giá ở các lát sau dùng chung tiền tố `quotation.*` (đặt tên cụ thể khi tới từng lát).
 
+### 12. Q-S4-3 — Giới hạn số vòng thương lượng *(bổ sung 19/12/2026)*
+
+1. Mỗi RFQ có tối đa **10 phiên bản báo giá** (mặc định, tính cả báo giá đầu V1), cấu hình qua `config('rfq.max_quotation_versions')`; vượt giới hạn thì `counter` trả **`409`**.
+2. **BẮT BUỘC:** khi đã đạt số vòng tối đa, bên nhận phiên bản cuối **VẪN được phép `confirm` hoặc `reject`**; chỉ bị chặn `counter` (đề xuất lại).
+
+### 13. Q-S4-12 — Chặn đề xuất lại giống hệt phiên bản ngay trước *(bổ sung 19/12/2026)*
+
+1. Trả **`422`** khi đề xuất lại (`counter`) giống hệt phiên bản ngay trước trên **5 trường thương mại**: `unit_price`, `quantity_kg`, `delivery_terms`, `payment_terms`, `delivery_date`.
+2. So sánh sau chuẩn hóa: `trim` chuỗi, chuỗi rỗng `""` coi bằng `null`, so sánh khối lượng bằng `DecimalQuantity` (không dùng float).
+3. Trường **`note` KHÔNG tham gia so sánh** (chỉ thay đổi ghi chú mà giữ nguyên 5 trường thương mại vẫn bị chặn `422`).
+4. Thông báo lỗi tiếng Việt hướng người dùng sang thao tác **"Chấp nhận"**.
+
+### 14. Q-S4-16 — Endpoint hành động tường minh gắn với một phiên bản báo giá *(bổ sung 19/12/2026)*
+
+1. Sử dụng các endpoint hành động tường minh gắn với một phiên bản cụ thể: `POST /api/v1/quotations/{quotation}/counter` (`S4-04`), `/reject` (`S4-05a`), `/confirm` (`S4-06a`) — thay cho `/responses` chung của SDPS 11.4.
+2. Nếu `{quotation}` không còn là phiên bản mới nhất của RFQ thì trả **`409`** với thông báo tiếng Việt (*"đề xuất đã được cập nhật"*).
+3. **Phân biệt rõ tên hành động và trạng thái:** hành động `confirm` trên báo giá dẫn tới trạng thái **`accepted`** (chốt thỏa thuận thương lượng) và **tách bạch hoàn toàn** với `POST /api/v1/orders/{order}/confirm` ở Sprint 5.
+4. Đồng bộ lại đặc tả giao diện `docs/ui_spec_sprint4_*.md` thực hiện ở một commit `docs(ui-spec)` riêng **trước `S4-07`**, không làm trong `S4-04`.
+
 ## Phương án đã loại (Rejected Alternatives)
 
 1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
@@ -113,6 +132,9 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 12. **Chặn cứng `counter`/`confirm` khi tin đăng ở `pending_review`/`sold_out`/`rejected`:** chỉ cần hộ nuôi sửa ảnh hoặc nội dung tin đăng (tự chuyển `pending_review`) là toàn bộ thương lượng đang diễn ra bị đóng băng; thay vào đó chỉ chặn `hidden`/`closed`/xóa mềm và bảo vệ số lượng bằng `Q-S4-6` + `Q1(a)`.
 13. **Cho phép báo giá vượt `available_quantity_kg` hiện tại:** hộ nuôi không nên cam kết bán vượt lượng hàng đang có trên tin đăng; chặn `422` sớm ngay khi gửi báo giá giúp hai bên thấy rõ lượng còn lại.
 14. **Cắt trần `quotations.valid_until = min(now + 3 ngày, rfqs.expires_at)`:** nếu hộ nuôi gửi V1 vào cuối ngày thứ 7, thương lái gần như không còn thời gian phản hồi và các vòng thương lượng bị cắt ngang giữa chừng.
+15. **Cho thương lượng không giới hạn vòng hoặc chặn luôn `confirm`/`reject` ở vòng cuối:** không giới hạn dễ làm phình bảng/kéo dài vô hạn; chặn `confirm`/`reject` ở vòng cuối sẽ khóa chết RFQ không thể chốt.
+16. **Đưa `note` vào phép so sánh chống đề xuất lại giống hệt:** cho phép lách luật bằng cách đổi 1 dấu chấm trong ghi chú mà không đổi bất kỳ điều kiện thương mại nào.
+17. **Gộp toàn bộ phản hồi vào `POST /quotations/{id}/responses` (SDPS 11.4):** trái quy ước hành động tường minh (`CONVENTIONS.md` mục 2.4) và dễ nhầm phân quyền/validation giữa `counter`, `reject` và `confirm`.
 
 ## Hệ quả (Consequences)
 
@@ -137,13 +159,10 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 
 | Câu hỏi | Lát đang chờ |
 |---|---|
-| Q-S4-3: giới hạn số vòng thương lượng (kèm cấu hình `max_quotation_versions`) | `S4-04` |
-| Q-S4-12: đề xuất lại giống hệt phiên bản trước | `S4-04` |
-| Q-S4-16: đặt tên endpoint `counter`/`reject`/`confirm` thay `/responses` của SDPS | `S4-04` (và sửa spec UI trước `S4-07`) |
 | Q-S4-4: rút (withdraw) đề xuất *(phải tuân nguyên tắc điểm cuối của `Q-S4-2`)* | `S4-05a` |
 | Q-S4-15: hộ nuôi từ chối RFQ khi chưa báo giá (và có cần cột lý do cho `rfqs` không) | `S4-05a` |
 | Q13: môi trường triển khai và cron/scheduler | `S4-05b` (triển khai thực tế), `R-04` |
 | Q-S4-7: ai thấy thông tin liên hệ đối tác và khi nào (BR23) | `S4-06b` |
 | Q-S4-14: điểm móc thông báo (đề xuất: không tạo event trong Sprint 4) | `S6-06` |
 
-**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b`, `S4-05b` *(chỉ còn `Q13` cho triển khai cron thực tế)*, `S4-06a` *(sau khi xong `S4-05b`)*.
+**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b` *(đã Xong)*, `S4-04`, `S4-05b` *(chỉ còn `Q13` cho triển khai cron thực tế)*, `S4-06a` *(sau khi xong `S4-05b`)*.
