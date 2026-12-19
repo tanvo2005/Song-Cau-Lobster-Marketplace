@@ -87,6 +87,16 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 3. Lúc chấp nhận thỏa thuận (`S4-06a`) kiểm tra lại tồn kho hiện có; thiếu → **`409`** (`Q1(a)`).
 4. Mọi phép so sánh khối lượng bắt buộc dùng `DecimalQuantity` (`bcmath`), tuyệt đối không dùng `float`.
 
+### 11. Q-S4-11 & quy ước tên audit báo giá *(bổ sung 19/12/2026 — RÀNG BUỘC)*
+
+1. **Công thức `valid_until` (Phương án A):** khi tạo báo giá mới, `quotations.valid_until = $now + config('rfq.quotation_validity_days')` (mặc định 3 ngày), **không** cắt ngắn theo `rfqs.expires_at` và **không** sửa đổi `rfqs.expires_at`.
+2. **RÀNG BUỘC kiểm tra hạn xuyên suốt Sprint 4:**
+   - `rfqs.expires_at` **chỉ chi phối** RFQ ở trạng thái **`sent`** (hạn để hộ nuôi gửi báo giá đầu tiên V1).
+   - Khi RFQ đã ở trạng thái **`quoted`** hoặc **`responding`**, hạn hiệu lực là **`quotations.valid_until` của báo giá còn hiệu lực (`status = 'sent'`) mới nhất**.
+   - Các lát `S4-04` (`counter`), `S4-05b` (hết hạn tự động `rfq:expire-stale`) và `S4-06a` (`confirm`) **BẮT BUỘC** kiểm tra theo `quotations.valid_until`, **KHÔNG** kiểm tra theo `rfqs.expires_at` khi RFQ đã có báo giá.
+3. **Trường tính sẵn `deadline_at` (UTC/ISO-8601):** bổ sung vào `RfqSummaryResource` và `RfqDetailResource`: `sent` → `rfqs.expires_at`; `quoted`/`responding` → `valid_until` của báo giá còn hiệu lực mới nhất; trạng thái kết thúc (`accepted`/`rejected`/`expired`/`cancelled`) và `new` → `null`.
+4. **Quy ước tên `audit_logs.action` cho báo giá:** gửi báo giá đầu tiên dùng **`quotation.create`** (`entity_type = quotation`); các hành động báo giá ở các lát sau dùng chung tiền tố `quotation.*` (đặt tên cụ thể khi tới từng lát).
+
 ## Phương án đã loại (Rejected Alternatives)
 
 1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
@@ -102,6 +112,7 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 11. **Cho Admin đọc toàn bộ RFQ ngay trong `S4-02a`/`S4-02b` không ghi audit:** trộn phạm vi giám sát quản trị (`S6-03`) vào luồng giao dịch B2B và có thể phải sửa lại hành vi audit khi chốt chính sách giám sát dữ liệu thương mại ở Sprint 6.
 12. **Chặn cứng `counter`/`confirm` khi tin đăng ở `pending_review`/`sold_out`/`rejected`:** chỉ cần hộ nuôi sửa ảnh hoặc nội dung tin đăng (tự chuyển `pending_review`) là toàn bộ thương lượng đang diễn ra bị đóng băng; thay vào đó chỉ chặn `hidden`/`closed`/xóa mềm và bảo vệ số lượng bằng `Q-S4-6` + `Q1(a)`.
 13. **Cho phép báo giá vượt `available_quantity_kg` hiện tại:** hộ nuôi không nên cam kết bán vượt lượng hàng đang có trên tin đăng; chặn `422` sớm ngay khi gửi báo giá giúp hai bên thấy rõ lượng còn lại.
+14. **Cắt trần `quotations.valid_until = min(now + 3 ngày, rfqs.expires_at)`:** nếu hộ nuôi gửi V1 vào cuối ngày thứ 7, thương lái gần như không còn thời gian phản hồi và các vòng thương lượng bị cắt ngang giữa chừng.
 
 ## Hệ quả (Consequences)
 
@@ -131,9 +142,8 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 | Q-S4-16: đặt tên endpoint `counter`/`reject`/`confirm` thay `/responses` của SDPS | `S4-04` (và sửa spec UI trước `S4-07`) |
 | Q-S4-4: rút (withdraw) đề xuất *(phải tuân nguyên tắc điểm cuối của `Q-S4-2`)* | `S4-05a` |
 | Q-S4-15: hộ nuôi từ chối RFQ khi chưa báo giá (và có cần cột lý do cho `rfqs` không) | `S4-05a` |
-| Q-S4-11: hai hạn RFQ 7 ngày / báo giá 3 ngày chồng nhau *(cũng ảnh hưởng công thức `valid_until` ở `S4-03b`)* | `S4-03b` (công thức `valid_until`), `S4-05b` |
 | Q13: môi trường triển khai và cron/scheduler | `S4-05b` (triển khai thực tế), `R-04` |
 | Q-S4-7: ai thấy thông tin liên hệ đối tác và khi nào (BR23) | `S4-06b` |
 | Q-S4-14: điểm móc thông báo (đề xuất: không tạo event trong Sprint 4) | `S6-06` |
 
-**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b` *(cần xác nhận thêm quan hệ `valid_until` vs `expires_at` ở `Q-S4-11` trong đặc tả)*, `S4-06a` *(sau khi xong `S4-05b`)*.
+**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b`, `S4-05b` *(chỉ còn `Q13` cho triển khai cron thực tế)*, `S4-06a` *(sau khi xong `S4-05b`)*.

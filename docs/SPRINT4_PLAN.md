@@ -70,7 +70,7 @@ Cỡ: **S** ≤ ~150 dòng code nghiệp vụ, **M** ≤ ~300, **L** ≤ ~400 (k
 | 5 | **S4-03b** *(hết bị chặn)* | `POST /rfqs/{rfq}/quotations` — báo giá V1 của hộ nuôi | S4-03a | M | ~~Q-S4-2, Q-S4-5, Q-S4-6~~ (ADR-0006) |
 | 6 | **S4-04** | `POST /quotations/{quotation}/counter` — đề xuất điều chỉnh nhiều vòng | S4-03b | M | Q-S4-3, Q-S4-12, Q-S4-16 |
 | 7 | **S4-05a** | `reject` báo giá, `reject` RFQ, `cancel` RFQ | S4-04 | M | Q-S4-4, Q-S4-15 |
-| 8 | **S4-05b** | Lệnh `rfq:expire-stale` + scheduler, idempotent | S4-05a | M | Q-S4-11 |
+| 8 | **S4-05b** *(hết câu hỏi chặn nghiệp vụ)* | Lệnh `rfq:expire-stale` + scheduler, idempotent | S4-05a | M | ~~Q-S4-11~~ (ADR-0006; chỉ còn Q13 cho cron triển khai) |
 | 9 | **S4-06a** *(hết bị chặn sau S4-05b)* | `POST /quotations/{quotation}/confirm` — chốt thỏa thuận | S4-05b | L | ~~Q1, Q2, Q-S4-5~~ (ADR-0006) |
 | 10 | **S4-06b** | Khối `agreement`, lộ thông tin liên hệ sau thỏa thuận, bộ test ma trận trạng thái, hợp nhất `API_RFQ.md` | S4-06a | M | Q-S4-7 |
 
@@ -181,11 +181,11 @@ Vì PHPUnit bọc transaction, mỗi lát có tranh chấp phải thêm bước 
 ## 6. Hết hạn tự động (`S4-05b`)
 
 - **Lệnh:** `php artisan rfq:expire-stale` (`final class ExpireStaleRfqsCommand`), đăng ký trong `routes/console.php`: `Schedule::command('rfq:expire-stale')->everyFiveMinutes()->withoutOverlapping()`. (`onOneServer()` chỉ cần khi chạy nhiều máy; hiện cache driver là database nên dùng được, quyết định ở Q13.)
-- **Quét 2 nhóm**, mỗi RFQ xử lý trong **giao dịch riêng** (một RFQ lỗi không làm hỏng cả lô), dữ liệu lấy bằng `chunkById(100)` từ danh sách id ứng viên, rồi **khóa lại + kiểm tra lại điều kiện** bên trong giao dịch:
+- **Quét 2 nhóm** *(tuân ràng buộc `ADR-0006` `Q-S4-11`: `rfqs.expires_at` chỉ chi phối RFQ ở `sent`; khi đã `quoted`/`responding` BẮT BUỘC kiểm theo `quotations.valid_until`, KHÔNG kiểm `rfqs.expires_at`)*, mỗi RFQ xử lý trong **giao dịch riêng** (một RFQ lỗi không làm hỏng cả lô), dữ liệu lấy bằng `chunkById(100)` từ danh sách id ứng viên, rồi **khóa lại + kiểm tra lại điều kiện** bên trong giao dịch:
   1. `rfqs.status='sent'` và `expires_at <= now` → `rfqs.status='expired'`.
-  2. `rfqs.status IN ('quoted','responding')` và báo giá mới nhất `status='sent'` và `valid_until <= now` → báo giá `expired` + RFQ `expired`.
+  2. `rfqs.status IN ('quoted','responding')` và báo giá mới nhất `status='sent'` và `valid_until <= now` → báo giá `expired` + RFQ `expired` (không xét `rfqs.expires_at`).
 - **Idempotent:** điều kiện lọc chỉ chọn trạng thái chưa terminal; chạy lần 2 không đổi gì và không ghi audit thêm. Cạnh tranh với `confirm/cancel/counter` xử lý bằng khóa ở Mục 5.
-- **Audit:** `rfq.expire` và `rfq.quotation.expire`, `actor_user_id = NULL` (hệ thống), `old_values/new_values` chỉ gồm trạng thái + id.
+- **Audit:** `rfq.expire` và `quotation.*` (tên cụ thể chốt khi tới `S4-05b`, theo `ADR-0006` mục 11), `actor_user_id = NULL` (hệ thống), `old_values/new_values` chỉ gồm trạng thái + id.
 - **Đầu ra lệnh:** in số RFQ/báo giá đã hết hạn, mã thoát 0; lỗi từng bản ghi được log có cấu trúc (không log nội dung ghi chú) và tiếp tục lô.
 - **Ranh giới không phụ thuộc scheduler:** các endpoint ghi **tự kiểm tra hạn** (Mục 5.2 #2) nên khi scheduler chết, hệ thống vẫn đúng, chỉ có nhãn trạng thái chậm cập nhật tối đa một chu kỳ.
 - **Triển khai (liên quan Q13/R-04):** scheduler chỉ chạy khi có tiến trình gọi `php artisan schedule:run` mỗi phút — Linux: `* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1` (hoặc container riêng chạy `schedule:work`); Windows dev: Task Scheduler hoặc `php artisan schedule:work`. Việc này **phải được liệt kê vào checklist R-04** (Docker/Nginx) và `README`/tài liệu bàn giao R-05; nếu không cấu hình thì RFQ/báo giá không bao giờ chuyển `expired` dù đã quá hạn.
@@ -233,7 +233,7 @@ Quy ước chung cho mọi endpoint ghi: middleware `auth:sanctum`, `active`, `r
 - **Mã:** US15, FR29, BR12, AC10 (một nửa).
 - **Endpoint:** `POST /api/v1/rfqs/{rfq}/quotations` · quyền `FARMER` (chủ `seller_farm`) · `throttle:rfq-negotiate`.
 - **Body:** `unit_price` (nguyên `1..999999999999999`), `quantity_kg` (chuỗi thập phân qua `DecimalQuantity`, `> 0`, `<=` tồn hiện tại — Q-S4-6), `delivery_terms` (≤500), `payment_terms` (≤500; chỉ mô tả, **không** xử lý tiền — BR18/BR27), `delivery_date` (nullable, `Y-m-d`, `>= hôm nay`), `note` (≤1000, trim, trắng → null). **Bị khóa/server tự đặt:** `rfq_id`, `version_no=1`, `proposed_by`, `proposer_side='seller'`, `status='sent'`, `valid_until = now + quotation_validity_days`, `responded_*`.
-- **Điều kiện (dưới khóa `rfqs`):** người gọi là chủ hộ nhận RFQ; `rfqs.status='sent'`; `rfqs.expires_at > now`; tin đăng còn `open` (Q-S4-5). Hiệu ứng: tạo V1, `rfqs.status → quoted`, audit `rfq.quotation.submit`.
+- **Điều kiện (dưới khóa `rfqs`):** người gọi là chủ hộ nhận RFQ; `rfqs.status='sent'`; `rfqs.expires_at > now`; tin đăng còn `open` (`Q-S4-5(a)`). Hiệu ứng: tạo V1 (`valid_until = now + quotation_validity_days`, không cắt theo `rfqs.expires_at` theo `Q-S4-11`), `rfqs.status → quoted`, audit `quotation.create`.
 - **Mã lỗi:** `401`; `403` sai vai trò/khóa; `404` không phải bên liên quan hoặc không tồn tại; `409` RFQ không ở `sent` (đã có báo giá/đã kết thúc), RFQ hết hạn, tin không còn mở, trùng `version_no`; `422` dữ liệu; `429`.
 - **Resource:** `QuotationResource` (`id, rfq_id, version_no, proposer_side, unit_price, quantity_kg, delivery_terms, payment_terms, delivery_date, note, valid_until, status, proposed_by{id,display}, responded_at, created_at`); thêm `quotations[]` vào chi tiết RFQ và `latest_quotation` vào danh sách (eager-load `latestQuotation`).
 - **Test:** thành công (V1, `quoted`, `valid_until`, audit, tính chuỗi 3 chữ số lẻ); cấu hình `quotation_validity_days` đổi được; IDOR (hộ khác, thương lái, Customer, Admin → bị chặn); 409 cho từng trạng thái RFQ khác `sent` và RFQ hết hạn; tin `hidden/closed/sold_out`; 422 từng trường; trường bị khóa bị bỏ qua; rollback nếu audit lỗi; 429; N+1; không lộ dữ liệu riêng.
@@ -324,7 +324,7 @@ Mỗi mục có **đề xuất** (mặc định nếu anh chấp nhận). "Chặ
 | **Q-S4-8** | Người ngoài cuộc truy cập `GET /rfqs/{id}`: 403 hay 404? | **404** (không tiết lộ RFQ tồn tại; `id` tuần tự dễ dò). Khác tiền lệ bè nuôi (403) nên cần anh xác nhận | S4-02a/b |
 | **Q-S4-9** | Lưu **lý do** từ chối/hủy ở đâu? | **Migration bổ sung nhỏ:** `quotations.response_note VARCHAR(500) NULL` (trong S4-03a) và `rfqs.closed_note VARCHAR(500) NULL` (trong S4-05a); đồng bộ `sc_lobster_schema.sql`. Phương án B (chỉ audit) không cho đối tác xem lý do → trái spec S4-09 | S4-03a, S4-05a |
 | **Q-S4-10** | Khóa phòng thủ ở DB cho "tối đa 1 báo giá chờ" và "tối đa 1 thỏa thuận" mỗi RFQ? | **Có** (cột sinh `pending_rfq_id`, `accepted_rfq_id` + `UNIQUE`, cùng kiểu `verification_requests.pending_farm_id` đã làm ở Sprint 2). Service vẫn là lớp chính | S4-03a |
-| **Q-S4-11** | Hai hạn (RFQ 7 ngày, báo giá 3 ngày) chồng nhau xử lý thế nào? | `rfqs.expires_at` chỉ là hạn để hộ nuôi **báo giá đầu tiên**. Khi đã có báo giá, **`valid_until` của phiên bản mới nhất** quyết định; mỗi phiên bản mới có hạn 3 ngày riêng, nên đàm phán đang diễn ra không bị cắt ở ngày thứ 7 | S4-05b |
+| **Q-S4-11** | Hai hạn (RFQ 7 ngày, báo giá 3 ngày) chồng nhau xử lý thế nào? | **Đã chốt Phương án A (ADR-0006, RÀNG BUỘC):** `rfqs.expires_at` chỉ chi phối RFQ ở trạng thái `sent`; khi tạo báo giá, `valid_until = now + quotation_validity_days` (không cắt theo `rfqs.expires_at`, không sửa `rfqs.expires_at`). Khi RFQ đã `quoted`/`responding`, `S4-04`/`S4-05b`/`S4-06a` BẮT BUỘC kiểm theo `quotation.valid_until`. | ~~S4-05b~~ (ADR-0006) |
 | **Q-S4-12** | Đề xuất lại giống hệt phiên bản trước? | Chặn **422** (khi đơn giá, số lượng, điều khoản, ngày giao đều không đổi) — người nhận hãy chọn "chấp nhận" | S4-04 |
 | **Q-S4-13** | Admin xem danh sách/chi tiết RFQ ở Sprint 4? | **Đã chốt (ADR-0006):** dời việc Admin đọc danh sách/chi tiết RFQ sang `S6-03` (cùng quyết định có ghi audit khi Admin đọc dữ liệu RFQ/đơn); `S4-02a`/`S4-02b` chỉ phục vụ `TRADER` và `FARMER`. | ~~S4-02a~~ (không còn bị chặn) |
 | **Q-S4-14** | Điểm móc thông báo `S6-06` | **Không tạo event/listener trong Sprint 4** (YAGNI). Mỗi chuyển trạng thái đã gom về **một điểm** trong service (nơi ghi audit); `S6-06` thêm phát event đúng điểm đó. Bảng điểm móc ở Mục 10 | S6-06 |
@@ -342,7 +342,7 @@ Mặc định rate limit đề xuất (có căn cứ: bám mức đã dùng cho 
 | Điểm móc (ghi audit trong service) | Action audit | Người nhận thông báo |
 |---|---|---|
 | Tạo RFQ (`S4-01`, đã có) | `rfq.create` | Chủ `seller_farm` (US14) |
-| Gửi báo giá V1 | `rfq.quotation.submit` | Thương lái chủ RFQ |
+| Gửi báo giá V1 | `quotation.create` *(các hành động báo giá sau cùng tiền tố `quotation.*`)* | Thương lái chủ RFQ |
 | Đề xuất lại | `rfq.quotation.counter` | Bên còn lại |
 | Từ chối đề xuất / từ chối RFQ | `rfq.quotation.reject`, `rfq.reject` | Bên còn lại |
 | Hủy RFQ | `rfq.cancel` | Chủ `seller_farm` |
