@@ -131,6 +131,20 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
    - Sau khi bỏ `ORDER BY ... FOR UPDATE` và thống nhất thứ tự khóa `rfqs (PK) → supply_listings (PK) → quotations (PK)`, chạy lại kiểm chứng đồng thời thật **7 tổ hợp × 30 vòng = 210 vòng** (kể cả hỗn hợp 3 luồng cùng tin đăng và 2 `counter` song song ở cuối bảng cùng/khác tin đăng) đạt **0 deadlock, 0 lỗi 500**, được bảo vệ lâu dài bởi test hợp đồng khóa tự động (`RfqLockContractTest` dùng `DB::listen`).
 3. **Chiến lược Deadlock cho `S4-04` (Phương án A):** giữ nguyên chưa thêm retry transaction hay ánh xạ `503` trong `S4-04` để kiểm chứng đồng thời phản ánh trung thực tuyệt đối. Phương án D tiếp tục đặt ở lát riêng `S4-H` sau `S4-06b`.
 
+### 16. Q-S4-4 — Không có endpoint rút (`withdraw`) đề xuất trong MVP *(bổ sung 19/12/2026)*
+
+1. **Không** triển khai endpoint rút đề xuất riêng trong MVP nhằm giữ trọn **nguyên tắc điểm cuối** (`Q-S4-2`, không khôi phục phiên bản `countered` cũ). Trạng thái `withdrawn` đã có sẵn trong schema `quotations.status` và trong MVP chỉ phát sinh khi thương lái hủy RFQ (`POST /api/v1/rfqs/{rfq}/cancel`) lúc phiên bản `sent` đang chờ là của chính thương lái.
+2. **Rủi ro được chấp nhận có ý thức:** bên gửi có thể gõ nhầm đơn giá/số lượng và đối tác bấm chấp nhận trước khi kịp xử lý.
+3. **Biện pháp giảm nhẹ hai tầng:**
+   - **(a) Giao diện `S4-08`/`S4-09`:** hiển thị hộp xác nhận tóm tắt giá trị đề xuất và cảnh báo mềm khi đơn giá lệch lớn so với giá tham khảo / phiên bản liền trước.
+   - **(b) Kế hoạch Sprint 5 (`Q3`, điểm mở):** cho phép hủy đơn hàng ở trạng thái `pending_confirmation` không phạt khi chốt `Q3` của Sprint 5.
+4. Có thể mở lại quyết định này nếu thực tế vận hành phát sinh nhiều ca gõ nhầm (giá trị `withdrawn` đã có sẵn trong schema).
+
+### 17. Q-S4-15 — Hộ nuôi từ chối RFQ ở trạng thái `sent` & cột lý do tối thiểu *(bổ sung 19/12/2026)*
+
+1. **Cho phép** hộ nuôi chủ `seller_farm` từ chối RFQ khi đang ở trạng thái `sent` (chưa có báo giá V1) qua endpoint tường minh `POST /api/v1/rfqs/{rfq}/reject` với lý do bắt buộc (`5–500` ký tự).
+2. Bổ sung các cột lý do/vòng đời kết thúc tối thiểu bằng **migration mới** trong lát `S4-05a` (không sửa migration đã commit), đặt tên thống nhất theo mẫu `orders.cancelled_by`/`cancel_reason` và `quotations.reject_reason`, và đồng bộ `docs/database/sc_lobster_schema.sql` bằng commit `docs(schema)` riêng.
+
 ## Phương án đã loại (Rejected Alternatives)
 
 1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
@@ -169,6 +183,7 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 |---|---|---|
 | Q1(b): hoàn lại `available_quantity_kg` khi đơn bị hủy ở trạng thái trước `delivered` (thời điểm hoàn, xử lý trạng thái tin đăng `sold_out → open`, ai được hủy ở trạng thái nào, hoàn khi hủy một phần) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
 | Q-S4-13 (audit đọc): có ghi `audit_logs` khi Admin đọc dữ liệu thương mại (RFQ/đơn hàng) hay không | Khi triển khai `S6-03` | `S6-03`; **không chặn Sprint 4** |
+| Q3 (Sprint 5 — giảm nhẹ `Q-S4-4`): cho phép hủy đơn ở trạng thái `pending_confirmation` không phạt (giảm nhẹ rủi ro gõ nhầm giá khi thương lượng) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
 
 **Việc đã hẹn:**
 
@@ -180,10 +195,8 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 
 | Câu hỏi | Lát đang chờ |
 |---|---|
-| Q-S4-4: rút (withdraw) đề xuất *(phải tuân nguyên tắc điểm cuối của `Q-S4-2`)* | `S4-05a` |
-| Q-S4-15: hộ nuôi từ chối RFQ khi chưa báo giá (và có cần cột lý do cho `rfqs` không) | `S4-05a` |
 | Q13: môi trường triển khai và cron/scheduler | `S4-05b` (triển khai thực tế), `R-04` |
 | Q-S4-7: ai thấy thông tin liên hệ đối tác và khi nào (BR23) | `S4-06b` |
 | Q-S4-14: điểm móc thông báo (đề xuất: không tạo event trong Sprint 4) | `S6-06` |
 
-**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b` *(đã Xong)*, `S4-04`, `S4-05b` *(chỉ còn `Q13` cho triển khai cron thực tế)*, `S4-06a` *(sau khi xong `S4-05b`)*.
+**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b` *(đã Xong)*, `S4-04` *(đã Xong)*, `S4-05a`, `S4-05b` *(chỉ còn `Q13` cho triển khai cron thực tế)*, `S4-06a` *(sau khi xong `S4-05b`)*.

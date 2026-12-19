@@ -261,15 +261,15 @@ Quy ước chung cho mọi endpoint ghi: middleware `auth:sanctum`, `active`, `r
 
 | Method + URL | Quyền | Điều kiện | Hiệu ứng |
 |---|---|---|---|
-| `POST /quotations/{quotation}/reject` | Bên **nhận** phiên bản mới nhất | `quotation` mới nhất, `sent`, chưa hết hạn, RFQ `quoted/responding` | quotation `rejected` (+`response_note`), RFQ `rejected` |
-| `POST /rfqs/{rfq}/reject` | Chủ `seller_farm` | RFQ `sent` (chưa có báo giá) | RFQ `rejected` (+`closed_note`) |
-| `POST /rfqs/{rfq}/cancel` | TRADER chủ RFQ | RFQ `sent/quoted/responding` | RFQ `cancelled`; báo giá `sent` đang chờ → `rejected` (nếu của hộ nuôi) hoặc `withdrawn` (nếu của chính thương lái) |
+| `POST /api/v1/quotations/{quotation}/reject` | Bên **nhận** phiên bản mới nhất (`TRADER` chủ RFQ / `FARMER` chủ `seller_farm`) | `quotation.status='sent'`, chưa hết hạn (`valid_until > now`), RFQ `quoted/responding` khớp lượt | quotation `rejected` (+`responded_by/at`, `reject_reason`), RFQ `rejected` (+`rejected_by/reject_reason/rejected_at` hoặc đọc nhất quán) |
+| `POST /api/v1/rfqs/{rfq}/reject` | `FARMER` chủ `seller_farm` (`Q-S4-15`) | RFQ `sent` (chưa có báo giá), chưa hết hạn (`expires_at > now`) | RFQ `rejected` (+`rejected_by`, `reject_reason`, `rejected_at`) |
+| `POST /api/v1/rfqs/{rfq}/cancel` | `TRADER` chủ RFQ | RFQ `sent/quoted/responding`, chưa hết hạn theo mốc hiện hành (`Q-S4-11`) | RFQ `cancelled` (+`cancelled_by`, `cancel_reason`, `cancelled_at`); nếu có báo giá `sent` đang chờ → `rejected` (nếu của hộ nuôi) hoặc `withdrawn` (nếu của chính thương lái) trong cùng transaction |
 
-- **Body:** `reason` (bắt buộc 5–500 ký tự khi từ chối — khớp spec S4-09; tùy chọn khi hủy; trim; lưu theo Q-S4-9). **Không** có lý do nào được ghi vào `audit_logs` dưới dạng văn bản tự do — chỉ id + trạng thái.
-- **Mã lỗi:** `403/404` IDOR; `409` RFQ/đề xuất không còn ở trạng thái cho phép, không đến lượt, hết hạn, RFQ đã `accepted`; `422` thiếu/ngắn lý do; `429`.
-- **Test:** ma trận (vai × trạng thái) cho 3 endpoint; **bắt buộc kiểm tra khi RFQ đã đạt số phiên bản tối đa (`max_quotation_versions`), bên nhận vẫn gọi được `reject` (chỉ `counter` bị chặn — `Q-S4-3`)**; hiệu ứng lên báo giá đang chờ (`rejected` vs `withdrawn`); lý do được lưu và hiển thị cho đối tác (và chỉ họ); xung đột hủy ↔ chấp nhận (Mục 5.2 #3) bằng trạng thái tiền điều kiện; rollback audit; 429.
-- **Không làm:** endpoint rút riêng (Q-S4-4), hết hạn tự động, hoàn tác.
-- **Rủi ro:** vừa — cần thêm cột `rfqs.closed_note` (migration mới ở lát này nếu Q-S4-9 chọn phương án A).
+- **Body:** `reason` (bắt buộc `5–500` ký tự khi từ chối — khớp spec S4-09; tùy chọn tối đa `500` ký tự khi hủy; `trim`, chuỗi trắng → `null`/lỗi `422` tương ứng). **Không** đưa lý do (văn bản tự do) vào `audit_logs` (`quotation.reject`, `rfq.reject`, `rfq.cancel`) — chỉ id + trạng thái.
+- **Mã lỗi:** `401`; `403` sai vai trò/khóa; `404` người ngoài cuộc cùng vai trò / ID sai (`Q-S4-8`); `409` theo thứ tự cố định (RFQ kết thúc, quotation không ở `sent`, sai lượt, đã hết hạn); `422` thiếu/ngắn/dài lý do; `429` (`throttle:rfq-action`).
+- **Test:** ma trận (vai × trạng thái) cho 3 endpoint; **bắt buộc kiểm tra khi RFQ đã đạt số phiên bản tối đa (`max_quotation_versions`), bên nhận vẫn gọi được `reject` (chỉ `counter` bị chặn — `Q-S4-3`)**; bất biến RFQ kết thúc không còn quotation `sent` (kể cả sau chuỗi nhiều vòng); `Q-S4-5(c)` cho phép dù tin `hidden`/`closed`/xóa mềm; `RfqLockContractTest` (`DB::listen`); rollback audit; đồng thời thật 4 kịch bản × 30 vòng; 429.
+- **Không làm:** endpoint rút riêng (`Q-S4-4` đã chốt không có trong MVP), hết hạn tự động (`S4-05b`), hoàn tác.
+- **Rủi ro:** vừa — migration mới bổ sung cột lý do theo mẫu `orders.cancelled_by/cancel_reason` + `quotations.reject_reason` và đồng bộ `sc_lobster_schema.sql` bằng commit `docs(schema)` riêng.
 
 ### S4-05b — Hết hạn tự động — cỡ M (~250 dòng)
 - Chi tiết ở **Mục 6**. **Migration:** không. Không có endpoint. **Phụ thuộc cấu hình triển khai:** scheduler (Q13).
@@ -329,7 +329,7 @@ Mỗi mục có **đề xuất** (mặc định nếu anh chấp nhận). "Chặ
 | **Q-S4-1** | Chống RFQ trùng? | **Có.** Mỗi thương lái chỉ 1 RFQ ở `new/sent/responding/quoted` cho mỗi tin đăng; kiểm trong service dưới khóa tin đăng; không đổi schema; RFQ `accepted/rejected/expired/cancelled` không chặn gửi lại. Bác đề xuất thì bỏ `S4-01b` | S4-01b |
 | **Q-S4-2** | Ngữ nghĩa `new` / `responding` / `quoted`, và "từ chối" có kết thúc RFQ không? | **Đã chốt (ADR-0006):** `sent`+`responding` = lượt hộ nuôi, `quoted` = lượt thương lái, `new` không dùng; từ chối = RFQ `rejected` (kết thúc); mọi trạng thái kết thúc là ĐIỂM CUỐI không quay đầu. | ~~S4-03b trở đi~~ (ADR-0006) |
 | **Q-S4-3** | Giới hạn số vòng thương lượng? | **Đã chốt (ADR-0006):** mặc định **10 phiên bản/RFQ** (tính cả V1), cấu hình `rfq.max_quotation_versions`; vượt thì `counter` trả `409`; khi đạt tối đa bên nhận **vẫn được `confirm`/`reject`**. | ~~S4-04~~ (ADR-0006) |
-| **Q-S4-4** | Ai được rút (withdraw) đề xuất của mình khi đối tác chưa phản hồi? | **Không có endpoint rút riêng trong MVP.** `withdrawn` chỉ xuất hiện khi thương lái hủy RFQ lúc đề xuất chờ là của chính họ. *Phương án B:* cho bên gửi rút bản mới nhất đang `sent` → khôi phục bản trước về `sent` và gia hạn lại hiệu lực — phức tạp (sửa lại bản đã `countered`), chỉ làm nếu thật sự cần | S4-05a |
+| **Q-S4-4** | Ai được rút (withdraw) đề xuất của mình khi đối tác chưa phản hồi? | **Đã chốt (ADR-0006 §16):** **KHÔNG** có endpoint `withdraw` trong MVP (giữ nguyên tắc điểm cuối); `withdrawn` chỉ phát sinh khi thương lái hủy RFQ lúc đề xuất chờ là của chính họ. Rủi ro gõ nhầm giá được chấp nhận có ý thức, giảm nhẹ bằng xác nhận tóm tắt/cảnh báo lệch giá ở `S4-08`/`S4-09` và điểm mở `Q3` Sprint 5 (hủy đơn `pending_confirmation` không phạt). | ~~S4-05a~~ (ADR-0006) |
 | **Q-S4-5** | Tin đăng hết hàng/ẩn/đóng khi đang đàm phán hoặc lúc chấp nhận? | **Đã chốt & điều chỉnh (ADR-0006):** (a) gửi V1 bắt buộc tin `open`; (b) `counter`/`confirm` CHỈ chặn `409` khi `hidden`/`closed`/xóa mềm (tin hoặc hộ), KHÔNG chặn `open`/`pending_review`/`sold_out`/`rejected`; (c) từ chối/hủy/hết hạn luôn cho phép; (d) bảo vệ tồn bằng `Q-S4-6` & `Q1(a)`. | ~~S4-03b, S4-04, S4-06a~~ (ADR-0006) |
 | **Q-S4-6** | Số lượng trong báo giá có được vượt tồn? | **Đã chốt (ADR-0006):** Không — `quantity_kg <= available_quantity_kg` hiện tại cho mọi phiên bản báo giá (vượt → `422` nêu lượng còn lại, so bằng `DecimalQuantity`); RFQ ban đầu vẫn được vượt; `S4-06a` kiểm lại (thiếu → `409`). | ~~S4-03b~~ (ADR-0006) |
 | **Q-S4-7** | Ai thấy liên hệ đối tác, khi nào (BR23)? | Trước thỏa thuận: chỉ tên doanh nghiệp/tên hộ nuôi + khu vực. **Sau `accepted`**: hai bên thấy họ tên + SĐT của nhau; thương lái thấy thêm địa chỉ hộ nuôi (để nhận hàng). Không lộ email, tọa độ bè. Admin không cần | S4-06b |
@@ -340,7 +340,7 @@ Mỗi mục có **đề xuất** (mặc định nếu anh chấp nhận). "Chặ
 | **Q-S4-12** | Đề xuất lại giống hệt phiên bản trước? | **Đã chốt (ADR-0006):** chặn **422** so trên 5 trường thương mại (`unit_price`, `quantity_kg`, `delivery_terms`, `payment_terms`, `delivery_date`) sau chuẩn hóa (`trim`, `""`=`null`, `DecimalQuantity`); `note` không tham gia so sánh; thông báo hướng sang "Chấp nhận". | ~~S4-04~~ (ADR-0006) |
 | **Q-S4-13** | Admin xem danh sách/chi tiết RFQ ở Sprint 4? | **Đã chốt (ADR-0006):** dời việc Admin đọc danh sách/chi tiết RFQ sang `S6-03` (cùng quyết định có ghi audit khi Admin đọc dữ liệu RFQ/đơn); `S4-02a`/`S4-02b` chỉ phục vụ `TRADER` và `FARMER`. | ~~S4-02a~~ (không còn bị chặn) |
 | **Q-S4-14** | Điểm móc thông báo `S6-06` | **Không tạo event/listener trong Sprint 4** (YAGNI). Mỗi chuyển trạng thái đã gom về **một điểm** trong service (nơi ghi audit); `S6-06` thêm phát event đúng điểm đó. Bảng điểm móc ở Mục 10 | S6-06 |
-| **Q-S4-15** | Hộ nuôi được từ chối RFQ khi chưa báo giá? | **Có** (`POST /rfqs/{rfq}/reject`, chỉ khi `sent`): đây là "phản hồi RFQ" (FR28); nếu không, hộ nuôi chỉ chờ hết hạn | S4-05a |
+| **Q-S4-15** | Hộ nuôi được từ chối RFQ khi chưa báo giá? | **Đã chốt (ADR-0006 §17):** **Có** (`POST /api/v1/rfqs/{rfq}/reject`, chỉ khi `sent`); bổ sung cột lý do tối thiểu bằng migration mới theo mẫu `orders.cancelled_by/cancel_reason` + `quotations.reject_reason` và đồng bộ `sc_lobster_schema.sql`. | ~~S4-05a~~ (ADR-0006) |
 | **Q-S4-16** | Đặt tên endpoint thương lượng | **Đã chốt (ADR-0006):** endpoint hành động tường minh `counter`/`reject`/`confirm` gắn với `{quotation}` (không còn mới nhất → `409`); `confirm` dẫn tới `accepted` và tách bạch `POST /orders/{order}/confirm`; đồng bộ spec UI trước `S4-07`. | ~~S4-04~~ (ADR-0006) |
 | **Q1** | Ai trừ `available_quantity_kg`, khi nào? | Trừ **khi tạo đơn** (`S5-01`, trong transaction có khóa), cộng lại khi hủy đơn. **S4-06 không đổi tồn kho** | S4-06a |
 | **Q2** | Ý nghĩa "hai bên xác nhận" | Đã phản biện ở Mục 2.1 — **đồng ý** với 3 điều kiện kèm theo | S4-06a |
@@ -356,7 +356,7 @@ Mặc định rate limit đề xuất (có căn cứ: bám mức đã dùng cho 
 | Tạo RFQ (`S4-01`, đã có) | `rfq.create` | Chủ `seller_farm` (US14) |
 | Gửi báo giá V1 | `quotation.create` *(các hành động báo giá sau cùng tiền tố `quotation.*`)* | Thương lái chủ RFQ |
 | Đề xuất lại | `quotation.counter` | Bên còn lại |
-| Từ chối đề xuất / từ chối RFQ | `rfq.quotation.reject`, `rfq.reject` | Bên còn lại |
+| Từ chối đề xuất / từ chối RFQ | `quotation.reject`, `rfq.reject` | Bên còn lại |
 | Hủy RFQ | `rfq.cancel` | Chủ `seller_farm` |
 | Chốt thỏa thuận | `rfq.agreement.confirm` | Bên đề xuất bản được chấp nhận |
 | Hết hạn | `rfq.expire`, `rfq.quotation.expire` | Cả hai bên |
