@@ -72,11 +72,15 @@ final class RfqSummaryResource extends JsonResource
             'target_unit_price' => $rfq->target_unit_price,
             'needed_by_date' => $rfq->needed_by_date?->format('Y-m-d'),
             'expires_at' => $rfq->expires_at?->toISOString(),
+            'deadline_at' => $rfq->resolveDeadlineAt()?->toISOString(),
             'sent_at' => $rfq->sent_at?->toISOString(),
             'created_at' => $rfq->created_at?->toISOString(),
             'updated_at' => $rfq->updated_at?->toISOString(),
             'viewer_side' => $viewerSide,
             'turn' => $rfq->status->turn(),
+            'latest_quotation' => $rfq->relationLoaded('latestQuotation') && $rfq->latestQuotation !== null
+                ? (new QuotationResource($rfq->latestQuotation))->resolve($request)
+                : null,
             'listing' => $listing === null ? null : [
                 'id' => $listing->id,
                 'title' => $listing->title,

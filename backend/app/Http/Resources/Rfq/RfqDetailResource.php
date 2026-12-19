@@ -76,6 +76,7 @@ final class RfqDetailResource extends JsonResource
             'target_unit_price' => $rfq->target_unit_price,
             'needed_by_date' => $rfq->needed_by_date?->format('Y-m-d'),
             'expires_at' => $rfq->expires_at?->toISOString(),
+            'deadline_at' => $rfq->resolveDeadlineAt()?->toISOString(),
             'note' => $rfq->note,
             'status' => $rfq->status->value,
             'sent_at' => $rfq->sent_at?->toISOString(),
@@ -84,6 +85,9 @@ final class RfqDetailResource extends JsonResource
             'viewer_side' => $viewerSide,
             'turn' => $rfq->status->turn(),
             'agreement' => null,
+            'quotations' => $rfq->relationLoaded('quotations')
+                ? QuotationResource::collection($rfq->quotations)->resolve($request)
+                : [],
             'listing' => $listing === null ? null : [
                 'id' => $listing->id,
                 'title' => $listing->title,

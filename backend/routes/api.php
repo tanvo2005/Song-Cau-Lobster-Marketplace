@@ -11,6 +11,7 @@ use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
 use App\Http\Controllers\Raft\RaftController;
+use App\Http\Controllers\Rfq\QuotationController;
 use App\Http\Controllers\Rfq\RfqController;
 use App\Http\Controllers\Supply\AdminSupplyListingController;
 use App\Http\Controllers\Supply\PublicSupplyListingController;
@@ -91,6 +92,8 @@ Route::get('/v1/rfqs/{rfq}', [RfqController::class, 'show'])
 
 Route::post('/v1/rfqs', [RfqController::class, 'store'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER', 'throttle:rfq-create']);
+Route::post('/v1/rfqs/{rfq}/quotations', [QuotationController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:rfq-negotiate']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])

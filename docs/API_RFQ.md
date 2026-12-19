@@ -1,26 +1,30 @@
-# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a, S4-02b)
+# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a, S4-02b, S4-03b)
 
 Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
-## Scope (`S4-01`, `S4-01b`, `S4-02a`, `S4-02b`)
+## Scope (`S4-01`, `S4-01b`, `S4-02a`, `S4-02b`, `S4-03b`)
 
 - Endpoint hiện có:
   - `POST /api/v1/rfqs` (tạo và gửi yêu cầu báo giá cho tin đăng nguồn cung đang mở; `S4-01b` bổ sung chặn trùng RFQ đang hoạt động mỗi cặp thương lái – tin đăng).
-  - `GET /api/v1/rfqs` (`S4-02a` — danh sách RFQ phân trang theo vai trò `TRADER` và `FARMER`; Admin đọc RFQ dời sang `S6-03` theo `ADR-0006` `Q-S4-13`).
-  - `GET /api/v1/rfqs/{rfq}` (`S4-02b` — chi tiết một RFQ theo vai trò `TRADER` và `FARMER`; người ngoài cuộc và ID không hợp lệ nhận `404` thống nhất theo `ADR-0006` `Q-S4-8`).
-- Cấu hình thời hạn hiệu lực & rate limit (`Q9`, `backend/config/rfq.php`):
+  - `GET /api/v1/rfqs` (`S4-02a` — danh sách RFQ phân trang theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `latest_quotation`; Admin đọc RFQ dời sang `S6-03` theo `ADR-0006` `Q-S4-13`).
+  - `GET /api/v1/rfqs/{rfq}` (`S4-02b` — chi tiết một RFQ theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `quotations[]`; người ngoài cuộc và ID không hợp lệ nhận `404` thống nhất theo `ADR-0006` `Q-S4-8`).
+  - `POST /api/v1/rfqs/{rfq}/quotations` (`S4-03b` — hộ nuôi gửi báo giá đầu tiên V1 cho RFQ đang ở trạng thái `sent`).
+- Cấu hình thời hạn hiệu lực & rate limit (`Q9`, `Q-S4-11`, `backend/config/rfq.php`):
   - `RFQ_VALIDITY_DAYS` (mặc định `7` ngày)
-  - `QUOTATION_VALIDITY_DAYS` (mặc định `3` ngày — dùng cho `S4-03` / `S4-05`)
+  - `QUOTATION_VALIDITY_DAYS` (mặc định `3` ngày)
+  - **RÀNG BUỘC hạn hiệu lực (`ADR-0006` `Q-S4-11` — Phương án A):** `rfqs.expires_at` **chỉ chi phối** RFQ ở trạng thái `sent` (hạn gửi báo giá đầu V1). Khi tạo báo giá, `quotations.valid_until = now + QUOTATION_VALIDITY_DAYS` (không cắt theo `rfqs.expires_at`, không sửa `rfqs.expires_at`). Khi RFQ đã `quoted` hoặc `responding`, hạn hiệu lực là `valid_until` của báo giá còn hiệu lực (`status = "sent"`) mới nhất — các lát `S4-04`, `S4-05b`, `S4-06a` **bắt buộc** kiểm tra theo `quotations.valid_until`, không theo `rfqs.expires_at`.
   - Rate limit tạo RFQ (`throttle:rfq-create`): `RFQ_CREATE_MAX_ATTEMPTS` (mặc định `30`) / `RFQ_CREATE_DECAY_MINUTES` (mặc định `10`).
   - Rate limit đọc RFQ (`throttle:rfq-read`): `RFQ_READ_MAX_ATTEMPTS` (mặc định `120`) / `RFQ_READ_DECAY_MINUTES` (mặc định `1`).
+  - Rate limit gửi báo giá / đề xuất lại (`throttle:rfq-negotiate`): `RFQ_NEGOTIATE_MAX_ATTEMPTS` (mặc định `30`) / `RFQ_NEGOTIATE_DECAY_MINUTES` (mặc định `10`).
 
 ## Endpoint summary
 
 | Method | Path | Auth & Role | Purpose | Success | Errors |
 |---|---|---|---|---|---|
 | `GET` | `/api/v1/rfqs` | `TRADER` hoặc `FARMER` (`active`) + `throttle:rfq-read` | Danh sách RFQ theo vai trò (lọc, phân trang) | `200` | `401`, `403`, `422`, `429` |
-| `GET` | `/api/v1/rfqs/{rfq}` | `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`) + `throttle:rfq-read` | Xem chi tiết một RFQ | `200` | `401`, `403`, `404`, `429` |
+| `GET` | `/api/v1/rfqs/{rfq}` | `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`) + `throttle:rfq-read` | Xem chi tiết một RFQ kèm lịch sử báo giá | `200` | `401`, `403`, `404`, `429` |
 | `POST` | `/api/v1/rfqs` | `TRADER` (`active`) + `throttle:rfq-create` | Tạo và gửi RFQ cho tin nguồn cung `open` | `201` | `401`, `403`, `404`, `409`, `422`, `429` |
+| `POST` | `/api/v1/rfqs/{rfq}/quotations` | `FARMER` chủ `seller_farm` (`active`) + `throttle:rfq-negotiate` | Hộ nuôi gửi báo giá đầu tiên (V1) cho RFQ `sent` | `201` | `401`, `403`, `404`, `409`, `422`, `429` |
 
 ## `POST /api/v1/rfqs` — Tạo và gửi RFQ (`US13`, `FR26`, `FR27`, `BR10`, `BR11`, `BR25`)
 
@@ -168,11 +172,32 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
       "target_unit_price": 1450000,
       "needed_by_date": "2026-12-24",
       "expires_at": "2026-12-24T03:00:00.000000Z",
+      "deadline_at": "2026-12-20T03:30:00.000000Z",
       "sent_at": "2026-12-17T03:00:00.000000Z",
       "created_at": "2026-12-17T03:00:00.000000Z",
       "updated_at": "2026-12-17T03:00:00.000000Z",
       "viewer_side": "buyer",
       "turn": "buyer",
+      "latest_quotation": {
+        "id": 7,
+        "rfq_id": 12,
+        "version_no": 1,
+        "proposer_side": "seller",
+        "unit_price": 1390000,
+        "quantity_kg": "45.500",
+        "delivery_terms": "Giao sáng sớm tại bến Xuân Đài",
+        "payment_terms": "Chuyển khoản ngoại tuyến sau khi cân thực tế",
+        "delivery_date": "2026-12-21",
+        "note": "Tôm khỏe, đóng thùng oxy",
+        "valid_until": "2026-12-20T03:30:00.000000Z",
+        "status": "sent",
+        "proposed_by": {
+          "id": 3,
+          "full_name": "Nguyễn Văn Hải"
+        },
+        "responded_at": null,
+        "created_at": "2026-12-17T03:30:00.000000Z"
+      },
       "listing": {
         "id": 10,
         "title": "Tôm hùm xanh thương phẩm loại 1",
@@ -258,6 +283,7 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
     "target_unit_price": 1390000,
     "needed_by_date": "2026-12-28",
     "expires_at": "2026-12-24T03:00:00.000000Z",
+    "deadline_at": "2026-12-20T03:30:00.000000Z",
     "note": "Cần hàng tươi đóng thùng oxy lúc 5h sáng",
     "status": "quoted",
     "sent_at": "2026-12-17T03:00:00.000000Z",
@@ -266,6 +292,28 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
     "viewer_side": "buyer",
     "turn": "buyer",
     "agreement": null,
+    "quotations": [
+      {
+        "id": 7,
+        "rfq_id": 12,
+        "version_no": 1,
+        "proposer_side": "seller",
+        "unit_price": 1390000,
+        "quantity_kg": "45.500",
+        "delivery_terms": "Giao sáng sớm tại bến Xuân Đài",
+        "payment_terms": "Chuyển khoản ngoại tuyến sau khi cân thực tế",
+        "delivery_date": "2026-12-21",
+        "note": "Tôm khỏe, đóng thùng oxy",
+        "valid_until": "2026-12-20T03:30:00.000000Z",
+        "status": "sent",
+        "proposed_by": {
+          "id": 3,
+          "full_name": "Nguyễn Văn Hải"
+        },
+        "responded_at": null,
+        "created_at": "2026-12-17T03:30:00.000000Z"
+      }
+    ],
     "listing": {
       "id": 10,
       "title": "Tôm hùm xanh thương phẩm loại 1",
@@ -307,5 +355,87 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 }
 ```
 
-- `agreement` luôn là `null` trong `S4-02b` (sẽ được điền ở `S4-06a`/`S4-06b`).
+- `deadline_at` (UTC/ISO-8601): `sent` → `rfqs.expires_at`; `quoted`/`responding` → `valid_until` của báo giá còn hiệu lực (`status = "sent"`) mới nhất; trạng thái kết thúc (`accepted`/`rejected`/`expired`/`cancelled`) và `new` → `null`.
+- `agreement` luôn là `null` trong `S4-02b`/`S4-03b` (sẽ được điền ở `S4-06a`/`S4-06b`).
 - Mọi lỗi (`401`, `403`, `404`, `429`) trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.
+
+---
+
+## `POST /api/v1/rfqs/{rfq}/quotations` — Hộ nuôi gửi báo giá đầu tiên V1 (`S4-03b`, `US15`, `FR29`, `BR12`)
+
+### Quy tắc nghiệp vụ & phân quyền (`ADR-0006` `Q-S4-2`, `Q-S4-5`, `Q-S4-6`, `Q-S4-8`, `Q-S4-11`)
+- Chỉ tài khoản `FARMER` ở trạng thái `active` và là chủ hộ (`seller_farm_id`) của RFQ được gọi endpoint này (`throttle:rfq-negotiate`, mặc định `30` lượt/`10` phút/user).
+- `TRADER` (kể cả chủ RFQ), `CUSTOMER`, `ADMIN` và tài khoản `locked`/`pending` nhận **`403`** ngay tại middleware vai trò; chưa đăng nhập nhận **`401`**.
+- `FARMER` khác, `FARMER` chưa tạo hồ sơ hộ, `{rfq}` không phải số nguyên dương (`abc`, `0`, `-1`, `1.5`) hoặc không tồn tại đều nhận cùng **`404`** `{"message": "Không tìm thấy dữ liệu yêu cầu."}`.
+- Thực thi trong `DB::transaction` theo thứ tự khóa `rfqs → supply_listings`:
+  - RFQ phải ở trạng thái `sent` (gửi trùng lần hai khi RFQ đã chuyển `quoted`, hoặc bất kỳ trạng thái nào khác `sent`, đều trả **`409`**; khóa DB `uq_quote_version` cũng được ánh xạ từ MySQL `1062` sang **`409`**).
+  - RFQ chưa hết hạn (`expires_at > now`, biên bằng coi là đã hết hạn → **`409`**).
+  - Tin đăng phải ở trạng thái `open` và tin đăng/hộ nuôi chưa bị xóa mềm (`Q-S4-5(a)` → không đạt trả **`409`**).
+  - `quantity_kg` không được vượt `listing.available_quantity_kg` hiện tại (so sánh bằng `DecimalQuantity`, `Q-S4-6` → vượt trả **`422`** kèm thông báo nêu rõ khối lượng còn lại).
+  - Server tự đặt `version_no = 1`, `proposer_side = "seller"`, `proposed_by = user.id`, `status = "sent"`, `valid_until = now + quotation_validity_days` (Phương án A `Q-S4-11`: không cắt theo `rfqs.expires_at`, không sửa `rfqs.expires_at`), chuyển `rfqs.status` từ `sent → quoted` và ghi `audit_logs` (`action = quotation.create`, `entity_type = quotation`, không lưu văn bản tự do `note`/`delivery_terms`/`payment_terms`).
+
+### Request body (JSON)
+
+```json
+{
+  "unit_price": 1390000,
+  "quantity_kg": "45.500",
+  "delivery_terms": "Giao sáng sớm tại bến Xuân Đài",
+  "payment_terms": "Chuyển khoản ngoại tuyến sau khi cân thực tế",
+  "delivery_date": "2026-12-21",
+  "note": "Tôm khỏe, đóng thùng oxy"
+}
+```
+
+| Trường | Bắt buộc | Quy tắc |
+|---|---|---|
+| `unit_price` | Có | Số nguyên dương `1..999999999999999` (VNĐ/kg) |
+| `quantity_kg` | Có | Chuỗi thập phân `/^\d{1,9}(?:\.\d{1,3})?$/` (hoặc số nguyên), `> 0.000` và `<= listing.available_quantity_kg` hiện tại |
+| `delivery_terms` | Không | Chuỗi tối đa `500` ký tự (trim; toàn khoảng trắng → `null`) |
+| `payment_terms` | Không | Chuỗi tối đa `500` ký tự (trim; toàn khoảng trắng → `null`; chỉ mô tả điều kiện ngoại tuyến, không xử lý tiền — `BR18`/`BR27`) |
+| `delivery_date` | Không | Chuỗi ngày `Y-m-d`, `>= today` theo timezone ứng dụng hoặc `null` |
+| `note` | Không | Chuỗi tối đa `1000` ký tự (trim; toàn khoảng trắng → `null`) |
+
+### Response `201 Created`
+
+```json
+{
+  "data": {
+    "id": 7,
+    "rfq_id": 12,
+    "version_no": 1,
+    "proposer_side": "seller",
+    "unit_price": 1390000,
+    "quantity_kg": "45.500",
+    "delivery_terms": "Giao sáng sớm tại bến Xuân Đài",
+    "payment_terms": "Chuyển khoản ngoại tuyến sau khi cân thực tế",
+    "delivery_date": "2026-12-21",
+    "note": "Tôm khỏe, đóng thùng oxy",
+    "valid_until": "2026-12-22T03:00:00.000000Z",
+    "status": "sent",
+    "proposed_by": {
+      "id": 3,
+      "full_name": "Nguyễn Văn Hải"
+    },
+    "responded_at": null,
+    "created_at": "2026-12-19T03:00:00.000000Z"
+  },
+  "message": "Gửi báo giá thành công."
+}
+```
+
+### Mã lỗi & thông báo tiếng Việt tiêu biểu
+
+| HTTP | Tình huống | Thông báo mẫu |
+|---|---|---|
+| `401` | Chưa đăng nhập / token hết hạn | `"Vui lòng đăng nhập để tiếp tục."` |
+| `403` | `TRADER`/`CUSTOMER`/`ADMIN` hoặc tài khoản `locked`/`pending` | `"Bạn không có quyền thực hiện thao tác này."` |
+| `404` | `FARMER` khác, chưa có hộ, `{rfq}` sai định dạng hoặc không tồn tại | `"Không tìm thấy dữ liệu yêu cầu."` |
+| `409` | Gửi trùng lần hai (RFQ đã `quoted`) hoặc RFQ không ở trạng thái `sent` | `"Yêu cầu báo giá không còn ở trạng thái chờ gửi báo giá đầu tiên."` |
+| `409` | RFQ đã hết hạn (`expires_at <= now`) | `"Yêu cầu báo giá đã hết hạn, không thể gửi báo giá."` |
+| `409` | Tin đăng không còn `open` hoặc tin/hộ nuôi đã xóa mềm | `"Nguồn cung hiện không ở trạng thái đang mở giao dịch."` |
+| `422` | `quantity_kg` vượt `listing.available_quantity_kg` hoặc trường không hợp lệ | `"Số lượng báo giá không được vượt quá khối lượng còn lại của nguồn cung (80.000 kg)."` |
+| `429` | Vượt `throttle:rfq-negotiate` | `"Bạn đã thực hiện thao tác thương lượng quá nhiều lần. Vui lòng thử lại sau ít phút."` |
+
+- Không lộ SĐT, email, địa chỉ, tọa độ bè nuôi hay cột nội bộ (`accepted_rfq_id`, `active_buyer_listing_key`).
+- Mọi lỗi trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.

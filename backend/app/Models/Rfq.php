@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\QuotationStatus;
 use App\Enums\RfqStatus;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -125,5 +126,41 @@ class Rfq extends Model
     {
         return $this->hasOne(Quotation::class, 'rfq_id')
             ->ofMany('version_no', 'max');
+    }
+
+    /**
+     * Mốc hạn phản hồi hiện hành (ADR-0006, Q-S4-11):
+     * - sent: rfqs.expires_at
+     * - quoted/responding: valid_until của báo giá còn hiệu lực (status = sent) mới nhất
+     * - trạng thái kết thúc hoặc new: null
+     */
+    public function resolveDeadlineAt(): ?Carbon
+    {
+        if ($this->status === RfqStatus::Sent) {
+            return $this->expires_at;
+        }
+
+        if ($this->status !== RfqStatus::Quoted && $this->status !== RfqStatus::Responding) {
+            return null;
+        }
+
+        if ($this->relationLoaded('quotations')) {
+            /** @var Quotation|null $active */
+            $active = $this->quotations
+                ->sortByDesc('version_no')
+                ->first(static fn (Quotation $quotation): bool => $quotation->status === QuotationStatus::Sent);
+
+            return $active?->valid_until;
+        }
+
+        if ($this->relationLoaded('latestQuotation')) {
+            $latest = $this->latestQuotation;
+
+            return $latest !== null && $latest->status === QuotationStatus::Sent
+                ? $latest->valid_until
+                : null;
+        }
+
+        return null;
     }
 }

@@ -78,6 +78,7 @@ final class RfqService
         }
 
         return $query
+            ->with(['latestQuotation.proposer'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($filter->perPage);
@@ -106,7 +107,10 @@ final class RfqService
             throw new ResourceNotFoundException((string) __('validation.not_found'));
         }
 
-        $rfq = $query->whereKey($validatedId)->first();
+        $rfq = $query
+            ->with(['quotations.proposer'])
+            ->whereKey($validatedId)
+            ->first();
         if ($rfq === null) {
             throw new ResourceNotFoundException((string) __('validation.not_found'));
         }
