@@ -184,16 +184,16 @@ Vì PHPUnit bọc transaction, mỗi lát có tranh chấp phải thêm bước 
 
 ## 6. Hết hạn tự động (`S4-05b`)
 
-- **Lệnh:** `php artisan rfq:expire-stale` (`final class ExpireStaleRfqsCommand`), đăng ký trong `routes/console.php`: `Schedule::command('rfq:expire-stale')->everyFiveMinutes()->withoutOverlapping()`. (`onOneServer()` chỉ cần khi chạy nhiều máy; hiện cache driver là database nên dùng được, quyết định ở Q13.)
+- **Lệnh:** `php artisan rfq:expire-stale` (`final class ExpireStaleRfqsCommand`, hỗ trợ `--trigger=command|schedule`), đăng ký trong `routes/console.php`: `Schedule::command('rfq:expire-stale --trigger=schedule')->everyFiveMinutes()->withoutOverlapping(10)` (khóa cache 10 phút dùng driver `database` ở dev / shared store ở production chỉ để tránh chạy thừa; tính đúng đắn dựa vào khóa hàng PK trong DB).
 - **Quét 2 nhóm** *(tuân ràng buộc `ADR-0006` `Q-S4-11` & §15: `rfqs.expires_at` chỉ chi phối RFQ ở `sent`; khi đã `quoted`/`responding` BẮT BUỘC kiểm theo `quotations.valid_until`, KHÔNG kiểm `rfqs.expires_at`; xử lý **từng RFQ riêng lẻ** trong giao dịch riêng — lấy danh sách ID ứng viên bằng `chunkById(100)`, **khóa dòng `rfqs` theo PK trước** rồi mới khóa `quotations` theo PK nếu cần và cập nhật; **cấm `UPDATE` hàng loạt theo điều kiện trên cả bảng** và **cấm `ORDER BY ... FOR UPDATE`**)*:
-  1. `rfqs.status='sent'` và `expires_at <= now` → `rfqs.status='expired'`.
-  2. `rfqs.status IN ('quoted','responding')` và báo giá mới nhất `status='sent'` và `valid_until <= now` → báo giá `expired` + RFQ `expired` (không xét `rfqs.expires_at`).
-- **Idempotent:** điều kiện lọc chỉ chọn trạng thái chưa terminal; chạy lần 2 không đổi gì và không ghi audit thêm. Cạnh tranh với `confirm/cancel/counter` xử lý bằng khóa ở Mục 5.
-- **Audit:** `rfq.expire` và `quotation.*` (tên cụ thể chốt khi tới `S4-05b`, theo `ADR-0006` mục 11), `actor_user_id = NULL` (hệ thống), `old_values/new_values` chỉ gồm trạng thái + id.
-- **Đầu ra lệnh:** in số RFQ/báo giá đã hết hạn, mã thoát 0; lỗi từng bản ghi được log có cấu trúc (không log nội dung ghi chú) và tiếp tục lô.
-- **Ranh giới không phụ thuộc scheduler & 2 yêu cầu bắt buộc cho đặc tả `S4-05b`:**
-  - **(i) Hiển thị đúng trạng thái quá hạn khi cron chưa kịp chạy:** các endpoint ghi **tự kiểm tra hạn** (Mục 5.2 #2), đồng thời đặc tả `S4-05b` PHẢI chốt phương án để danh sách (`GET /api/v1/rfqs`) và chi tiết (`GET /api/v1/rfqs/{rfq}`) thể hiện đúng trạng thái quá hạn ngay cả khi cron chưa quét (ví dụ: bổ sung trường tính sẵn `is_expired` theo `deadline_at <= now` hoặc phương án lọc theo hạn).
-  - **(ii) Xử lý từng RFQ theo luật khóa `ADR-0006` §15:** lệnh `rfq:expire-stale` PHẢI xử lý **TỪNG RFQ** trong giao dịch riêng (khóa dòng `rfqs` theo PK trước, sau đó khóa `quotations` theo PK nếu cần; **cấm `UPDATE` hàng loạt** theo điều kiện trên cả bảng; ghi `rfqs.closed_at = $now` và `rfqs.closed_by = NULL` do hệ thống đóng).
+  1. `rfqs.status='sent'` và `expires_at <= now` → `rfqs.status='expired'`, `closed_by = NULL`, `closed_at = now`.
+  2. `rfqs.status IN ('quoted','responding')` và báo giá mới nhất `status='sent'` và `valid_until <= now` → báo giá `expired` + RFQ `expired`, `closed_by = NULL`, `closed_at = now` (không xét `rfqs.expires_at`).
+- **Idempotent:** điều kiện lọc chỉ chọn trạng thái chưa terminal; chạy lần 2 không đổi gì và không ghi audit thêm. Cạnh tranh với `confirm/cancel/counter/submitV1` xử lý bằng khóa ở Mục 5.
+- **Audit:** `rfq.expire` và `quotation.expire` (Nhóm 2 ghi cả 2 trong cùng transaction), `actor_user_id = NULL` (hệ thống), `old_values/new_values` chỉ gồm trạng thái + id + `trigger` (`"schedule"` hoặc `"command"`).
+- **Đầu ra lệnh & giám sát lỗi:** in tóm tắt `expired_rfqs`, `expired_quotations`, `skipped`, `failed`; lỗi từng bản ghi được cách ly rollback riêng, log có cấu trúc (không log nội dung ghi chú) và tiếp tục xử lý hết lô; trả **`Command::SUCCESS` (`0`) khi `failed = 0`**, trả **`Command::FAILURE` (`1`) khi `failed > 0`**. Việc giám sát cảnh báo cron lỗi lặp lại thuộc lát **`S4-H`** và giai đoạn triển khai (`R-04`/`R-05`).
+- **Ranh giới không phụ thuộc scheduler & hiển thị quá hạn khi cron chưa chạy:**
+  - **(i) Hiển thị tức thì trên Resource (`Phương án A`):** `RfqSummaryResource` và `RfqDetailResource` giữ nguyên `status` thật trong DB, bổ sung `is_expired` (`bool`), `display_status` (`"expired"` khi `is_expired = true`), trả `turn = null` khi `is_expired = true`, và giữ `deadline_at` đã qua (không về `null`) cho tới khi cron quét xong; bộ lọc `?status=expired` lọc theo `status` thật trong DB (độ trễ tối đa 5 phút).
+  - **(ii) Xử lý từng RFQ theo luật khóa `ADR-0006` §15:** khóa dòng `rfqs` theo PK trước, không `UPDATE` hàng loạt, ghi `closed_at = $now` và `closed_by = NULL` do hệ thống đóng.
 - **Triển khai (liên quan Q13/R-04):** scheduler chỉ chạy khi có tiến trình gọi `php artisan schedule:run` mỗi phút — Linux: `* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1` (hoặc container riêng chạy `schedule:work`); Windows dev: Task Scheduler hoặc `php artisan schedule:work`. Việc này **phải được liệt kê vào checklist R-04** (Docker/Nginx) và `README`/tài liệu bàn giao R-05; nếu không cấu hình thì RFQ/báo giá không bao giờ chuyển `expired` dù đã quá hạn.
 - **Test:** đóng băng thời gian (`Carbon::setTestNow`); biên `==`; chạy hai lần; bỏ qua RFQ terminal; bỏ qua RFQ vừa `accepted` giữa chừng; lô 250 bản ghi; kiểm tra lệnh có trong `schedule:list`.
 
@@ -361,7 +361,7 @@ Mặc định rate limit đề xuất (có căn cứ: bám mức đã dùng cho 
 | Từ chối đề xuất / từ chối RFQ | `quotation.reject`, `rfq.reject` | Bên còn lại |
 | Hủy RFQ | `rfq.cancel` | Chủ `seller_farm` |
 | Chốt thỏa thuận | `rfq.agreement.confirm` | Bên đề xuất bản được chấp nhận |
-| Hết hạn | `rfq.expire`, `rfq.quotation.expire` | Cả hai bên |
+| Hết hạn | `rfq.expire`, `quotation.expire` | Cả hai bên |
 
 ---
 

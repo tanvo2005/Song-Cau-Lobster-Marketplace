@@ -1,13 +1,13 @@
-# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a, S4-02b, S4-03b, S4-04, S4-05a)
+# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a, S4-02b, S4-03b, S4-04, S4-05a, S4-05b)
 
 Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
-## Scope (`S4-01`, `S4-01b`, `S4-02a`, `S4-02b`, `S4-03b`, `S4-04`, `S4-05a`)
+## Scope (`S4-01`, `S4-01b`, `S4-02a`, `S4-02b`, `S4-03b`, `S4-04`, `S4-05a`, `S4-05b`)
 
 - Endpoint hiện có:
   - `POST /api/v1/rfqs` (tạo và gửi yêu cầu báo giá cho tin đăng nguồn cung đang mở; `S4-01b` bổ sung chặn trùng RFQ đang hoạt động mỗi cặp thương lái – tin đăng).
-  - `GET /api/v1/rfqs` (`S4-02a` — danh sách RFQ phân trang theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `latest_quotation`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`; Admin đọc RFQ dời sang `S6-03` theo `ADR-0006` `Q-S4-13`).
-  - `GET /api/v1/rfqs/{rfq}` (`S4-02b` — chi tiết một RFQ theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `quotations[]`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`, `quotations[].reject_reason`; người ngoài cuộc và ID không hợp lệ nhận `404` thống nhất theo `ADR-0006` `Q-S4-8`).
+  - `GET /api/v1/rfqs` (`S4-02a` — danh sách RFQ phân trang theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `latest_quotation`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`; `S4-05b` bổ sung `is_expired`, `display_status` và trả `turn = null` khi quá hạn chưa quét; Admin đọc RFQ dời sang `S6-03` theo `ADR-0006` `Q-S4-13`).
+  - `GET /api/v1/rfqs/{rfq}` (`S4-02b` — chi tiết một RFQ theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `quotations[]`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`, `quotations[].reject_reason`; `S4-05b` bổ sung `is_expired`, `display_status` và `turn = null` khi quá hạn chưa quét; người ngoài cuộc và ID không hợp lệ nhận `404` thống nhất theo `ADR-0006` `Q-S4-8`).
   - `POST /api/v1/rfqs/{rfq}/quotations` (`S4-03b` — hộ nuôi gửi báo giá đầu tiên V1 cho RFQ đang ở trạng thái `sent`; ngoại lệ trả `201` + `QuotationResource`, UI tải lại chi tiết RFQ).
   - `POST /api/v1/quotations/{quotation}/counter` (`S4-04` — thương lượng nhiều vòng: bên nhận đề xuất mới nhất gửi phiên bản điều chỉnh `V(n+1)`; ngoại lệ trả `201` + `QuotationResource`, UI tải lại chi tiết RFQ).
   - `POST /api/v1/quotations/{quotation}/reject` (`S4-05a` — bên nhận từ chối phiên bản đề xuất hiện hành, trả `200` + `RfqDetailResource`).
@@ -264,7 +264,13 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 ```
 
 - Khi người gọi là `FARMER`: `viewer_side` là `"seller"`, `counterparty` có dạng `{ "type": "buyer", "id": 5, "full_name": "...", "business_name": "..." }`.
-- Giá trị `turn`: `"seller"` (`sent`, `responding`), `"buyer"` (`quoted`), `null` (`new`, `accepted`, `rejected`, `expired`, `cancelled`).
+- Giá trị `turn`: `"seller"` (`sent`, `responding`), `"buyer"` (`quoted`), `null` (`new`, `accepted`, `rejected`, `expired`, `cancelled`, **hoặc khi `is_expired = true`** dù cron chưa kịp quét — `S4-05b` Phương án A).
+- **Trạng thái quá hạn khi cron chưa quét (`S4-05b`):**
+  - `status`: luôn là giá trị **thật trong DB** (`sent`/`quoted`/`responding` trước khi cron chạy, `expired` sau khi cron chạy).
+  - `is_expired` (`bool`): `true` nếu `status = "expired"` hoặc `deadline_at <= now` (theo `Q-S4-11`); ngược lại `false`.
+  - `display_status` (`string`): `"expired"` khi `is_expired = true`, ngược lại bằng `status` — giao diện dùng trường này để hiển thị nhãn trạng thái tức thì không phải đợi cron.
+  - `deadline_at`: **giữ nguyên mốc đã qua** (không về `null`) trong khoảng trễ trước khi cron quét để giao diện hiển thị *"Hết hạn lúc ..."*; chỉ về `null` sau khi `status` chuyển hẳn sang `expired` (lúc đó `closed_at` ghi thời điểm đóng).
+  - **Lưu ý bộ lọc `?status=expired`:** lọc theo giá trị **`rfqs.status` thật trong DB** (không bao gồm bản ghi quá hạn chưa kịp quét). Độ trễ tối đa của scheduler là **5 phút** (`everyFiveMinutes()`).
 - Mọi lỗi (`401`, `403`, `422`, `429`) trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.
 
 ---
@@ -528,6 +534,36 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
 ---
 
+## Cron & Hết hạn tự động (`S4-05b`, `rfq:expire-stale`)
+
+### 1. Lệnh Artisan & hành vi xử lý
+- **Lệnh:** `php artisan rfq:expire-stale` (tùy chọn nội bộ `--trigger=command|schedule`, mặc định `command`).
+- **Đăng ký lịch ([backend/routes/console.php](../backend/routes/console.php)):**
+  ```php
+  Schedule::command('rfq:expire-stale --trigger=schedule')
+      ->everyFiveMinutes()
+      ->withoutOverlapping(10);
+  ```
+- **Hai nhóm quét theo `chunkById(100)` (tuân `Q-S4-11` và 3 luật khóa `ADR-0006` §15 — xử lý TỪNG RFQ trong giao dịch riêng, cấm `UPDATE` hàng loạt, không khóa `supply_listings`):**
+  1. **Nhóm 1 (`sent`):** `rfqs.status = 'sent'` và `expires_at <= now` → khóa `rfqs` theo PK, cập nhật `status = 'expired'`, `closed_by = NULL`, `close_reason = NULL`, `closed_at = now`, ghi audit `rfq.expire` (`actor_user_id = NULL`, `trigger`).
+  2. **Nhóm 2 (`quoted`/`responding`):** `quotations.status = 'sent'` và `valid_until <= now` (KHÔNG xét `rfqs.expires_at`) → khóa `rfqs` theo PK rồi khóa `quotations` theo PK, chuyển cả báo giá và RFQ sang `expired` (`closed_by = NULL`, `closed_at = now`), ghi cả 2 audit `quotation.expire` và `rfq.expire` (`actor_user_id = NULL`, `trigger`) trong cùng transaction.
+- **Cách ly lỗi & mã thoát:** lỗi ở 1 RFQ rollback riêng RFQ đó, ghi `Log::error` có cấu trúc (không log nội dung `note`/`reason`), tiếp tục hết lô và in tóm tắt (`expired_rfqs`, `expired_quotations`, `skipped`, `failed`). Trả exit code **`0`** (`Command::SUCCESS`) khi `failed = 0`, trả **`1`** (`Command::FAILURE`) khi `failed > 0`.
+- **Cơ chế chống chạy chồng (`withoutOverlapping(10)`):**
+  - Cache driver: `database` ở môi trường dev (`CACHE_STORE=database` dùng bảng `cache_locks`), và shared cache store (`database` hoặc `redis`) ở production.
+  - Khóa cache thời hạn ngắn (`10` phút) **chỉ để tránh chạy thừa lãng phí tài nguyên**; tính đúng đắn được bảo đảm hoàn toàn bởi khóa hàng PK trong CSDL (hai tiến trình chạy chồng vẫn an toàn, không ghi trùng `audit_logs`).
+
+### 2. Cách chạy lịch ở máy dev & Crontab Linux mẫu
+- **Môi trường dev (Windows/Linux):**
+  - Chạy lịch liên tục cục bộ: `php artisan schedule:work`
+  - Chạy 1 lượt ngay lập tức: `php artisan schedule:run` (thực thi tác vụ đến hạn theo phút chia hết cho 5) hoặc chạy trực tiếp `php artisan rfq:expire-stale`.
+  - Xem danh sách lịch đã đăng ký: `php artisan schedule:list`.
+- **Crontab Linux mẫu cho production** *(lưu ý `Q13`: nơi triển khai và hạ tầng chạy cron thực tế do chủ dự án quyết định ở `R-04`; không kèm cấu hình Docker/máy chủ trong lát này)*:
+  ```cron
+  * * * * * cd /path/to/sc-lobster/backend && php artisan schedule:run >> /dev/null 2>&1
+  ```
+
+---
+
 ## `POST /api/v1/quotations/{quotation}/counter` — Đề xuất điều chỉnh nhiều vòng (`S4-04`, `US16`, `US17`, `FR30`, `BR13`)
 
 ### Quy tắc nghiệp vụ, phân quyền & khóa (`ADR-0006` `Q-S4-2`, `Q-S4-3`, `Q-S4-5(b)`, `Q-S4-6`, `Q-S4-8`, `Q-S4-11`, `Q-S4-12`, `Q-S4-16`, §15)
@@ -671,3 +707,33 @@ Giống hợp đồng body của `POST /api/v1/rfqs/{rfq}/quotations` (`unit_pri
 - Rate limit `429` (`throttle:rfq-action`): `{"message": "Bạn đã thực hiện thao tác trên yêu cầu báo giá quá nhiều lần. Vui lòng thử lại sau ít phút."}`.
 - Không lộ `closed_by` (user id), SĐT, email, địa chỉ, tọa độ bè nuôi hay cột nội bộ (`accepted_rfq_id`, `active_buyer_listing_key`).
 - Mọi lỗi trả JSON tiếng Việt kể cả khi thiếu header `Accept: application/json`.
+
+---
+
+## Cron & Hết hạn tự động (`S4-05b`, `rfq:expire-stale`)
+
+### 1. Lệnh Artisan & hành vi xử lý
+- **Lệnh:** `php artisan rfq:expire-stale` (tùy chọn nội bộ `--trigger=command|schedule`, mặc định `command`).
+- **Đăng ký lịch ([backend/routes/console.php](../backend/routes/console.php)):**
+  ```php
+  Schedule::command('rfq:expire-stale --trigger=schedule')
+      ->everyFiveMinutes()
+      ->withoutOverlapping(10);
+  ```
+- **Hai nhóm quét theo `chunkById(100)` (tuân `Q-S4-11` và 3 luật khóa `ADR-0006` §15 — xử lý TỪNG RFQ trong giao dịch riêng, cấm `UPDATE` hàng loạt, không khóa `supply_listings`):**
+  1. **Nhóm 1 (`sent`):** `rfqs.status = 'sent'` và `expires_at <= now` → khóa `rfqs` theo PK, cập nhật `status = 'expired'`, `closed_by = NULL`, `close_reason = NULL`, `closed_at = now`, ghi audit `rfq.expire` (`actor_user_id = NULL`, `trigger`).
+  2. **Nhóm 2 (`quoted`/`responding`):** `quotations.status = 'sent'` và `valid_until <= now` (KHÔNG xét `rfqs.expires_at`) → khóa `rfqs` theo PK rồi khóa `quotations` theo PK, chuyển cả báo giá và RFQ sang `expired` (`closed_by = NULL`, `closed_at = now`), ghi cả 2 audit `quotation.expire` và `rfq.expire` (`actor_user_id = NULL`, `trigger`) trong cùng transaction.
+- **Cách ly lỗi & mã thoát:** lỗi ở 1 RFQ rollback riêng RFQ đó, ghi `Log::error` có cấu trúc (không log nội dung `note`/`reason`), tiếp tục hết lô và in tóm tắt (`expired_rfqs`, `expired_quotations`, `skipped`, `failed`). Trả exit code **`0`** (`Command::SUCCESS`) khi `failed = 0`, trả **`1`** (`Command::FAILURE`) khi `failed > 0`.
+- **Cơ chế chống chạy chồng (`withoutOverlapping(10)`):**
+  - Cache driver: `database` ở môi trường dev (`CACHE_STORE=database` dùng bảng `cache_locks`), và shared cache store (`database` hoặc `redis`) ở production.
+  - Khóa cache thời hạn ngắn (`10` phút) **chỉ để tránh chạy thừa lãng phí tài nguyên**; tính đúng đắn được bảo đảm hoàn toàn bởi khóa hàng PK trong CSDL (hai tiến trình chạy chồng vẫn an toàn, không ghi trùng `audit_logs`).
+
+### 2. Cách chạy lịch ở máy dev & Crontab Linux mẫu
+- **Môi trường dev (Windows/Linux):**
+  - Chạy lịch liên tục cục bộ: `php artisan schedule:work`
+  - Chạy 1 lượt ngay lập tức: `php artisan schedule:run` (thực thi tác vụ đến hạn theo phút chia hết cho 5) hoặc chạy trực tiếp `php artisan rfq:expire-stale`.
+  - Xem danh sách lịch đã đăng ký: `php artisan schedule:list`.
+- **Crontab Linux mẫu cho production** *(lưu ý `Q13`: nơi triển khai và hạ tầng chạy cron thực tế do chủ dự án quyết định ở `R-04`; không kèm cấu hình Docker/máy chủ trong lát này)*:
+  ```cron
+  * * * * * cd /path/to/sc-lobster/backend && php artisan schedule:run >> /dev/null 2>&1
+  ```
