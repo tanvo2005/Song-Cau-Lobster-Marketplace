@@ -100,6 +100,7 @@ export const DASHBOARD_CONFIG = Object.freeze({
         id: 'admin-verification',
         title: 'Duyệt hồ sơ xác minh',
         description: 'Xem tài liệu xác minh riêng tư, phê duyệt hoặc từ chối kèm lý do và ghi nhật ký.',
+        to: '/admin/xac-minh',
       },
       {
         id: 'admin-moderation',

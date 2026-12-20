@@ -18,6 +18,7 @@ const pageTitles = {
   '/thuong-lai': 'Khu vực Thương lái | SC-Lobster',
   '/khach-hang': 'Khu vực Khách hàng | SC-Lobster',
   '/quan-tri': 'Khu vực Quản trị | SC-Lobster',
+  '/admin/xac-minh': 'Duyệt hồ sơ xác minh | SC-Lobster',
   '/ho-so': 'Hồ sơ cá nhân | SC-Lobster',
   '/khong-co-quyen': 'Không có quyền truy cập | SC-Lobster',
 }

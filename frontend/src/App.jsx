@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './App.css'
 import { ROLE_CODES } from './constants/auth'
+import { AdminVerificationQueuePage } from './features/admin'
 import { AuthProvider, LoginPage, ProtectedRoute, RegisterPage } from './features/auth'
 import { RoleDashboardPage } from './features/dashboard'
 import { FarmingAreaMapPage, PublicSupplyDetailPage, PublicSupplyListPage } from './features/discovery'
@@ -47,6 +48,7 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.ADMIN]} />}>
               <Route path="quan-tri" element={<RoleDashboardPage roleCode={ROLE_CODES.ADMIN} />} />
+              <Route path="admin/xac-minh" element={<AdminVerificationQueuePage />} />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />
