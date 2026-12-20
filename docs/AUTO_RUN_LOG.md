@@ -190,3 +190,8 @@
 - **Commit:** `67ae677` (sync UI spec), `270dba9` (feat), `3df30ca` (test), tiếp theo là commit docs.
 - **TDD RED → GREEN:** `OrderListPage.test.jsx` 3/3 PASS, `RfqDetailPage.test.jsx` 3/3 PASS; ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (156 file).
 - **Bước kế tiếp:** `S5-08` (`OrderSettlementTab` — nhập cân thực tế, đơn giá cuối, điều chỉnh `adjustment_amount`, bảng đối chiếu, xác nhận/bất đồng 2 bên & lịch sử `revisions`).
+
+### Lát `S5-08` — UI Cân thực tế, Đơn giá cuối & Đối soát Hai bên
+- **Commit:** `8b4a3fb` (feat), `5d31740` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `OrderSettlementTab.test.jsx` + `OrderListPage.test.jsx` 4/4 PASS, ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (158 file).
+- **Bước kế tiếp:** `S5-09` (`OrderPaymentTab` thanh toán ngoại tuyến không thẻ/tài khoản & `OrderEventTimelineTab` dòng thời gian lịch sử giao dịch — hoàn tất Sprint 5).
