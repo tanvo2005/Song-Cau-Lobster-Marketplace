@@ -135,3 +135,9 @@
 - **TDD RED → GREEN:** `TraderRfqListPage.test.jsx` 3/3 PASS, `PublicSupplyDetailPage.test.jsx` 6/6 PASS (cập nhật 1 ca nút CTA TRADER mở `CreateRfqModal` thay thông báo tạm Sprint 4), `RoleDashboardPage.test.jsx` 5/5 PASS.
 - **Cổng chất lượng:** ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (140 file). Đã gắn dòng nhắc minh bạch `Q-S4-13` dưới ô ghi chú.
 - **Bước kế tiếp:** `S4-08` (UI Hộ nuôi hộp RFQ `/ho-nuoi/rfq` & modal gửi báo giá đầu tiên).
+
+### Lát `S4-08` — UI Hộ nuôi Hộp RFQ & Form Gửi Báo giá Đầu tiên
+- **Commit:** `58cec1e` (feat), `78f9079` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `FarmerRfqListPage.test.jsx` 3/3 PASS, `FarmProfilePage.test.jsx` 8/8 PASS, `RoleDashboardPage.test.jsx` 5/5 PASS.
+- **Cổng chất lượng:** ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (143 file).
+- **Bước kế tiếp:** `S4-09` (UI Chi tiết RFQ & Luồng thương lượng nhiều vòng, xác nhận thỏa thuận, xem liên hệ đối tác).
