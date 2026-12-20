@@ -185,3 +185,8 @@
 - **Commit:** `b975e4e` (feat), `1898ac5` (test), tiếp theo là commit docs.
 - **TDD RED → GREEN:** 22/22 Order tests PASS (266 assertions), Pint 0, Larastan level 6 (224 file) 0 lỗi.
 - **Bước kế tiếp:** Đồng bộ `docs/ui_spec_sprint5_orders_and_settlement.md` với hợp đồng API thực tế rồi triển khai UI `S5-07` → `S5-08` → `S5-09`.
+
+### Lát `S5-07` — UI Danh sách & Chi tiết Đơn hàng theo Vai trò
+- **Commit:** `67ae677` (sync UI spec), `270dba9` (feat), `3df30ca` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `OrderListPage.test.jsx` 3/3 PASS, `RfqDetailPage.test.jsx` 3/3 PASS; ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (156 file).
+- **Bước kế tiếp:** `S5-08` (`OrderSettlementTab` — nhập cân thực tế, đơn giá cuối, điều chỉnh `adjustment_amount`, bảng đối chiếu, xác nhận/bất đồng 2 bên & lịch sử `revisions`).
