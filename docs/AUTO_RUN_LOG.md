@@ -89,3 +89,11 @@
 - **Tóm tắt:** triển khai `GET /api/v1/rfqs/{rfq}/contact` (`RfqPartnerContactResource`, `AuditAction::RfqContactView`, `RfqService::viewPartnerContact`), thêm cờ `can_view_contact` vào `RfqDetailResource`, giữ nguyên 100% test cũ `S4-02b`/`S4-06a`.
 - **Kiểm chứng:** TDD RED 11/11 → GREEN `RfqPartnerContactApiTest` (11/11) + `RfqStateMachineMatrixTest` (112/112); hồi quy backend **865/865 PASS (6.232 assertions)**; Pint `0`; Larastan level 6 `0`; HTTP thật `401/403/404/409/200` + 2 audit không SĐT, dọn sạch DB dev (`remaining=0`).
 - **Bước kế tiếp:** `S4-H` (củng cố đồng thời).
+
+---
+
+## Lát `S4-H` — Xong (2026-12-20)
+- **Commits:** `fb61259` (`feat(backend)`), `4ac49e9` (`test(backend)`), cộng commit `docs(rfq)` cập nhật tài liệu.
+- **Tóm tắt:** triển khai `TransactionRunner` + `ServiceTemporarilyUnavailableException` (`503` JSON tiếng Việt không cần `Accept`, `Log::warning` mỗi lần retry, `Log::error` khi kiệt), gắn vào toàn bộ service RFQ/Farm/Raft/SupplyImage/Verification; xử lý 5/5 điểm khóa ngoài PK (audit toàn bộ `backend/app`: 100% `lockForUpdate` nay đều lọc theo PK); bổ sung giám sát cron lỗi liên tiếp (`Log::critical` tại ngưỡng `expire_failure_alert_threshold`, reset 0 khi sạch).
+- **Kiểm chứng:** TDD RED 5/5 → GREEN 5/5 (`ConcurrencyHardeningTest`); hồi quy backend **870/870 PASS (6.278 assertions)**; Pint `0`; Larastan level 6 `0`; đồng thời thật 3×30 = 90 vòng (`farm_create`, `image_upload` cuối bảng, `raft_deactivate` vs `listing_qty`): `0 deadlock`, `0 lỗi 500`, `0 lỗi 503`, dọn sạch DB & file `public` (`remaining=0`).
+- **Bước kế tiếp:** `S4-A1` (API Admin giám sát RFQ & báo giá chỉ đọc, `ADR-0006` §19).
