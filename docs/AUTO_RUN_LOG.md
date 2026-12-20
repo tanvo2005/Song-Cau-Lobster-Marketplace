@@ -1,0 +1,71 @@
+# Nhật ký kiểm rà & chạy tự động (AUTO_RUN_LOG)
+
+## Phiên 2026-12-20 — Đóng S4-06a & đối chiếu bộ test `QuotationConfirmApiTest`
+
+### 1. Xác nhận hoàn thành `S4-06a`
+- Cập nhật dòng `S4-06a` trong `docs/PROGRESS.md` từ `Chờ xác nhận` → `Xong`, gắn 2 hash `8200157, d2f63ed`.
+- Commit riêng: `35d0090` (`docs(progress): close s4-06a`).
+
+---
+
+### 2. Danh sách đầy đủ test trong `QuotationConfirmApiTest` TRƯỚC khi bổ sung (6 method / 11 ca)
+
+1. `test_trader_and_farmer_can_confirm_latest_quotation_returning_exact_agreement_and_sanitized_audit`
+2. `test_q_s4_3_confirm_still_succeeds_at_max_quotation_versions_and_when_limit_lowered`
+3. `test_q_s4_5b_listing_status_and_q1a_stock_boundaries_during_confirm` (`#[DataProvider('listingStatusDuringConfirmProvider')]` — 6 ca):
+   - data set `"open allowed"` (`SupplyListingStatus::Open` → `200`)
+   - data set `"pending_review allowed"` (`SupplyListingStatus::PendingReview` → `200`)
+   - data set `"sold_out allowed when stock sufficient"` (`SupplyListingStatus::SoldOut` → `200`)
+   - data set `"rejected allowed"` (`SupplyListingStatus::Rejected` → `200`)
+   - data set `"hidden blocked 409"` (`SupplyListingStatus::Hidden` → `409`)
+   - data set `"closed blocked 409"` (`SupplyListingStatus::Closed` → `409`)
+4. `test_q_s4_5b_soft_deleted_listing_or_farm_and_q1a_insufficient_stock_by_001_kg_return_409`
+5. `test_fixed_409_error_priority_order_step_by_step`
+6. `test_idor_role_status_invalid_id_double_confirm_db_1062_audit_rollback_and_429`
+
+---
+
+### 3. Đối chiếu từng yêu cầu đặc tả `S4-06a`
+
+| # | Hạng mục đối chiếu | Hiện có trước kiểm rà | Thiếu / Khoảng trống phát hiện | Đã bổ sung ở `5e1fe7e` |
+|---|---|---|---|---|
+| 1 | Ma trận IDOR (`401`/`403`/`404` và ID sai định dạng) | Có `401` guest không `Accept`; `403` `CUSTOMER`, `ADMIN`, `locked` TRADER; `404` `trader2`, `farmer2`, `farmerNoFarm`, ID `'abc'`, `'0'`, `'-1'` | Thiếu: tài khoản `UserStatus::Pending` (TRADER & FARMER → `403`), `locked` FARMER (`403`), ID nguyên dương không tồn tại (`999999` → `404` không `Accept`) | Đã bổ sung trong `test_additional_idor_cases_pending_account_locked_farmer_nonexistent_id_no_contact_leak_and_no_duplicate_audit` |
+| 2 | Chốt thành công cả hai chiều | Có `TRADER` chốt V1 (`quoted → accepted`) và `FARMER` chốt V2 (`responding → accepted`) | Chiều `FARMER` chốt chưa assert trực tiếp bản ghi `audit_logs` (`actor_user_id`, `proposed_by`, `responded_by`, `rfq_status: responding → accepted`) | Đã bổ sung kiểm tra audit chiều `FARMER` chốt trong `test_confirm_succeeds_at_default_max_version_10_of_10_while_counter_is_blocked` |
+| 3 | Tự chốt / sai lượt | Có `FARMER` tự chốt V1 (`409 not_your_turn`) | Thiếu chiều ngược lại: `TRADER` tự chốt V2 do chính mình đề xuất (`responding`) | Đã bổ sung `test_trader_cannot_self_confirm_own_counter_proposal` |
+| 4 | Bấm đúp | Có `200` lần 1 → `409` lần 2 | Chưa khẳng định bấm đúp trả đúng `rfq.not_in_negotiation` và không tạo thêm bản ghi `audit_logs` thứ 2 | Đã bổ sung trong `test_additional_idor_cases_pending_account_locked_farmer_nonexistent_id_no_contact_leak_and_no_duplicate_audit` |
+| 5 | Thứ tự `409` `(i)..(vi)` có test riêng | Đủ 6 bậc nhưng gộp chung 1 method `test_fixed_409_error_priority_order_step_by_step`; bậc `(i)` chỉ thử `cancelled`, bậc `(ii)` chỉ thử `countered` | Cần tách **6 test riêng** cho từng bậc `(i)..(vi)`, bao phủ đủ trạng thái RFQ không thương lượng (`sent`, `accepted`, `rejected`, `expired`, `cancelled`) và trạng thái quotation khác `sent` (`countered`, `rejected`, `expired`, `withdrawn`) | Đã bổ sung 6 method riêng `test_409_priority_i_*` .. `test_409_priority_vi_*` (13 ca test) |
+| 6 | Biên `valid_until == now` | Có `valid_until == now` → `409` | Bổ sung thêm biên dương `valid_until == now + 1 second` → `200 OK` | Đã bổ sung trong `test_409_priority_iv_expired_quotation_precedes_listing_and_stock_and_allows_one_second_before_expiry` |
+| 7 | `rfqs.expires_at` quá khứ mà `valid_until` còn hạn vẫn chốt được | Đạt (cả `rfq1` và `rfq2` trong test 1 dùng `expires_at = t0 - 2 ngày`, `valid_until = t0 + 2 ngày`) | Đủ | Giữ nguyên + tiếp tục kiểm trên ca V10 |
+| 8 | Đủ trạng thái tin đăng (`open`, `pending_review`, `sold_out`, `rejected` được; `hidden`, `closed`, xóa mềm tin, xóa mềm hộ bị chặn) | Đạt (đủ 6 ca data provider + 2 ca xóa mềm tin/hộ) | Đủ | Giữ nguyên |
+| 9 | Tồn kho bằng và vượt `0.001 kg` | Đạt (`30.000 == 30.000` → `200`; `30.000 > 29.999` → `409`) | Đủ | Giữ nguyên + thêm ca `10.000 > 9.999` ở bậc `(vi)` |
+| 10 | Chốt ở phiên bản cuối `10/10` | Test 2 đặt cấu hình về `3` rồi hạ `2` (V3) | **Thiếu** ca kiểm chứng trên cấu hình mặc định thực `max_quotation_versions = 10` (chốt đúng V10/10 trong khi `counter` V10 bị `409`) | Đã bổ sung `test_confirm_succeeds_at_default_max_version_10_of_10_while_counter_is_blocked` |
+| 11 | `1062 uq_quote_one_accepted` | Đạt (giả lập `QueryException` 1062 `uq_quote_one_accepted` → `409`) | Đủ | Giữ nguyên |
+| 12 | Audit đủ hai `user_id` và rollback nguyên tử | Đạt (chiều `TRADER` chốt + rollback khi `AuditLog::creating` ném lỗi) | Bổ sung kiểm tra chiều `FARMER` chốt | Đã bổ sung trong ca V10 |
+| 13 | Không lộ liên hệ | Đã kiểm `phone` của `farmer1`, `trader1`, `farm1` và tọa độ bè `13.4512345` | Thiếu assert tường minh không lộ `email` hai bên và `address` hộ nuôi / thương lái trên cả `POST /confirm` và `GET /rfqs/{id}` | Đã bổ sung trong `test_additional_idor_cases_pending_account_locked_farmer_nonexistent_id_no_contact_leak_and_no_duplicate_audit` |
+| 14 | `agreement` khớp từng trường với dòng `accepted` | Đã khớp 8 trường chính | Thiếu assert `agreement.confirmed_at` khớp chính xác `quotations.responded_at` trong DB (ISO-8601 UTC) | Đã bổ sung trong ca V10 |
+| 15 | `estimated_total_vnd` | Đạt (`QuotationConfirmApiTest` test 1 + `VndMoneyTest` 4 test) | Đủ | Giữ nguyên |
+| 16 | `429` | Đạt (`throttle:rfq-action`, không `Accept` → `429` JSON) | Đủ | Giữ nguyên |
+
+---
+
+### 4. Danh sách đầy đủ test bổ sung (commit `5e1fe7e` — `+302/-0` dòng, không sửa test cũ)
+
+1. `test_confirm_succeeds_at_default_max_version_10_of_10_while_counter_is_blocked`
+2. `test_trader_cannot_self_confirm_own_counter_proposal`
+3. `test_409_priority_i_rfq_not_in_negotiation_precedes_all_other_checks` (`#[DataProvider('nonNegotiableRfqStatusProvider')]` — 5 ca: `"sent"`, `"accepted"`, `"rejected"`, `"expired"`, `"cancelled"`)
+4. `test_409_priority_ii_non_sent_quotation_precedes_turn_expiry_listing_and_stock` (`#[DataProvider('nonSentQuotationStatusProvider')]` — 4 ca: `"countered"`, `"rejected"`, `"expired"`, `"withdrawn"`)
+5. `test_409_priority_iii_wrong_turn_precedes_expiry_listing_and_stock`
+6. `test_409_priority_iv_expired_quotation_precedes_listing_and_stock_and_allows_one_second_before_expiry`
+7. `test_409_priority_v_unavailable_listing_precedes_insufficient_stock`
+8. `test_409_priority_vi_insufficient_stock_blocks_when_all_prior_checks_pass`
+9. `test_additional_idor_cases_pending_account_locked_farmer_nonexistent_id_no_contact_leak_and_no_duplicate_audit`
+
+**Kết quả chạy sau bổ sung:**
+- `php artisan test tests/Feature/Rfq/QuotationConfirmApiTest.php`: **27 passed (221 assertions)** (`36.58s`).
+- `.\vendor\bin\pint --test tests/Feature/Rfq/QuotationConfirmApiTest.php`: **passed (`PINT=0`)**.
+
+---
+
+### 5. Điểm dừng trước `S4-06b`
+- Tin nhắn yêu cầu hiện tại mới chứa phần đầu `"THÔNG TIN XUẤT PHÁT"` và nhắc `"làm tiếp từ S4-06b theo mục 2"`, **chưa có nội dung "mục 2"** và **chưa có quyết định chốt `Q-S4-7`** (phạm vi hiển thị thông tin liên hệ đối tác sau khi có thỏa thuận theo `BR23`, đang là điều kiện chặn `S4-06b` trong `ADR-0006` và `docs/SPRINT4_PLAN.md`).
+- Theo quy tắc `ROADMAP.md` (AI không tự quyết câu hỏi nghiệp vụ mở `Q-S4-7`), dừng lại tại đây sau khi hoàn tất đối chiếu & bổ sung test `S4-06a` để chờ chủ dự án gửi tiếp phần **mục 2** / chốt **`Q-S4-7`**.
