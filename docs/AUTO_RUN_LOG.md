@@ -141,3 +141,13 @@
 - **TDD RED → GREEN:** `FarmerRfqListPage.test.jsx` 3/3 PASS, `FarmProfilePage.test.jsx` 8/8 PASS, `RoleDashboardPage.test.jsx` 5/5 PASS.
 - **Cổng chất lượng:** ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (143 file).
 - **Bước kế tiếp:** `S4-09` (UI Chi tiết RFQ & Luồng thương lượng nhiều vòng, xác nhận thỏa thuận, xem liên hệ đối tác).
+
+### Lát `S4-09` — UI Chi tiết RFQ & Luồng thương lượng nhiều vòng (Hoàn tất Sprint 4)
+- **Commit:** `9f95ff7` (feat), `5ec3426` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `RfqDetailPage.test.jsx` 3/3 PASS.
+- **Hồi quy & Cổng chất lượng:**
+  - Frontend full suite: **31/31 file, 170/170 PASS**.
+  - ESLint: **0 lỗi, 0 cảnh báo**.
+  - Vite build: sạch (`index-*.js` 539.68 kB / 147.35 kB gzip, Leaflet tách chunk riêng).
+  - `npx impeccable detect src/`: **0 cảnh báo** (147 file).
+- **Bước kế tiếp:** Lập kế hoạch **Sprint 5** (`docs/SPRINT5_PLAN.md`, `ADR-0007`, cập nhật `docs/DECISIONS_TO_REVIEW.md`) và bắt đầu `S5-01`.
