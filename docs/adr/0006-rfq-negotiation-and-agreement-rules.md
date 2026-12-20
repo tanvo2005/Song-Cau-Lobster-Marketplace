@@ -207,4 +207,4 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 | Q-S4-7: ai thấy thông tin liên hệ đối tác và khi nào (BR23) | `S4-06b` |
 | Q-S4-14: điểm móc thông báo (đề xuất: không tạo event trong Sprint 4) | `S6-06` |
 
-**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b` *(đã Xong)*, `S4-04` *(đã Xong)*, `S4-05a` *(đã Xong)*, `S4-05b` *(chỉ còn `Q13` cho triển khai cron thực tế)*, `S4-06a` *(sau khi xong `S4-05b`)*.
+**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b` *(đã Xong)*, `S4-04` *(đã Xong)*, `S4-05a` *(đã Xong)*, `S4-05b` *(đã Xong; chỉ còn `Q13` cho triển khai cron thực tế)*, `S4-06a`.
