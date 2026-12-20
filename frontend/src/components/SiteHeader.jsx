@@ -5,6 +5,7 @@ import wordmark from '../assets/brand/sc-lobster-wordmark.webp'
 import { getRoleHomePath } from '../constants/auth'
 import { homepageContent } from '../content/homepageContent'
 import { useAuth } from '../features/auth'
+import { NotificationBell } from '../features/notifications'
 
 function SiteHeader() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -126,6 +127,7 @@ function SiteHeader() {
               </span>
             ) : isLoggedIn ? (
               <>
+                <NotificationBell onNavigate={closeMenu} />
                 <div className="site-header__user">
                   <span className="site-header__user-name" title={user.full_name}>
                     {user.full_name}

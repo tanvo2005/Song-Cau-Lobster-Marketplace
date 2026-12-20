@@ -28,6 +28,7 @@ const pageTitles = {
   '/admin/kiem-duyet-tin': 'Kiểm duyệt tin đăng | SC-Lobster',
   '/admin/giao-dich': 'Giám sát giao dịch | SC-Lobster',
   '/ho-so': 'Hồ sơ cá nhân | SC-Lobster',
+  '/thong-bao': 'Thông báo | SC-Lobster',
   '/khong-co-quyen': 'Không có quyền truy cập | SC-Lobster',
 }
 

@@ -4,6 +4,7 @@ import { ROLE_CODES } from './constants/auth'
 import { AdminListingModerationPage, AdminTransactionsPage, AdminVerificationQueuePage } from './features/admin'
 import { AuthProvider, LoginPage, ProtectedRoute, RegisterPage } from './features/auth'
 import { CustomerPurchaseRequestsPage, FarmerPurchaseRequestsPage } from './features/b2c'
+import { NotificationsPage } from './features/notifications'
 import { RoleDashboardPage } from './features/dashboard'
 import { FarmingAreaMapPage, PublicSupplyDetailPage, PublicSupplyListPage } from './features/discovery'
 import { FarmProfilePage, RaftManagementPage, VerificationPage } from './features/farm'
@@ -32,6 +33,7 @@ function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="ho-so" element={<ProfilePage />} />
+              <Route path="thong-bao" element={<NotificationsPage />} />
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.FARMER]} />}>
