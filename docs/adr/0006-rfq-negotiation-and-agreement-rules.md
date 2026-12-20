@@ -95,7 +95,7 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
    - Khi RFQ đã ở trạng thái **`quoted`** hoặc **`responding`**, hạn hiệu lực là **`quotations.valid_until` của báo giá còn hiệu lực (`status = 'sent'`) mới nhất**.
    - Các lát `S4-04` (`counter`), `S4-05b` (hết hạn tự động `rfq:expire-stale`) và `S4-06a` (`confirm`) **BẮT BUỘC** kiểm tra theo `quotations.valid_until`, **KHÔNG** kiểm tra theo `rfqs.expires_at` khi RFQ đã có báo giá.
 3. **Trường tính sẵn `deadline_at` (UTC/ISO-8601):** bổ sung vào `RfqSummaryResource` và `RfqDetailResource`: `sent` → `rfqs.expires_at`; `quoted`/`responding` → `valid_until` của báo giá còn hiệu lực mới nhất; trạng thái kết thúc (`accepted`/`rejected`/`expired`/`cancelled`) và `new` → `null`.
-4. **Quy ước tên `audit_logs.action` cho báo giá:** gửi báo giá đầu tiên dùng **`quotation.create`** (`entity_type = quotation`); các hành động báo giá ở các lát sau dùng chung tiền tố `quotation.*` (đặt tên cụ thể khi tới từng lát).
+4. **Quy ước tên `audit_logs.action` cho báo giá:** mọi hành động báo giá dùng chung tiền tố **`quotation.*`** (`entity_type = quotation`): `quotation.create` (`S4-03b`), `quotation.counter` (`S4-04`), `quotation.reject` (`S4-05a`), `quotation.expire` (`S4-05b`), và **`quotation.confirm`** (`S4-06a`, ghi đủ `proposed_by`, `responded_by`, `rfq_status` cũ & mới; không lưu văn bản tự do).
 
 ### 12. Q-S4-3 — Giới hạn số vòng thương lượng *(bổ sung 19/12/2026)*
 
@@ -192,6 +192,7 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 | Q1(b): hoàn lại `available_quantity_kg` khi đơn bị hủy ở trạng thái trước `delivered` (thời điểm hoàn, xử lý trạng thái tin đăng `sold_out → open`, ai được hủy ở trạng thái nào, hoàn khi hủy một phần) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
 | Q-S4-13 (audit đọc): có ghi `audit_logs` khi Admin đọc dữ liệu thương mại (RFQ/đơn hàng) hay không | Khi triển khai `S6-03` | `S6-03`; **không chặn Sprint 4** |
 | Q3 (Sprint 5 — giảm nhẹ `Q-S4-4`): cho phép hủy đơn ở trạng thái `pending_confirmation` không phạt (giảm nhẹ rủi ro gõ nhầm giá khi thương lượng) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
+| **Câu hỏi mở Sprint 5 (hệ quả `Q1` không giữ chỗ hàng):** `available_quantity_kg` chỉ được trừ khi tạo đơn ở Sprint 5 (`S5-01`), nên giữa lúc chốt thỏa thuận (`S4-06a`) và lúc tạo đơn tồn kho chưa phản ánh thỏa thuận và hai thỏa thuận trên cùng lô hàng đều có thể qua kiểm tra; cần chốt cách xử lý cho thỏa thuận đã `accepted` nhưng không tạo được đơn vì hết hàng (thông báo, hủy thỏa thuận hay mở đàm phán lại) | Lập kế hoạch Sprint 5 | `S5-01`; **không chặn Sprint 4** |
 
 **Việc đã hẹn:**
 

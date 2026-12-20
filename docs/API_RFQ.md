@@ -1,18 +1,19 @@
-# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a, S4-02b, S4-03b, S4-04, S4-05a, S4-05b)
+# B2B RFQ API Contract (Sprint 4 — S4-01, S4-01b, S4-02a, S4-02b, S4-03b, S4-04, S4-05a, S4-05b, S4-06a)
 
 Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
-## Scope (`S4-01`, `S4-01b`, `S4-02a`, `S4-02b`, `S4-03b`, `S4-04`, `S4-05a`, `S4-05b`)
+## Scope (`S4-01`, `S4-01b`, `S4-02a`, `S4-02b`, `S4-03b`, `S4-04`, `S4-05a`, `S4-05b`, `S4-06a`)
 
 - Endpoint hiện có:
   - `POST /api/v1/rfqs` (tạo và gửi yêu cầu báo giá cho tin đăng nguồn cung đang mở; `S4-01b` bổ sung chặn trùng RFQ đang hoạt động mỗi cặp thương lái – tin đăng).
   - `GET /api/v1/rfqs` (`S4-02a` — danh sách RFQ phân trang theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `latest_quotation`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`; `S4-05b` bổ sung `is_expired`, `display_status` và trả `turn = null` khi quá hạn chưa quét; Admin đọc RFQ dời sang `S6-03` theo `ADR-0006` `Q-S4-13`).
-  - `GET /api/v1/rfqs/{rfq}` (`S4-02b` — chi tiết một RFQ theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `quotations[]`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`, `quotations[].reject_reason`; `S4-05b` bổ sung `is_expired`, `display_status` và `turn = null` khi quá hạn chưa quét; người ngoài cuộc và ID không hợp lệ nhận `404` thống nhất theo `ADR-0006` `Q-S4-8`).
+  - `GET /api/v1/rfqs/{rfq}` (`S4-02b` — chi tiết một RFQ theo vai trò `TRADER` và `FARMER`; `S4-03b` bổ sung `deadline_at` và `quotations[]`; `S4-05a` bổ sung `close_reason`, `closed_at`, `closed_by_side`, `quotations[].reject_reason`; `S4-05b` bổ sung `is_expired`, `display_status` và `turn = null` khi quá hạn chưa quét; `S4-06a` bổ sung khối `agreement` suy ra từ phiên bản `accepted`; người ngoài cuộc và ID không hợp lệ nhận `404` thống nhất theo `ADR-0006` `Q-S4-8`).
   - `POST /api/v1/rfqs/{rfq}/quotations` (`S4-03b` — hộ nuôi gửi báo giá đầu tiên V1 cho RFQ đang ở trạng thái `sent`; ngoại lệ trả `201` + `QuotationResource`, UI tải lại chi tiết RFQ).
   - `POST /api/v1/quotations/{quotation}/counter` (`S4-04` — thương lượng nhiều vòng: bên nhận đề xuất mới nhất gửi phiên bản điều chỉnh `V(n+1)`; ngoại lệ trả `201` + `QuotationResource`, UI tải lại chi tiết RFQ).
   - `POST /api/v1/quotations/{quotation}/reject` (`S4-05a` — bên nhận từ chối phiên bản đề xuất hiện hành, trả `200` + `RfqDetailResource`).
   - `POST /api/v1/rfqs/{rfq}/reject` (`S4-05a`, `Q-S4-15` — hộ nuôi từ chối RFQ ở trạng thái `sent` chưa có báo giá, trả `200` + `RfqDetailResource`).
   - `POST /api/v1/rfqs/{rfq}/cancel` (`S4-05a` — thương lái hủy RFQ đang hoạt động `sent`/`quoted`/`responding`, đóng báo giá `sent` trong cùng transaction, trả `200` + `RfqDetailResource`).
+  - `POST /api/v1/quotations/{quotation}/confirm` (`S4-06a` — bên nhận chấp nhận phiên bản đề xuất hiện hành để chốt thỏa thuận `accepted`, trả `200` + `RfqDetailResource` kèm khối `agreement`).
 - **Quy tắc phản hồi hành động (`ADR-0006` §18):** từ `S4-05a` trở đi, mọi endpoint hành động làm đổi trạng thái RFQ (bao gồm `reject`/`cancel` ở `S4-05a` và `confirm` ở `S4-06a`) trả **`200 OK` + `RfqDetailResource`** (kèm `quotations[]` đã cập nhật) + `message` tiếng Việt. Hai ngoại lệ đã hoàn thành trước đó là gửi báo giá đầu V1 (`POST /api/v1/rfqs/{rfq}/quotations`) và đề xuất lại (`POST /api/v1/quotations/{quotation}/counter`) trả `QuotationResource` (`201 Created`) và giao diện tải lại chi tiết sau hai thao tác đó.
 - Cấu hình thời hạn hiệu lực, giới hạn vòng & rate limit (`Q9`, `Q-S4-3`, `Q-S4-11`, `backend/config/rfq.php`):
   - `RFQ_VALIDITY_DAYS` (mặc định `7` ngày)
@@ -36,6 +37,7 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 | `POST` | `/api/v1/quotations/{quotation}/reject` | `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`, đúng lượt nhận) + `throttle:rfq-action` | Từ chối đề xuất hiện hành (`rejected`) và kết thúc RFQ | `200` | `401`, `403`, `404`, `409`, `422`, `429` |
 | `POST` | `/api/v1/rfqs/{rfq}/reject` | `FARMER` chủ `seller_farm` (`active`) + `throttle:rfq-action` | Hộ nuôi từ chối RFQ đang ở `sent` (chưa có báo giá) | `200` | `401`, `403`, `404`, `409`, `422`, `429` |
 | `POST` | `/api/v1/rfqs/{rfq}/cancel` | `TRADER` chủ RFQ (`active`) + `throttle:rfq-action` | Thương lái hủy RFQ đang hoạt động (`sent`/`quoted`/`responding`) | `200` | `401`, `403`, `404`, `409`, `422`, `429` |
+| `POST` | `/api/v1/quotations/{quotation}/confirm` | `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`, đúng lượt nhận) + `throttle:rfq-action` | Chốt thỏa thuận (`accepted`) từ phiên bản báo giá hiện hành | `200` | `401`, `403`, `404`, `409`, `429` |
 
 ## `POST /api/v1/rfqs` — Tạo và gửi RFQ (`US13`, `FR26`, `FR27`, `BR10`, `BR11`, `BR25`)
 
@@ -564,6 +566,84 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
 ---
 
+## `POST /api/v1/quotations/{quotation}/confirm` — Chốt thỏa thuận (`S4-06a`, `US18`, `FR32`, `BR09`, `AC10`)
+
+### Quy tắc nghiệp vụ, phân quyền & khóa (`ADR-0006` `Q1`, `Q2`, `Q-S4-3`, `Q-S4-5(b)`, `Q-S4-8`, `Q-S4-10`, `Q-S4-11`, `Q-S4-16`, §15 & §18)
+- Chỉ tài khoản `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`) và **là bên NHẬN** phiên bản `{quotation}` hiện hành được phép chốt thỏa thuận (`throttle:rfq-action`, `60` lượt/`10` phút/user). Bên gửi **cấm tự chấp nhận** đề xuất của chính mình (`409`).
+- Hành động `confirm` dẫn tới trạng thái **`accepted`** và **tách bạch hoàn toàn** với `POST /api/v1/orders/{order}/confirm` ở Sprint 5.
+- Không yêu cầu trường body. Không tạo đơn hàng, không trừ `available_quantity_kg`, không đổi `supply_listings.status` (`Q1` — tồn kho chỉ trừ khi tạo đơn ở Sprint 5; giữa lúc chốt và lúc tạo đơn tồn kho chưa phản ánh thỏa thuận).
+- Thực thi trong `DB::transaction` theo **thứ tự khóa toàn cục** `rfqs (PK) → supply_listings (PK) → quotations (PK)` (cấm `ORDER BY ... FOR UPDATE`), chốt chặn DB `uq_quote_one_accepted` (`1062 → 409`). **Không** chặn ở `max_quotation_versions` (`Q-S4-3`).
+- **Thứ tự ưu tiên báo lỗi `409` cố định (`(i) → (vi)`):**
+  1. `(i)` RFQ không ở `{quoted, responding}` → **`409`** `"Yêu cầu báo giá không còn trong trạng thái thương lượng."`
+  2. `(ii)` `{quotation}` không ở `status = "sent"` (hoặc va chạm `uq_quote_one_accepted`) → **`409`** `"Đề xuất đã được cập nhật hoặc không còn là phiên bản mới nhất."`
+  3. `(iii)` Sai lượt / bên gửi tự chấp nhận bản của chính mình → **`409`** `"Chưa đến lượt bạn phản hồi đề xuất này."`
+  4. `(iv)` Quá hạn hiệu lực (`target.valid_until <= now`, `Q-S4-11`) → **`409`** `"Đề xuất báo giá đã hết hạn, không thể chấp nhận."`
+  5. `(v)` Tin đăng `hidden`/`closed`/xóa mềm hoặc hộ nuôi xóa mềm (`Q-S4-5(b)`; cho phép `open`/`pending_review`/`sold_out`/`rejected`) → **`409`** `"Nguồn cung đã bị ẩn, đóng hoặc không còn tồn tại, không thể chốt thỏa thuận."`
+  6. `(vi)` Tồn kho không đủ (`target.quantity_kg > listing.available_quantity_kg` so bằng `DecimalQuantity`, `Q1(a)`) → **`409`** `"Nguồn cung không còn đủ khối lượng để chốt thỏa thuận (còn lại :available kg)."`
+- **Hiệu ứng:** `{quotation}` `sent → accepted` (`responded_by`, `responded_at`), `rfq` `→ accepted` (giữ `closed_by = null`, `close_reason = null`, `closed_at = null`), ghi `audit_logs` (`action = quotation.confirm`, `entity_type = quotation`, ghi đủ `proposed_by`, `responded_by`, `rfq_status` cũ & mới, `unit_price`, `quantity_kg`; không lưu văn bản tự do).
+
+### Response `200 OK` (`RfqDetailResource` kèm khối `agreement`)
+
+```json
+{
+  "data": {
+    "id": 12,
+    "code": "RFQ-20261220-CFM001",
+    "status": "accepted",
+    "display_status": "accepted",
+    "is_expired": false,
+    "deadline_at": null,
+    "close_reason": null,
+    "closed_at": null,
+    "closed_by_side": null,
+    "viewer_side": "buyer",
+    "turn": null,
+    "agreement": {
+      "quotation_id": 8,
+      "version_no": 1,
+      "unit_price": 1380000,
+      "quantity_kg": "45.500",
+      "estimated_total_vnd": 62790000,
+      "delivery_terms": "Giao sáng sớm tại bến Xuân Đài",
+      "payment_terms": "Chuyển khoản ngoại tuyến sau khi cân thực tế",
+      "delivery_date": "2026-12-24",
+      "proposed_by_side": "seller",
+      "confirmed_by_side": "buyer",
+      "confirmed_at": "2026-12-20T08:00:00.000000Z"
+    },
+    "quotations": [
+      {
+        "id": 8,
+        "rfq_id": 12,
+        "version_no": 1,
+        "proposer_side": "seller",
+        "unit_price": 1380000,
+        "quantity_kg": "45.500",
+        "status": "accepted",
+        "reject_reason": null,
+        "responded_at": "2026-12-20T08:00:00.000000Z"
+      }
+    ]
+  },
+  "message": "Chốt thỏa thuận thành công."
+}
+```
+
+- `agreement` được suy ra trực tiếp từ dòng `quotations` `accepted` (không lưu bản sao); `estimated_total_vnd` là số nguyên VNĐ tạm tính bằng `bcmath` theo `ROUND(quantity_kg * unit_price, 0)` (chỉ trả trong khối `agreement`; giá trị chính thức do cân thực tế ở Sprint 5).
+- Không lộ liên hệ đối tác (`BR23` — chỉ mở ở `S4-06b` sau khi chốt `Q-S4-7`), tọa độ bè (`NFR15`) hay cột nội bộ (`accepted_rfq_id`, `active_buyer_listing_key`).
+
+### Lưu ý cho giao diện (`S4-09`)
+- Hành động `confirm` **không thể hoàn tác** (không có endpoint `withdraw` trong MVP — `Q-S4-4`, nguyên tắc điểm cuối `Q-S4-2`).
+- Hộp xác nhận trước khi gọi `POST /api/v1/quotations/{quotation}/confirm` ở `S4-09` **BẮT BUỘC** hiển thị tóm tắt đầy đủ:
+  - Đơn giá (`unit_price`)
+  - Số lượng (`quantity_kg`)
+  - Giá trị tạm tính (`estimated_total_vnd` — ghi rõ đây là giá trị tạm tính, giá trị chính thức sẽ tính theo khối lượng cân thực tế khi giao nhận ở bước đơn hàng)
+  - Điều kiện giao nhận (`delivery_terms`) và điều kiện thanh toán ngoại tuyến (`payment_terms`)
+  - Ngày giao dự kiến (`delivery_date`)
+  - Cảnh báo rõ ràng rằng thao tác này là **cam kết thỏa thuận chính thức và không thể hoàn tác**.
+
+---
+
 ## `POST /api/v1/quotations/{quotation}/counter` — Đề xuất điều chỉnh nhiều vòng (`S4-04`, `US16`, `US17`, `FR30`, `BR13`)
 
 ### Quy tắc nghiệp vụ, phân quyền & khóa (`ADR-0006` `Q-S4-2`, `Q-S4-3`, `Q-S4-5(b)`, `Q-S4-6`, `Q-S4-8`, `Q-S4-11`, `Q-S4-12`, `Q-S4-16`, §15)
@@ -737,3 +817,81 @@ Giống hợp đồng body của `POST /api/v1/rfqs/{rfq}/quotations` (`unit_pri
   ```cron
   * * * * * cd /path/to/sc-lobster/backend && php artisan schedule:run >> /dev/null 2>&1
   ```
+
+---
+
+## `POST /api/v1/quotations/{quotation}/confirm` — Chốt thỏa thuận (`S4-06a`, `US18`, `FR32`, `BR09`, `AC10`)
+
+### Quy tắc nghiệp vụ, phân quyền & khóa (`ADR-0006` `Q1`, `Q2`, `Q-S4-3`, `Q-S4-5(b)`, `Q-S4-8`, `Q-S4-10`, `Q-S4-11`, `Q-S4-16`, §15 & §18)
+- Chỉ tài khoản `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`) và **là bên NHẬN** phiên bản `{quotation}` hiện hành được phép chốt thỏa thuận (`throttle:rfq-action`, `60` lượt/`10` phút/user). Bên gửi **cấm tự chấp nhận** đề xuất của chính mình (`409`).
+- Hành động `confirm` dẫn tới trạng thái **`accepted`** và **tách bạch hoàn toàn** với `POST /api/v1/orders/{order}/confirm` ở Sprint 5.
+- Không yêu cầu trường body. Không tạo đơn hàng, không trừ `available_quantity_kg`, không đổi `supply_listings.status` (`Q1` — tồn kho chỉ trừ khi tạo đơn ở Sprint 5; giữa lúc chốt và lúc tạo đơn tồn kho chưa phản ánh thỏa thuận).
+- Thực thi trong `DB::transaction` theo **thứ tự khóa toàn cục** `rfqs (PK) → supply_listings (PK) → quotations (PK)` (cấm `ORDER BY ... FOR UPDATE`), chốt chặn DB `uq_quote_one_accepted` (`1062 → 409`). **Không** chặn ở `max_quotation_versions` (`Q-S4-3`).
+- **Thứ tự ưu tiên báo lỗi `409` cố định (`(i) → (vi)`):**
+  1. `(i)` RFQ không ở `{quoted, responding}` → **`409`** `"Yêu cầu báo giá không còn trong trạng thái thương lượng."`
+  2. `(ii)` `{quotation}` không ở `status = "sent"` (hoặc va chạm `uq_quote_one_accepted`) → **`409`** `"Đề xuất đã được cập nhật hoặc không còn là phiên bản mới nhất."`
+  3. `(iii)` Sai lượt / bên gửi tự chấp nhận bản của chính mình → **`409`** `"Chưa đến lượt bạn phản hồi đề xuất này."`
+  4. `(iv)` Quá hạn hiệu lực (`target.valid_until <= now`, `Q-S4-11`) → **`409`** `"Đề xuất báo giá đã hết hạn, không thể chấp nhận."`
+  5. `(v)` Tin đăng `hidden`/`closed`/xóa mềm hoặc hộ nuôi xóa mềm (`Q-S4-5(b)`; cho phép `open`/`pending_review`/`sold_out`/`rejected`) → **`409`** `"Nguồn cung đã bị ẩn, đóng hoặc không còn tồn tại, không thể chốt thỏa thuận."`
+  6. `(vi)` Tồn kho không đủ (`target.quantity_kg > listing.available_quantity_kg` so bằng `DecimalQuantity`, `Q1(a)`) → **`409`** `"Nguồn cung không còn đủ khối lượng để chốt thỏa thuận (còn lại :available kg)."`
+- **Hiệu ứng:** `{quotation}` `sent → accepted` (`responded_by`, `responded_at`), `rfq` `→ accepted` (giữ `closed_by = null`, `close_reason = null`, `closed_at = null`), ghi `audit_logs` (`action = quotation.confirm`, `entity_type = quotation`, ghi đủ `proposed_by`, `responded_by`, `rfq_status` cũ & mới, `unit_price`, `quantity_kg`; không lưu văn bản tự do).
+
+### Response `200 OK` (`RfqDetailResource` kèm khối `agreement`)
+
+```json
+{
+  "data": {
+    "id": 12,
+    "code": "RFQ-20261220-CFM001",
+    "status": "accepted",
+    "display_status": "accepted",
+    "is_expired": false,
+    "deadline_at": null,
+    "close_reason": null,
+    "closed_at": null,
+    "closed_by_side": null,
+    "viewer_side": "buyer",
+    "turn": null,
+    "agreement": {
+      "quotation_id": 8,
+      "version_no": 1,
+      "unit_price": 1380000,
+      "quantity_kg": "45.500",
+      "estimated_total_vnd": 62790000,
+      "delivery_terms": "Giao sáng sớm tại bến Xuân Đài",
+      "payment_terms": "Chuyển khoản ngoại tuyến sau khi cân thực tế",
+      "delivery_date": "2026-12-24",
+      "proposed_by_side": "seller",
+      "confirmed_by_side": "buyer",
+      "confirmed_at": "2026-12-20T08:00:00.000000Z"
+    },
+    "quotations": [
+      {
+        "id": 8,
+        "rfq_id": 12,
+        "version_no": 1,
+        "proposer_side": "seller",
+        "unit_price": 1380000,
+        "quantity_kg": "45.500",
+        "status": "accepted",
+        "reject_reason": null,
+        "responded_at": "2026-12-20T08:00:00.000000Z"
+      }
+    ]
+  },
+  "message": "Chốt thỏa thuận thành công."
+}
+```
+
+- `agreement` được suy ra trực tiếp từ dòng `quotations` `accepted` (không lưu bản sao); `estimated_total_vnd` là số nguyên VNĐ tạm tính bằng `bcmath` theo `ROUND(quantity_kg * unit_price, 0)` (chỉ trả trong khối `agreement`; giá trị chính thức do cân thực tế ở Sprint 5).
+- Không lộ liên hệ đối tác (`BR23` — chỉ mở ở `S4-06b` sau khi chốt `Q-S4-7`), tọa độ bè (`NFR15`) hay cột nội bộ (`accepted_rfq_id`, `active_buyer_listing_key`).
+
+### Lưu ý cho giao diện (`S4-09`)
+- Hành động `confirm` **không thể hoàn tác** (không có endpoint `withdraw` trong MVP — `Q-S4-4`, nguyên tắc điểm cuối `Q-S4-2`).
+- Hộp xác nhận trước khi gọi `POST /api/v1/quotations/{quotation}/confirm` ở `S4-09` **BẮT BUỘC** hiển thị tóm tắt đầy đủ:
+  - Đơn giá (`unit_price`)
+  - Số lượng (`quantity_kg`)
+  - Giá trị tạm tính (`estimated_total_vnd` — ghi rõ đây là giá trị tạm tính, giá trị chính thức sẽ tính theo khối lượng cân thực tế khi giao nhận ở bước đơn hàng)
+  - Điều kiện giao nhận (`delivery_terms`) và điều kiện thanh toán ngoại tuyến (`payment_terms`)
+  - Ngày giao dự kiến (`delivery_date`)
+  - Cảnh báo rõ ràng rằng thao tác này là **cam kết thỏa thuận chính thức và không thể hoàn tác**.

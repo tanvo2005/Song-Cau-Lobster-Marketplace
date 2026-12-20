@@ -281,12 +281,12 @@ Quy ước chung cho mọi endpoint ghi: middleware `auth:sanctum`, `active`, `r
 - **Mã:** US18, FR32, BR09, AC10 · **Quyết định cần có trước:** Q1, Q2 (đã phản biện), Q-S4-5.
 - **Endpoint:** `POST /api/v1/quotations/{quotation}/confirm` · quyền bên **nhận** phiên bản mới nhất · `throttle:rfq-action`.
 - **Điều kiện (khóa `rfqs` PK → `supply_listings` PK → `{quotation}` mục tiêu PK; cấm `ORDER BY ... FOR UPDATE`):** `{quotation}` đang ở `status='sent'`, `valid_until > now` (theo `Q-S4-11`); RFQ `quoted/responding` đúng lượt; tin đăng không ở `hidden`/`closed`/xóa mềm và hộ chưa xóa mềm (`Q-S4-5(b)`), `quantity_kg <= available_quantity_kg` (so bằng `DecimalQuantity`/bcmath, thiếu trả `409` theo `Q1(a)`).
-- **Hiệu ứng:** quotation `accepted` (+`responded_by/at`), `rfqs.status='accepted'`; audit `rfq.agreement.confirm` (ghi `rfq_id`, `quotation_id`, `version_no`, `proposed_by`, `responded_by`, `unit_price`, `quantity_kg`). **Không** tạo đơn, **không** trừ `available_quantity_kg`, **không** đổi trạng thái tin đăng.
-- **Response `200`:** chi tiết RFQ kèm khối `agreement` = bản chụp điều kiện cuối (đơn giá, số lượng, `delivery_terms`, `payment_terms`, `delivery_date`, bên đề xuất, bên xác nhận, thời điểm) — nền cho `S5-01` sao chép sang đơn (BR15).
-- **Mã lỗi:** `403/404` IDOR; `409` phiên bản cũ/đã phản hồi, không đến lượt (bên gửi tự chấp nhận), RFQ `accepted/rejected/expired/cancelled`, hết hạn, tin không còn mở, số lượng vượt tồn; `429`.
-- **Test:** chấp nhận hợp lệ cả hai chiều (`quoted` do thương lái, `responding` do hộ nuôi); **bắt buộc kiểm tra khi RFQ đã đạt số phiên bản tối đa (`max_quotation_versions`), bên nhận vẫn gọi được `confirm` (chỉ `counter` bị chặn — `Q-S4-3`)**; bên gửi bị chặn tự chấp nhận (409); phiên bản cũ; hết hạn đúng biên; tin `hidden`/`closed`/xóa mềm; số lượng vượt/bằng tồn (biên); không trừ tồn, không tạo đơn; bấm đúp (lần 2 → 409); audit đủ hai `user_id`; rollback audit; IDOR đủ vai; chạy thật song song `confirm` ↔ `counter` ↔ `cancel`.
+- **Hiệu ứng:** quotation `accepted` (+`responded_by/at`), `rfqs.status='accepted'` (giữ `closed_by/close_reason/closed_at = NULL`); audit **`quotation.confirm`** (ghi `rfq_id`, `quotation_id`, `version_no`, `proposed_by`, `responded_by`, `unit_price`, `quantity_kg`, `old/new status` và `old/new rfq_status`; không lưu văn bản tự do). **Không** tạo đơn, **không** trừ `available_quantity_kg`, **không** đổi trạng thái tin đăng (`Q1`).
+- **Response `200`:** `RfqDetailResource` (`ADR-0006` §18) kèm khối `agreement` suy ra trực tiếp từ dòng `quotations` `accepted` (không lưu bản sao), gồm `quotation_id`, `version_no`, `unit_price`, `quantity_kg`, `estimated_total_vnd` (tính qua `VndMoney::calculateRoundedTotal` bằng `bcmath`, không float), `delivery_terms`, `payment_terms`, `delivery_date`, `proposed_by_side`, `confirmed_by_side`, `confirmed_at` — nền cho `S5-01` sao chép sang đơn (BR15).
+- **Mã lỗi:** `401`; `403` sai vai trò/khóa; `404` người ngoài cuộc/ID sai (`Q-S4-8`); `409` theo thứ tự cố định `(i)` RFQ không thương lượng → `(ii)` phiên bản không `sent` → `(iii)` sai lượt / bên gửi tự chấp nhận → `(iv)` quá hạn `valid_until <= now` (`Q-S4-11`) → `(v)` tin `hidden`/`closed`/xóa mềm hoặc hộ xóa mềm (`Q-S4-5(b)`) → `(vi)` thiếu tồn kho (`Q1(a)`); `429` (`throttle:rfq-action`).
+- **Test:** chấp nhận hợp lệ cả hai chiều (`quoted` do thương lái, `responding` do hộ nuôi), khớp từng trường `agreement` với dòng `accepted`; unit test `VndMoneyTest`; **bắt buộc kiểm tra khi RFQ đã đạt số phiên bản tối đa (`max_quotation_versions`), bên nhận vẫn gọi được `confirm` (chỉ `counter` bị chặn — `Q-S4-3`)**; bên gửi bị chặn tự chấp nhận (409); phiên bản cũ; hết hạn đúng biên; tin `hidden`/`closed`/xóa mềm; số lượng vượt/bằng tồn (biên); không trừ tồn, không tạo đơn; bấm đúp (lần 2 → 409); DB `1062 uq_quote_one_accepted → 409`; audit đủ hai `user_id` + `rfq_status` cũ/mới; rollback audit; `RfqLockContractTest` (`DB::listen`); IDOR đủ vai; chạy thật song song 6 kịch bản × 30 vòng (`a`–`f`).
 - **Không làm:** tạo đơn/trừ kho (`S5-01`), thông tin liên hệ (`S4-06b`).
-- **Rủi ro:** cao — lát nhạy cảm nhất; hai thỏa thuận cùng tranh một lượng hàng (Mục 11).
+- **Rủi ro & Câu hỏi mở cho Sprint 5:** `available_quantity_kg` chỉ được trừ khi tạo đơn ở Sprint 5 (`Q1`); giữa lúc chốt thỏa thuận và lúc tạo đơn tồn kho chưa phản ánh thỏa thuận nên hai thỏa thuận trên cùng lô hàng đều có thể qua kiểm tra. **Câu hỏi mở cần chốt khi lập kế hoạch Sprint 5:** thỏa thuận đã chốt (`accepted`) nhưng không tạo được đơn vì hết hàng ở Sprint 5 sẽ xử lý thế nào (thông báo, hủy thỏa thuận hay đàm phán lại)?
 
 ### S4-06b — Hiển thị thỏa thuận, liên hệ, ma trận trạng thái — cỡ M (~200 dòng)
 - **Mã:** BR23, US18, AC10.
@@ -360,7 +360,7 @@ Mặc định rate limit đề xuất (có căn cứ: bám mức đã dùng cho 
 | Đề xuất lại | `quotation.counter` | Bên còn lại |
 | Từ chối đề xuất / từ chối RFQ | `quotation.reject`, `rfq.reject` | Bên còn lại |
 | Hủy RFQ | `rfq.cancel` | Chủ `seller_farm` |
-| Chốt thỏa thuận | `rfq.agreement.confirm` | Bên đề xuất bản được chấp nhận |
+| Chốt thỏa thuận | `quotation.confirm` | Bên đề xuất bản được chấp nhận |
 | Hết hạn | `rfq.expire`, `quotation.expire` | Cả hai bên |
 
 ---
