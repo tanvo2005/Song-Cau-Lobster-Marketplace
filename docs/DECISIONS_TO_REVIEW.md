@@ -15,7 +15,10 @@ Tài liệu tập hợp các quyết định tự chốt theo ủy quyền (`doc
 
 ## 2. Rủi ro TRUNG BÌNH
 
-*(Sẽ bổ sung thêm trong quá trình lập kế hoạch Sprint 5 & Sprint 6 nếu có quyết định tự chốt ở mức Trung bình.)*
+| Mã quyết định | Tóm tắt một dòng | Lý do | Cách đảo ngược | Lát bị ảnh hưởng |
+|---|---|---|---|---|
+| **`Q3` (`orders.order_status` giữ `pending_confirmation`, quyền chuyển từng bước)** | Giữ `pending_confirmation` khi tạo đơn (`TRADER` hoặc `FARMER` tạo từ RFQ `accepted`); `FARMER` xác nhận (`confirmed`) và bắt đầu (`in_progress`); 2 bên đều đánh dấu `delivered`/`completed` (khi `settlement_status = confirmed`) và `cancel` trước `delivered` (ở `pending_confirmation` hủy không phạt) | Khớp mặc định `sc_lobster_schema.sql`, bảo vệ bước hủy không phạt cho `Q-S4-4` (`ADR-0006` §17) và phù hợp vận hành hộ nuôi quản lý lịch thu hoạch bè | Điều chỉnh bảng quyền trong `OrderService` mà không cần đổi schema | `S5-01`, `S5-02`, `S5-07` |
+| **`Q14` (1 dòng đối soát/đơn, sửa sau xác nhận tăng `revision_no`, lịch sử trong `order_events.payload`)** | Dùng 1 dòng `order_settlements` + cột sinh DB `final_amount = ROUND(actual_weight_kg * final_unit_price, 0) + adjustment_amount` (`>= 0`); sửa sau khi đã có xác nhận bắt buộc `adjustment_note` 5–500 ký tự, tăng `revision_no`, lưu snapshot `old/new` trong `order_events.payload` và yêu cầu cả 2 bên xác nhận lại | Khớp 100% `sc_lobster_schema.sql` (`uq_settle_order`), đảm bảo `BR17`/`BR22`/`BR26` không phát sinh bảng thừa | Tách bảng `settlement_revisions` riêng bằng migration mới nếu sau MVP cần truy vấn phân tích sâu | `S5-03`, `S5-04`, `S5-08` |
 
 ---
 
