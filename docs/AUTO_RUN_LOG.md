@@ -215,3 +215,7 @@
 
 ### S6-04 — API Admin thống kê KPI (`450e21c`, `691469a`)
 - TDD RED (`404`) → GREEN (`AdminStatsApiTest` 1/1, 21 assertions), Pint 0, Larastan level 6 (240 file) 0 lỗi.
+
+### S6-05 — Migration `purchase_requests` & API B2C (`48e1d13`, `33e8e8c`)
+- TDD RED (`404`) → GREEN (`PurchaseRequestApiTest` 1/1, 31 assertions), Pint 0, Larastan level 6 (245 file) 0 lỗi, đã migrate DB dev `sc_lobster`.
+- Tách biệt tuyệt đối khỏi B2B RFQ (`BR25`), khóa PK `supply_listings` / `purchase_requests`, chống IDOR (`404`) & sai vai trò (`403`).

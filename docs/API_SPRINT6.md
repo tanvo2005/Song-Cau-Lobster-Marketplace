@@ -21,3 +21,12 @@
 ## 4. Thống kê KPI Admin (`S6-04`) — Quyền `ADMIN`
 
 - `GET /api/v1/admin/stats`: tổng hợp số liệu thực tế từ CSDL (không số giả): `users` (`total`, `locked`, `by_role`), `farms` (`total`, `verified`, `pending_verification`, `pending_requests`), `supply_listings` (`total`, `open`, `pending_review`, `sold_out`), `rfqs` (`total`, `active`, `accepted`), `orders` (`total`, `active`, `completed`, `cancelled`, `total_confirmed_payment_vnd`), `purchase_requests` (`total`, `new`).
+
+## 5. Yêu cầu mua hàng B2C (`S6-05`) — Tách biệt hoàn toàn RFQ (`BR25`)
+
+- Bảng `purchase_requests` khớp 100% `sc_lobster_schema.sql` (`uq_preq_code`, `idx_preq_customer`, `idx_preq_seller`, 4 FK, `ck_preq_status`, `ck_preq_qty`).
+- `POST /api/v1/purchase-requests` (`CUSTOMER`): tạo yêu cầu mua (`status = new`), chỉ nhận tin `open` chưa xóa mềm, không trừ tồn kho và không tạo RFQ.
+- `GET /api/v1/purchase-requests` (`CUSTOMER|FARMER`): tự lọc theo phạm vi vai trò, hỗ trợ `?status=`, `?per_page=`, không N+1.
+- `GET /api/v1/purchase-requests/{id}` (`CUSTOMER|FARMER`): người ngoài cuộc/ID sai trả `404`.
+- `POST /api/v1/purchase-requests/{id}/cancel` (`CUSTOMER`): cho phép khi `new|viewed`, ngoài ra `409`.
+- `POST /api/v1/purchase-requests/{id}/{view|respond|close}` (`FARMER`): `respond` bắt buộc `response_note` `5..1000`, `TRADER`/`ADMIN` bị chặn `403`.
