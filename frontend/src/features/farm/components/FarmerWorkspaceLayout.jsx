@@ -9,6 +9,7 @@ import {
   Package,
   PackageCheck,
   ShieldCheck,
+  ShoppingBag,
   Waves,
   X,
 } from 'lucide-react'
@@ -24,6 +25,7 @@ const SIDEBAR_ICONS = {
   package: Package,
   rfq: FileSpreadsheet,
   orders: PackageCheck,
+  shoppingBag: ShoppingBag,
 }
 
 /**
