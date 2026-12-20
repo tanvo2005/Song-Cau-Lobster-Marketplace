@@ -69,3 +69,15 @@
 ### 5. Điểm dừng trước `S4-06b`
 - Tin nhắn yêu cầu hiện tại mới chứa phần đầu `"THÔNG TIN XUẤT PHÁT"` và nhắc `"làm tiếp từ S4-06b theo mục 2"`, **chưa có nội dung "mục 2"** và **chưa có quyết định chốt `Q-S4-7`** (phạm vi hiển thị thông tin liên hệ đối tác sau khi có thỏa thuận theo `BR23`, đang là điều kiện chặn `S4-06b` trong `ADR-0006` và `docs/SPRINT4_PLAN.md`).
 - Theo quy tắc `ROADMAP.md` (AI không tự quyết câu hỏi nghiệp vụ mở `Q-S4-7`), dừng lại tại đây sau khi hoàn tất đối chiếu & bổ sung test `S4-06a` để chờ chủ dự án gửi tiếp phần **mục 2** / chốt **`Q-S4-7`**.
+
+---
+
+## Cập nhật 2026-12-20 15:04 — Chốt `Q-S4-13` (kéo sớm giám sát RFQ/báo giá chỉ đọc cho Admin: `S4-A1`, `S4-A2`)
+
+- Đã ghi đè phần dời sang `S6-03` của `Q-S4-13` bằng quyết định mới của chủ dự án tại:
+  - `docs/adr/0006-rfq-negotiation-and-agreement-rules.md` (cập nhật §7, bổ sung §19 chi tiết 7 quy tắc bắt buộc, cập nhật bảng Điểm mở).
+  - `docs/DECISIONS_TO_REVIEW.md` (tạo mới, ghi nhận `Q-S4-13`, dòng nhắc minh bạch trên `S4-07`/`S4-08`/`S4-09`, và hạng mục bắt buộc *"cần điều khoản sử dụng và chính sách bảo mật do chủ dự án soạn và nhờ pháp lý soát trước khi mở thật"*).
+  - `docs/SPRINT4_PLAN.md` (bổ sung `S4-A1` ngay sau `S4-H` và `S4-A2` ngay sau `S2-14b`, cập nhật bảng Mục 9 `Q-S4-13`).
+  - `docs/ROADMAP.md` (cập nhật `S6-03` và `S6-07` chỉ mở rộng thêm tab Đơn hàng).
+  - `docs/PROGRESS.md` (bổ sung thứ tự `S4-A1` ngay sau `S4-H` và `S4-A2` ngay sau `S2-14b`).
+- **Trạng thái chế độ tự chạy:** vẫn **dừng trước `S4-06b`** vì hội thoại hiện tại chưa nhận được phần **mục 2** (chỉ thị tự chạy các lát kế tiếp) và chưa có quyết định chốt **`Q-S4-7`** (chặn `S4-06b`, trong khi `S4-H` đặt sau `S4-06b` và `S4-A1` đặt ngay sau `S4-H`). Chờ chủ dự án gửi phần **mục 2** & chốt **`Q-S4-7`** để bắt đầu tự chạy liền mạch `S4-06b → S4-H → S4-A1 → ...`.

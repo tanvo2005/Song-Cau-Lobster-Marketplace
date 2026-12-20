@@ -59,11 +59,11 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 2. **Tối đa một báo giá `accepted` cho mỗi RFQ** — lát `S4-03a`: cột sinh trên `quotations` bằng `rfq_id` khi `status = 'accepted'` và `NULL` ngược lại, kèm `UNIQUE`. Test: chèn/cập nhật hai báo giá `accepted` cùng RFQ bị DB từ chối.
 3. **KHÔNG** thêm khóa DB cho "tối đa một báo giá đang chờ (`sent`) mỗi RFQ" (đề xuất ban đầu `pending_rfq_id`). Bất biến này do service dưới khóa `rfqs` bảo đảm, cùng `UNIQUE (rfq_id, version_no)` đã có trong schema.
 
-### 7. Q-S4-13 — Dời quyền Admin đọc danh sách/chi tiết RFQ sang `S6-03`
+### 7. Q-S4-13 — Dời quyền Admin đọc danh sách/chi tiết RFQ sang `S6-03` *(ĐÃ BỊ GHI ĐÈ MỘT PHẦN BỞI §19 — 20/12/2026)*
 
-1. Ở Sprint 4, `S4-02a` (`GET /api/v1/rfqs`) và `S4-02b` (`GET /api/v1/rfqs/{rfq}`) **chỉ phục vụ `TRADER` và `FARMER`**. Các vai trò khác (`CUSTOMER`, `ADMIN`) bị chặn bằng **`403`** ngay tại middleware vai trò.
-2. Toàn bộ nhu cầu Admin đọc danh sách và chi tiết RFQ được **dời sang lát `S6-03`** (giám sát giao dịch chỉ đọc của Admin), đi kèm quyết định có ghi `audit_logs` khi Admin đọc dữ liệu thương mại (RFQ/đơn hàng) hay không.
-3. Nhờ tách rõ phạm vi, `S4-02a` và `S4-02b` không còn bị chặn và không phải mở thêm nhánh `viewer_side = admin` hay bộ lọc `buyer_id`/`seller_farm_id` của Admin trong Sprint 4.
+1. Ở các lát người dùng cuối (`S4-02a` `GET /api/v1/rfqs` và `S4-02b` `GET /api/v1/rfqs/{rfq}`), giữ nguyên **chỉ phục vụ `TRADER` và `FARMER`** (`CUSTOMER`/`ADMIN` nhận `403` ngay tại middleware vai trò).
+2. *(Cập nhật 20/12/2026 — xem §19)*: Quyền Admin giám sát RFQ/báo giá chỉ đọc (FR51) **được kéo lên sớm** thành 2 lát riêng `S4-A1` (API, ngay sau `S4-H`) và `S4-A2` (UI `/admin/giao-dich`, ngay sau `S2-14b`), thay vì chờ `S6-03`/`S6-07`. `S6-03` và `S6-07` sau này chỉ mở rộng thêm phần **Đơn hàng**, không làm lại phần RFQ.
+3. Nhờ tách endpoint riêng cho Admin ở `S4-A1`, các lát `S4-02a` và `S4-02b` không bị trộn nhánh `viewer_side = admin` hay Resource của hai bên.
 
 ### 8. Q-S4-2 — Ngữ nghĩa trạng thái RFQ & nguyên tắc điểm cuối *(bổ sung 19/12/2026)*
 
@@ -153,6 +153,24 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 1. Từ lát `S4-05a` trở đi, **mọi endpoint hành động làm đổi trạng thái RFQ** — gồm `POST /api/v1/quotations/{quotation}/reject`, `POST /api/v1/rfqs/{rfq}/reject`, `POST /api/v1/rfqs/{rfq}/cancel` (`S4-05a`) và `POST /api/v1/quotations/{quotation}/confirm` (`S4-06a`) — trả **`200 OK`** với **`RfqDetailResource`** (kèm mảng `quotations[]` đã cập nhật) và `message` tiếng Việt.
 2. **Hai ngoại lệ đã hoàn thành trước đó** giữ nguyên không đổi: `POST /api/v1/rfqs/{rfq}/quotations` (V1, `S4-03b`) và `POST /api/v1/quotations/{quotation}/counter` (`S4-04`) trả `QuotationResource` (`201 Created`); giao diện sẽ tải lại chi tiết RFQ sau hai thao tác này.
 
+### 19. Cập nhật Q-S4-13 — Kéo sớm giám sát RFQ/báo giá chỉ đọc của Admin (`S4-A1`, `S4-A2`) *(bổ sung 20/12/2026 — ghi đè phần dời sang S6-03 ở §7)*
+
+Chủ dự án chốt **Admin được giám sát việc trao đổi RFQ/báo giá theo chế độ CHỈ ĐỌC (FR51)** và **kéo lên sớm** bằng 2 lát mới:
+- **`S4-A1` (API Admin đọc RFQ và báo giá):** thực hiện **NGAY SAU `S4-H`**.
+- **`S4-A2` (Giao diện Admin `/admin/giao-dich`, tab "Yêu cầu báo giá", chỉ đọc):** thực hiện **NGAY SAU `S2-14b`** (cần `AdminWorkspaceLayout`). `S6-03` và `S6-07` sau này **chỉ mở rộng thêm tab Đơn hàng**, không làm lại phần RFQ.
+
+Các quy tắc bắt buộc cho `S4-A1` / `S4-A2`:
+1. **Quyền & chỉ đọc tuyệt đối:** chỉ `ADMIN` (middleware role); `TRADER`, `FARMER`, `CUSTOMER` nhận `403`, khách nhận `401`. Không có bất kỳ endpoint ghi nào cho Admin; bổ sung test hồi quy khẳng định `ADMIN` gọi `counter`/`confirm`/`reject`/`cancel`/`submit quotation` vẫn nhận `403`.
+2. **Endpoint đọc & Resource riêng:**
+   - Danh sách RFQ: phân trang mặc định `20`, tối đa `100`; lọc theo `status`, khoảng ngày, tìm theo mã `code`; sắp xếp mới cập nhật trước (`updated_at DESC, id DESC`).
+   - Chi tiết RFQ: toàn bộ phiên bản báo giá theo `version_no`, giá, số lượng, điều kiện giao nhận, điều kiện thanh toán, ngày giao, ghi chú, lý do từ chối/hủy, hạn, `display_status`/`is_expired`, dòng thời gian suy từ dữ liệu và `audit_logs`, khối `agreement` nếu đã chốt.
+   - Dùng **Resource RIÊNG cho Admin** (không tái dùng Resource của hai bên `TRADER`/`FARMER`).
+3. **Riêng tư & hiệu năng:** **KHÔNG** trả SĐT, email, địa chỉ, tọa độ bè, `closed_by`/user id nội bộ; chỉ trả tên hiển thị của hai bên (tên hộ nuôi; tên thương lái theo hồ sơ). Eager-load đầy đủ (`Model::preventLazyLoading`), kiểm `EXPLAIN` truy vấn danh sách; nếu thiếu chỉ mục cho lọc theo trạng thái và ngày trên toàn bảng thì đề xuất **migration mới** (`idx_rfq_admin (status, created_at)`), không sửa migration đã commit.
+4. **Audit & Rate limit:** khi Admin mở **CHI TIẾT** một RFQ, ghi 1 bản ghi `audit_logs` đặt tên theo mẫu `farm.verification.document.view` (ví dụ `rfq.admin.view`), chỉ lưu `rfq_id` và `admin_id`, **KHÔNG** lưu nội dung trao đổi, thực hiện trong cùng giao dịch hoặc ngay trong request. Xem **DANH SÁCH** không ghi audit. Áp dụng rate limit cho các endpoint đọc.
+5. **Minh bạch với người dùng (áp dụng ở giao diện `S4-07`, `S4-08`, `S4-09`):** bổ sung dòng nhắc bên dưới các ô ghi chú ở RFQ và báo giá (tập trung ở file nội dung/copy): *"Quản trị viên SC-Lobster có thể xem nội dung trao đổi này để hỗ trợ và giải quyết tranh chấp. Không nhập số tài khoản ngân hàng, số thẻ hay số điện thoại."* Ghi nhận vào `docs/DECISIONS_TO_REVIEW.md` hạng mục cần điều khoản sử dụng và chính sách bảo mật do chủ dự án soạn và nhờ pháp lý soát trước khi mở thật.
+6. **Giao diện Admin (`S4-A2`):** lối vào "Giám sát giao dịch" trên thanh bên Admin (`/admin/giao-dich`), bảng Desktop, thẻ Mobile, bộ lọc, đủ 4 trạng thái, chi tiết dạng dòng thời gian các phiên bản (bên gửi, giá, số lượng, điều kiện, ghi chú, trạng thái, thời điểm), nhãn "Chỉ xem" rõ ràng, **KHÔNG** có nút ghi nào; tuân thủ `CONVENTIONS.md` mục 6 (Impeccable, UI/UX Pro Max, 360/768/1280px).
+7. **Kiểm thử bắt buộc (`S4-A1`):** ma trận quyền (`401`/`403`), không lộ liên hệ, audit chỉ ghi khi xem chi tiết (không ghi khi xem danh sách), lọc và phân trang, chi tiết đủ mọi phiên bản kể cả RFQ đã `expired`/`cancelled`/`accepted`, Admin xem tất cả (không áp IDOR 404 như người dùng thường; người dùng thường gọi API hai bên vẫn giữ `404`), và toàn bộ test Sprint 4 cũ giữ xanh.
+
 ## Phương án đã loại (Rejected Alternatives)
 
 1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
@@ -190,7 +208,7 @@ Hai cột sinh, mỗi cột có **migration mới**, **test cố ý vi phạm r�
 | Điểm mở | Khi nào chốt | Ảnh hưởng |
 |---|---|---|
 | Q1(b): hoàn lại `available_quantity_kg` khi đơn bị hủy ở trạng thái trước `delivered` (thời điểm hoàn, xử lý trạng thái tin đăng `sold_out → open`, ai được hủy ở trạng thái nào, hoàn khi hủy một phần) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
-| Q-S4-13 (audit đọc): có ghi `audit_logs` khi Admin đọc dữ liệu thương mại (RFQ/đơn hàng) hay không | Khi triển khai `S6-03` | `S6-03`; **không chặn Sprint 4** |
+| Q-S4-13 (audit đọc — phần RFQ đã chốt ở §19; còn phần đơn hàng) | **RFQ đã chốt (20/12/2026):** ghi `rfq.admin.view` khi xem chi tiết, không ghi khi xem danh sách (`S4-A1`). Phần đọc **đơn hàng** chốt khi triển khai `S6-03` | `S4-A1` (đã chốt), `S6-03` (đơn hàng) |
 | Q3 (Sprint 5 — giảm nhẹ `Q-S4-4`): cho phép hủy đơn ở trạng thái `pending_confirmation` không phạt (giảm nhẹ rủi ro gõ nhầm giá khi thương lượng) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
 | **Câu hỏi mở Sprint 5 (hệ quả `Q1` không giữ chỗ hàng):** `available_quantity_kg` chỉ được trừ khi tạo đơn ở Sprint 5 (`S5-01`), nên giữa lúc chốt thỏa thuận (`S4-06a`) và lúc tạo đơn tồn kho chưa phản ánh thỏa thuận và hai thỏa thuận trên cùng lô hàng đều có thể qua kiểm tra; cần chốt cách xử lý cho thỏa thuận đã `accepted` nhưng không tạo được đơn vì hết hàng (thông báo, hủy thỏa thuận hay mở đàm phán lại) | Lập kế hoạch Sprint 5 | `S5-01`; **không chặn Sprint 4** |
 
