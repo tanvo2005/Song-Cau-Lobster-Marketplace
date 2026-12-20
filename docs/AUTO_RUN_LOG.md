@@ -151,3 +151,9 @@
   - Vite build: sạch (`index-*.js` 539.68 kB / 147.35 kB gzip, Leaflet tách chunk riêng).
   - `npx impeccable detect src/`: **0 cảnh báo** (147 file).
 - **Bước kế tiếp:** Lập kế hoạch **Sprint 5** (`docs/SPRINT5_PLAN.md`, `ADR-0007`, cập nhật `docs/DECISIONS_TO_REVIEW.md`) và bắt đầu `S5-01`.
+
+### Lát `S5-01` — API Tạo đơn hàng từ Thỏa thuận (`POST /api/v1/orders`)
+- **Commit:** `be9bc4e` (plan/ADR-0007), `6bbef10` (feat), `216853a` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `OrderSchemaTest` 3/3, `OrderCreateApiTest` 6/6 (93 assertions), Pint 0, Larastan level 6 (205 file) 0 lỗi.
+- **Đồng thời thật DB dev (2×30 = 60 vòng):** `same_rfq` 30/30 (`1 created + 1 409`), `same_listing_stock` 30/30 (`1 created + 1 409`), `0 deadlock`, `0 error_500`, `negative_stock_count=0`, `cleanup_remaining_test_orders=0`.
+- **Bước kế tiếp:** `S5-02` (API danh sách, chi tiết và chuyển trạng thái đơn hàng `confirm/start/deliver/complete/cancel`).
