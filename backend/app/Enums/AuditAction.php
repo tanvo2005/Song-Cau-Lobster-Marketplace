@@ -22,6 +22,7 @@ enum AuditAction: string
     case RfqCancel = 'rfq.cancel';
     case RfqExpire = 'rfq.expire';
     case RfqContactView = 'rfq.contact.view';
+    case RfqAdminView = 'rfq.admin.view';
     case QuotationCreate = 'quotation.create';
     case QuotationCounter = 'quotation.counter';
     case QuotationReject = 'quotation.reject';

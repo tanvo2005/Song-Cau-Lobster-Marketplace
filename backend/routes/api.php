@@ -11,6 +11,7 @@ use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
 use App\Http\Controllers\Raft\RaftController;
+use App\Http\Controllers\Rfq\AdminRfqController;
 use App\Http\Controllers\Rfq\QuotationController;
 use App\Http\Controllers\Rfq\RfqController;
 use App\Http\Controllers\Supply\AdminSupplyListingController;
@@ -121,4 +122,7 @@ Route::prefix('v1/admin')
         Route::post('/supply-listings/{listing}/reject', [AdminSupplyListingController::class, 'reject']);
         Route::post('/supply-listings/{listing}/hide', [AdminSupplyListingController::class, 'hide']);
         Route::post('/supply-listings/{listing}/unhide', [AdminSupplyListingController::class, 'unhide']);
+
+        Route::get('/rfqs', [AdminRfqController::class, 'index'])->middleware('throttle:rfq-read');
+        Route::get('/rfqs/{rfq}', [AdminRfqController::class, 'show'])->middleware('throttle:rfq-read');
     });
