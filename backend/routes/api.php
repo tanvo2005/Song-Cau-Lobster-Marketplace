@@ -15,6 +15,7 @@ use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
+use App\Http\Controllers\Notification\NotificationController;
 use App\Http\Controllers\Order\OrderController;
 use App\Http\Controllers\Order\OrderPaymentController;
 use App\Http\Controllers\Order\OrderSettlementController;
@@ -167,6 +168,15 @@ Route::post('/v1/purchase-requests/{purchaseRequest}/respond', [PurchaseRequestC
     ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
 Route::post('/v1/purchase-requests/{purchaseRequest}/close', [PurchaseRequestController::class, 'close'])
     ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+
+Route::get('/v1/notifications', [NotificationController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:order-read']);
+Route::get('/v1/notifications/unread-count', [NotificationController::class, 'unreadCount'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:order-read']);
+Route::post('/v1/notifications/read-all', [NotificationController::class, 'markAllRead'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:order-write']);
+Route::post('/v1/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:order-write']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])

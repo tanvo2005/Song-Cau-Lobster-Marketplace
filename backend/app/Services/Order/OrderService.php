@@ -25,6 +25,7 @@ use App\Models\Rfq;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Services\Notification\NotificationService;
 use App\Support\DecimalQuantity;
 use App\Support\TransactionRunner;
 use Illuminate\Database\Eloquent\Builder;
@@ -269,6 +270,17 @@ final class OrderService
             return $order;
         }, 'order.create');
 
+        $recipientId = $actor->id === $created->buyer_id ? $created->seller_user_id : $created->buyer_id;
+        $targetPath = $recipientId === $created->buyer_id ? "/thuong-lai/don-hang/{$created->id}" : "/ho-nuoi/don-hang/{$created->id}";
+        NotificationService::sendAfterCommit(
+            userId: $recipientId,
+            type: 'order.created',
+            title: 'Đơn hàng mới được khởi tạo',
+            body: sprintf('Đơn hàng %s vừa được tạo từ thỏa thuận đã chốt.', $created->code),
+            actionUrl: $targetPath,
+            meta: ['order_id' => $created->id, 'code' => $created->code],
+        );
+
         return $created->load(self::DETAIL_RELATIONS);
     }
 
@@ -405,6 +417,17 @@ final class OrderService
             return $order;
         }, 'order.cancel');
 
+        $recipientId = $actor->id === $updated->buyer_id ? $updated->seller_user_id : $updated->buyer_id;
+        $targetPath = $recipientId === $updated->buyer_id ? "/thuong-lai/don-hang/{$updated->id}" : "/ho-nuoi/don-hang/{$updated->id}";
+        NotificationService::sendAfterCommit(
+            userId: $recipientId,
+            type: 'order.cancelled',
+            title: 'Đơn hàng đã bị hủy',
+            body: sprintf('Đơn hàng %s vừa được hủy bởi đối tác.', $updated->code),
+            actionUrl: $targetPath,
+            meta: ['order_id' => $updated->id, 'code' => $updated->code],
+        );
+
         return $updated->load(self::DETAIL_RELATIONS);
     }
 
@@ -475,6 +498,17 @@ final class OrderService
 
             return $order;
         }, $operation);
+
+        $recipientId = $actor->id === $updated->buyer_id ? $updated->seller_user_id : $updated->buyer_id;
+        $targetPath = $recipientId === $updated->buyer_id ? "/thuong-lai/don-hang/{$updated->id}" : "/ho-nuoi/don-hang/{$updated->id}";
+        NotificationService::sendAfterCommit(
+            userId: $recipientId,
+            type: $eventType,
+            title: 'Cập nhật trạng thái đơn hàng',
+            body: sprintf('Đơn hàng %s đã chuyển sang trạng thái %s.', $updated->code, $targetTo->value),
+            actionUrl: $targetPath,
+            meta: ['order_id' => $updated->id, 'code' => $updated->code, 'order_status' => $targetTo->value],
+        );
 
         return $updated->load(self::DETAIL_RELATIONS);
     }

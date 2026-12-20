@@ -17,6 +17,7 @@ use App\Models\PurchaseRequest;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Services\Notification\NotificationService;
 use App\Support\DecimalQuantity;
 use App\Support\TransactionRunner;
 use Illuminate\Database\QueryException;
@@ -92,7 +93,20 @@ final class PurchaseRequestService
             return $pr;
         }, 'b2c.purchase_request.create');
 
-        return $this->loadRelations($created);
+        $loaded = $this->loadRelations($created);
+        $farmOwnerId = Farm::withTrashed()->whereKey($loaded->seller_farm_id)->value('owner_user_id');
+        if ($farmOwnerId !== null) {
+            NotificationService::sendAfterCommit(
+                userId: (int) $farmOwnerId,
+                type: 'b2c.purchase_request.created',
+                title: 'Yêu cầu mua hàng B2C mới',
+                body: sprintf('Khách hàng %s vừa gửi yêu cầu mua %s (%s kg).', $loaded->contact_name, $loaded->code, DecimalQuantity::normalize($loaded->quantity_kg)),
+                actionUrl: '/ho-nuoi/yeu-cau-mua',
+                meta: ['purchase_request_id' => $loaded->id, 'code' => $loaded->code],
+            );
+        }
+
+        return $loaded;
     }
 
     /**
@@ -253,7 +267,17 @@ final class PurchaseRequestService
             return $pr;
         }, 'b2c.purchase_request.respond');
 
-        return $this->loadRelations($updated);
+        $loaded = $this->loadRelations($updated);
+        NotificationService::sendAfterCommit(
+            userId: $loaded->customer_id,
+            type: 'b2c.purchase_request.responded',
+            title: 'Hộ nuôi đã phản hồi yêu cầu mua hàng',
+            body: sprintf('Yêu cầu mua %s đã nhận phản hồi mới từ hộ nuôi.', $loaded->code),
+            actionUrl: '/khach-hang/yeu-cau-mua',
+            meta: ['purchase_request_id' => $loaded->id, 'code' => $loaded->code],
+        );
+
+        return $loaded;
     }
 
     public function closeByFarmer(User $farmer, string $rawId, ?string $responseNote = null, ?string $ip = null): PurchaseRequest
