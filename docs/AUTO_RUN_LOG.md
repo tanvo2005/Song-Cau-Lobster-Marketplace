@@ -119,3 +119,13 @@
 - **Nội dung:** `AdminListingModerationPage` (`/admin/kiem-duyet-tin`, tabs trạng thái mặc định `pending_review`, chi tiết kèm lịch sử `listing_reviews`, hành động Duyệt/Từ chối/Ẩn/Gỡ ẩn đúng máy trạng thái `S2-10` có validate lý do 5–500 ký tự).
 - **Kiểm chứng:** Vitest TDD RED → GREEN 3/3 (`AdminListingModerationPage.test.jsx`), ESLint `0`, Vite build sạch, `npx impeccable detect src/` `0` cảnh báo.
 - **Bước kế tiếp:** `S4-A2` (UI Admin `/admin/giao-dich` tab "Yêu cầu báo giá" chỉ đọc).
+
+### Lát `S4-A2` — UI Admin `/admin/giao-dich` tab "Yêu cầu báo giá" chỉ đọc (`Q-S4-13`, `FR51`)
+- **Commit:** `36250c0` (feat), `c5e2ea0` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `AdminTransactionsPage.test.jsx` 3/3 PASS (ban đầu RED do thiếu file; sau khi triển khai chỉnh bộ chọn `/V1 · Hộ nuôi/i` và `/V2 · Thương lái/i` tránh khớp trùng ghi chú V1/V2).
+- **Hồi quy & Cổng chất lượng:**
+  - Frontend full suite: **28/28 file, 161/161 PASS**.
+  - ESLint: **0 lỗi, 0 cảnh báo**.
+  - Vite build: sạch (`index-*.js` 480.44 kB / 134.03 kB gzip, Leaflet tách chunk riêng).
+  - `npx impeccable detect src/`: **0 cảnh báo** (131 file).
+- **Bước kế tiếp:** `S4-07` (UI Thương lái tạo RFQ từ `/nguon-cung/:id` & trang `/thuong-lai/rfq`).
