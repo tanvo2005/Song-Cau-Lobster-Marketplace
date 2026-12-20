@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { ROLE_CODES } from '../../../constants/auth'
 import { useAuth } from '../../auth'
 import { fetchOwnedFarm } from '../../farm/api/farmApi'
+import { CreateRfqModal } from '../../rfq/components/CreateRfqModal'
 import { getSupplyDetailPath } from '../constants/discoveryConstants'
 
 /**
- * Hộp CTA thích ứng đúng vai trò người dùng trên trang chi tiết nguồn cung (S3-05).
+ * Hộp CTA thích ứng đúng vai trò người dùng trên trang chi tiết nguồn cung (S3-05, S4-07).
  * Luôn chỉ có tối đa 1 CTA chính; tuyệt đối không có nút thanh toán trực tuyến / giỏ hàng.
  * @param {{ listing: Record<string, any> }} props
  */
@@ -15,11 +16,13 @@ export function SupplyRoleActionBox({ listing }) {
   const [ownedFarmId, setOwnedFarmId] = useState(null)
   const [isCheckingOwner, setIsCheckingOwner] = useState(false)
   const [actionNotice, setActionNotice] = useState('')
+  const [isRfqModalOpen, setIsRfqModalOpen] = useState(false)
 
   const roleCode = isAuthenticated ? user?.role?.code : null
 
   useEffect(() => {
     setActionNotice('')
+    setIsRfqModalOpen(false)
   }, [listing?.id, roleCode])
 
   useEffect(() => {
@@ -90,19 +93,15 @@ export function SupplyRoleActionBox({ listing }) {
         <button
           className="detail-primary-cta"
           type="button"
-          onClick={() =>
-            setActionNotice(
-              'Luồng gửi yêu cầu báo giá (RFQ) và thương lượng B2B sẽ mở ở giai đoạn tiếp theo (Sprint 4).',
-            )
-          }
+          onClick={() => setIsRfqModalOpen(true)}
         >
           Gửi yêu cầu báo giá (RFQ)
         </button>
-        {actionNotice ? (
-          <p className="detail-action-notice" role="status" aria-live="polite">
-            {actionNotice}
-          </p>
-        ) : null}
+        <CreateRfqModal
+          isOpen={isRfqModalOpen}
+          listing={listing}
+          onClose={() => setIsRfqModalOpen(false)}
+        />
       </div>
     )
   }

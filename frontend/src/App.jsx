@@ -7,6 +7,7 @@ import { RoleDashboardPage } from './features/dashboard'
 import { FarmingAreaMapPage, PublicSupplyDetailPage, PublicSupplyListPage } from './features/discovery'
 import { FarmProfilePage, RaftManagementPage, VerificationPage } from './features/farm'
 import { ProfilePage } from './features/profile'
+import { TraderRfqListPage } from './features/rfq'
 import { SupplyListingEditorPage, SupplyListingListPage } from './features/supply'
 import ForbiddenPage from './pages/ForbiddenPage'
 import HomePage from './pages/HomePage'
@@ -42,6 +43,7 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.TRADER]} />}>
               <Route path="thuong-lai" element={<RoleDashboardPage roleCode={ROLE_CODES.TRADER} />} />
+              <Route path="thuong-lai/rfq" element={<TraderRfqListPage />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.CUSTOMER]} />}>
               <Route path="khach-hang" element={<RoleDashboardPage roleCode={ROLE_CODES.CUSTOMER} />} />

@@ -1,0 +1,124 @@
+.rfq-summary-box {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  background: var(--color-mint);
+}
+
+.rfq-transparency-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-mint-badge);
+  color: var(--color-brand-navy);
+  font-size: var(--text-eyebrow);
+  line-height: 1.5;
+}
+
+.rfq-estimate-box {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: var(--color-mint-badge);
+  color: var(--color-brand-navy);
+}
+
+.rfq-estimate-box__amount {
+  color: var(--color-text-coral);
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rfq-price {
+  color: var(--color-text-coral);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rfq-warning-box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-status-warning-text);
+  border-radius: var(--radius-xl);
+  background: var(--color-status-warning-bg);
+  color: var(--color-status-warning-text);
+  font-size: var(--text-small);
+}
+
+.rfq-detail-grid {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 64rem) {
+  .rfq-detail-grid {
+    grid-template-columns: minmax(18rem, 4fr) minmax(0, 8fr);
+    align-items: start;
+  }
+}
+
+.rfq-timeline {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rfq-version-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  background: var(--color-white);
+  box-shadow: var(--shadow-card);
+}
+
+.rfq-version-card--latest {
+  border-color: var(--color-brand-navy);
+  background: var(--color-mint);
+}
+
+.rfq-diff-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-mint-badge);
+  color: var(--color-brand-navy);
+  font-size: var(--text-eyebrow);
+  font-weight: 600;
+}
+
+.rfq-contact-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-status-success-text);
+  border-radius: var(--radius-xl);
+  background: var(--color-white);
+  color: var(--color-brand-navy);
+}
+
+.rfq-tabs-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  background: var(--color-mint);
+}
+
+.rfq-tabs-scroll > button {
+  flex: 0 0 auto;
+}

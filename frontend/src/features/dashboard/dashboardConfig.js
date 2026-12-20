@@ -51,11 +51,13 @@ export const DASHBOARD_CONFIG = Object.freeze({
         id: 'trader-supply',
         title: 'Tìm kiếm nguồn cung',
         description: 'Lọc tin đăng đang mở theo loại tôm, phân hạng kích cỡ, số lượng và khu vực nuôi.',
+        to: '/nguon-cung',
       },
       {
         id: 'trader-rfq',
         title: 'Yêu cầu báo giá (RFQ)',
         description: 'Gửi yêu cầu báo giá tới hộ nuôi, theo dõi các vòng thương lượng và xác nhận thỏa thuận.',
+        to: '/thuong-lai/rfq',
       },
       {
         id: 'trader-orders',
@@ -66,6 +68,7 @@ export const DASHBOARD_CONFIG = Object.freeze({
         id: 'trader-business',
         title: 'Hồ sơ kinh doanh',
         description: 'Cập nhật tên đơn vị thu mua, địa chỉ liên hệ và ghi chú giao dịch cá nhân.',
+        to: '/ho-so',
       },
     ],
   },
