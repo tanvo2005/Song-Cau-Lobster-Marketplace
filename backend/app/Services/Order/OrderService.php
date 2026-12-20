@@ -53,6 +53,7 @@ final class OrderService
         'sizeGrade',
         'sellerFarm',
         'buyer.traderProfile',
+        'settlement.recorder:id,full_name',
     ];
 
     public function __construct(

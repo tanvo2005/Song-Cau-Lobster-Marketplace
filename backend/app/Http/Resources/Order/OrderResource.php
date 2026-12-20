@@ -108,6 +108,9 @@ final class OrderResource extends JsonResource
                 'max_weight_g' => $sizeGrade->max_weight_g,
             ],
             'counterparty' => $counterparty,
+            'settlement' => $order->relationLoaded('settlement') && $order->settlement !== null
+                ? (new OrderSettlementResource($order->settlement))->resolve($request)
+                : null,
         ];
     }
 }

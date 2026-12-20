@@ -11,6 +11,7 @@ use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
 use App\Http\Controllers\Order\OrderController;
+use App\Http\Controllers\Order\OrderSettlementController;
 use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\Rfq\AdminRfqController;
 use App\Http\Controllers\Rfq\QuotationController;
@@ -124,6 +125,10 @@ Route::post('/v1/orders/{order}/deliver', [OrderController::class, 'deliver'])
 Route::post('/v1/orders/{order}/complete', [OrderController::class, 'complete'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 Route::post('/v1/orders/{order}/cancel', [OrderController::class, 'cancel'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::get('/v1/orders/{order}/settlement', [OrderSettlementController::class, 'show'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::put('/v1/orders/{order}/settlement', [OrderSettlementController::class, 'upsert'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 
 Route::prefix('v1/admin')
