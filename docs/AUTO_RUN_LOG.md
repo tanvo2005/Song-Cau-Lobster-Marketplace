@@ -174,3 +174,9 @@
 - **TDD RED → GREEN:** 18/18 Order tests PASS (209 assertions), Pint 0, Larastan level 6 (215 file) 0 lỗi, DB dev migrated.
 - **Đồng thời thật DB dev (30 vòng 2 bên confirm đồng thời):** `both_confirmed_ok=30/30`, `error_500=0`, `cleanup_remaining_orders=0`.
 - **Bước kế tiếp:** `S5-05` (Migration `order_payments`, API khai báo & xác nhận/tranh chấp thanh toán ngoại tuyến, tính độc lập `payment_status`).
+
+### Lát `S5-05` — Thanh toán Ngoại tuyến (`order_payments`) & Tính độc lập `payment_status`
+- **Commit:** `a11b01f` (feat), `b82bff5` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 21/21 Order tests PASS (252 assertions), Pint 0, Larastan level 6 (223 file) 0 lỗi, DB dev migrated.
+- **Đồng thời thật DB dev (30 vòng `confirm` vs `dispute` cùng payment):** `ok_1_win_1_409=30/30`, `error_500=0`, `cleanup_remaining_orders=0`.
+- **Bước kế tiếp:** `S5-06` (`GET /api/v1/orders/{order}/events` — dòng thời gian lịch sử giao dịch hợp nhất).
