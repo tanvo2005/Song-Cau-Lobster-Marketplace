@@ -15,6 +15,7 @@ const pageTitles = {
   '/ho-nuoi/xac-minh': 'Xác minh hộ nuôi | SC-Lobster',
   '/ho-nuoi/nguon-cung': 'Tin đăng nguồn cung | SC-Lobster',
   '/ho-nuoi/nguon-cung/tao-moi': 'Tạo tin nguồn cung | SC-Lobster',
+  '/ho-nuoi/rfq': 'Hộp yêu cầu báo giá (RFQ) | SC-Lobster',
   '/thuong-lai': 'Khu vực Thương lái | SC-Lobster',
   '/thuong-lai/rfq': 'Yêu cầu báo giá (RFQ) | SC-Lobster',
   '/khach-hang': 'Khu vực Khách hàng | SC-Lobster',

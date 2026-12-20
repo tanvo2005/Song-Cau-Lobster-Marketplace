@@ -36,9 +36,15 @@ export const DASHBOARD_CONFIG = Object.freeze({
         to: '/ho-nuoi/nguon-cung',
       },
       {
+        id: 'farmer-rfq',
+        title: 'Hộp yêu cầu báo giá (RFQ)',
+        description: 'Tiếp nhận yêu cầu báo giá từ thương lái, gửi báo giá và thương lượng trực tiếp.',
+        to: '/ho-nuoi/rfq',
+      },
+      {
         id: 'farmer-orders',
-        title: 'Báo giá, đơn hàng & đối soát',
-        description: 'Phản hồi yêu cầu báo giá (RFQ), thương lượng và xác nhận khối lượng cân thực tế.',
+        title: 'Đơn hàng & đối soát',
+        description: 'Theo dõi đơn hàng, xác nhận khối lượng cân thực tế và thanh toán ngoại tuyến.',
       },
     ],
   },
