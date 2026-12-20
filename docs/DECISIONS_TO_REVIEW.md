@@ -28,6 +28,8 @@ Tài liệu tập hợp các quyết định tự chốt theo ủy quyền (`doc
 |---|---|---|---|---|
 | **`Q-S4-7` (endpoint tách biệt `GET /api/v1/rfqs/{rfq}/contact`)** | Sau `accepted`, chỉ 2 bên thấy họ tên + SĐT của nhau (không email/địa chỉ/tọa độ bè) qua endpoint riêng `GET /api/v1/rfqs/{rfq}/contact` và ghi `audit_logs` (`rfq.contact.view`, không lưu SĐT) mỗi lần xem; `RfqDetailResource` chỉ thêm cờ `can_view_contact` | Bảo đảm ghi audit chính xác từng lần chủ động xem liên hệ (không spam audit khi reload/poll `GET /rfqs/{id}`), giảm tối đa bề mặt rò SĐT và giữ nguyên 100% test `S4-02b`/`S4-06a` | Có thể mở rộng trường trả về trong `RfqPartnerContactResource` mà không đổi schema | `S4-06b`, `S4-09` |
 | **`Q-S4-13` (kéo sớm Admin giám sát RFQ)** | Admin đọc RFQ/báo giá qua `S4-A1` (sau `S4-H`) và `S4-A2` (sau `S2-14b`); Resource riêng không lộ liên hệ; audit `rfq.admin.view` chỉ khi xem chi tiết; `S6-03`/`S6-07` chỉ mở rộng tab Đơn hàng | Đáp ứng FR51 sớm và tách bạch hoàn toàn khỏi Resource hai bên | Tắt route `/api/v1/admin/rfqs*` nếu muốn thay đổi phạm vi | `S4-A1`, `S4-A2`, `S4-07..09`, `S6-03`, `S6-07` |
+| **`Q10` (Thông báo chỉ trong ứng dụng — `ADR-0008`)** | Triển khai bảng `notifications` chuẩn Laravel & API in-app, chưa gửi Email/SMS trong MVP | Đáp ứng `US26` không phụ thuộc nhà cung cấp SMTP/SMS trước `Q13` | Bổ sung kênh gửi mail/SMS trong `NotificationService` mà không đổi schema | `S6-06`, `S6-09` |
+| **`S6-03` (Audit Admin xem chi tiết Đơn hàng — `ADR-0008`)** | Ghi `audit_logs` `order.admin.view` (chỉ `order_id` & `admin_id`, không PII) khi Admin mở chi tiết đơn; không ghi khi xem danh sách | Nhất quán 100% với quy tắc `rfq.admin.view` của `S4-A1` | Tắt hoặc mở rộng ghi audit ngay trong `AdminOrderService` | `S6-03`, `S6-07` |
 
 ---
 
