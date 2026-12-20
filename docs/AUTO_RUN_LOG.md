@@ -226,3 +226,6 @@
 
 ### S6-08 — UI Yêu cầu mua hàng B2C (`f7e266c`, `8215714`)
 - Vitest TDD RED → GREEN (14/14 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (169 file).
+
+### S6-09 — UI Chuông thông báo & `/thong-bao` (`55e2133`, `17e9919`)
+- Vitest TDD RED → GREEN (`Notifications.test.jsx` 2/2 + `SiteHeader.test.jsx` 5/5 = 7/7 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (175 file).
