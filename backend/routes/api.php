@@ -11,6 +11,7 @@ use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
 use App\Http\Controllers\Order\OrderController;
+use App\Http\Controllers\Order\OrderPaymentController;
 use App\Http\Controllers\Order\OrderSettlementController;
 use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\Rfq\AdminRfqController;
@@ -136,6 +137,14 @@ Route::post('/v1/orders/{order}/settlement/dispute', [OrderSettlementController:
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 Route::get('/v1/orders/{order}/settlement/revisions', [OrderSettlementController::class, 'revisions'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::get('/v1/orders/{order}/payments', [OrderPaymentController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::post('/v1/orders/{order}/payments', [OrderPaymentController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/payments/{payment}/confirm', [OrderPaymentController::class, 'confirm'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/payments/{payment}/dispute', [OrderPaymentController::class, 'dispute'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])

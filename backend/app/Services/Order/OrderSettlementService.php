@@ -30,6 +30,7 @@ final class OrderSettlementService
 
     public function __construct(
         private readonly OrderService $orderService,
+        private readonly OrderPaymentService $orderPaymentService,
         private readonly AuditLogService $auditLogService,
         private readonly TransactionRunner $transactionRunner,
     ) {}
@@ -136,6 +137,10 @@ final class OrderSettlementService
             $order->settlement_status = SettlementStatus::PendingConfirmation;
             $order->row_version = $order->row_version + 1;
             $order->save();
+
+            if ($settlement->final_amount !== null) {
+                $this->orderPaymentService->recalculateOrderPaymentStatus($order, $settlement->final_amount);
+            }
 
             $newSnapshot = [
                 'revision_no' => $settlement->revision_no,
