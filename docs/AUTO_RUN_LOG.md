@@ -223,3 +223,6 @@
 ### S6-06 — Migration `notifications`, `NotificationService` & API thông báo (`6bbb405`, `cf58b7f`)
 - TDD RED (`404`) → GREEN (`NotificationApiTest` + `RfqLockContractTest` 7/7, 167 assertions), Pint 0, Larastan level 6 (249 file) 0 lỗi, đã migrate DB dev `sc_lobster`.
 - Toàn bộ 6 lát Backend Sprint 6 (`S6-01`..`S6-06`) đã hoàn tất!
+
+### S6-08 — UI Yêu cầu mua hàng B2C (`f7e266c`, `8215714`)
+- Vitest TDD RED → GREEN (14/14 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (169 file).
