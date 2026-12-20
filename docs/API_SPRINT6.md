@@ -30,3 +30,13 @@
 - `GET /api/v1/purchase-requests/{id}` (`CUSTOMER|FARMER`): người ngoài cuộc/ID sai trả `404`.
 - `POST /api/v1/purchase-requests/{id}/cancel` (`CUSTOMER`): cho phép khi `new|viewed`, ngoài ra `409`.
 - `POST /api/v1/purchase-requests/{id}/{view|respond|close}` (`FARMER`): `respond` bắt buộc `response_note` `5..1000`, `TRADER`/`ADMIN` bị chặn `403`.
+
+## 6. Thông báo trong ứng dụng (`S6-06`, `Q10`, `FR45`–`FR46`)
+
+- Bảng `notifications` chuẩn Laravel (`CHAR(36)` UUID PK, `idx_notif_notifiable`), khớp 100% `sc_lobster_schema.sql`.
+- `NotificationService::sendAfterCommit`: ghi thông báo sau commit giao dịch (không nằm trong khối `lockForUpdate`, không làm gián đoạn nghiệp vụ chính khi có lỗi), gắn vào các sự kiện chính: tạo RFQ, gửi báo giá V1, tạo/chuyển trạng thái/hủy đơn hàng, tạo & phản hồi yêu cầu mua B2C.
+- 4 endpoint (`auth:sanctum`, `active`, mọi vai trò):
+  - `GET /api/v1/notifications` (`?unread=1`, `?per_page=1..100`)
+  - `GET /api/v1/notifications/unread-count`
+  - `POST /api/v1/notifications/{notification}/read` (người ngoài cuộc → `404`)
+  - `POST /api/v1/notifications/read-all`
