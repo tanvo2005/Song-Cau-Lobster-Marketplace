@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AdminCatalogController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -171,4 +172,16 @@ Route::prefix('v1/admin')
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->middleware('throttle:rfq-read');
         Route::post('/users/{user}/lock', [AdminUserController::class, 'lock'])->middleware('throttle:order-write');
         Route::post('/users/{user}/unlock', [AdminUserController::class, 'unlock'])->middleware('throttle:order-write');
+
+        Route::get('/areas', [AdminCatalogController::class, 'indexAreas'])->middleware('throttle:rfq-read');
+        Route::post('/areas', [AdminCatalogController::class, 'storeArea'])->middleware('throttle:order-write');
+        Route::patch('/areas/{area}', [AdminCatalogController::class, 'updateArea'])->middleware('throttle:order-write');
+
+        Route::get('/lobster-species', [AdminCatalogController::class, 'indexSpecies'])->middleware('throttle:rfq-read');
+        Route::post('/lobster-species', [AdminCatalogController::class, 'storeSpecies'])->middleware('throttle:order-write');
+        Route::patch('/lobster-species/{species}', [AdminCatalogController::class, 'updateSpecies'])->middleware('throttle:order-write');
+
+        Route::get('/size-grades', [AdminCatalogController::class, 'indexSizeGrades'])->middleware('throttle:rfq-read');
+        Route::post('/size-grades', [AdminCatalogController::class, 'storeSizeGrade'])->middleware('throttle:order-write');
+        Route::patch('/size-grades/{sizeGrade}', [AdminCatalogController::class, 'updateSizeGrade'])->middleware('throttle:order-write');
     });
