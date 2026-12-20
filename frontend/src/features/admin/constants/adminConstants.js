@@ -2,7 +2,7 @@ export const ADMIN_SIDEBAR_ITEMS = Object.freeze([
   {
     id: 'dashboard',
     label: 'Tổng quan',
-    to: '/quan-tri',
+    to: '/admin',
     icon: 'dashboard',
   },
   {
@@ -28,14 +28,12 @@ export const ADMIN_SIDEBAR_ITEMS = Object.freeze([
     label: 'Người dùng',
     to: '/admin/nguoi-dung',
     icon: 'users',
-    upcoming: true,
   },
   {
     id: 'catalog',
     label: 'Danh mục',
     to: '/admin/danh-muc',
     icon: 'layers',
-    upcoming: true,
   },
 ])
 
@@ -145,4 +143,33 @@ export const ADMIN_QUOTATION_STATUS_META = Object.freeze({
   rejected: { label: 'Bị từ chối', tone: 'danger', icon: 'xCircle' },
   expired: { label: 'Hết hạn', tone: 'neutral', icon: 'timerOff' },
   withdrawn: { label: 'Đã rút', tone: 'neutral', icon: 'ban' },
+})
+
+export const ADMIN_USER_STATUS_META = Object.freeze({
+  active: { label: 'Đang hoạt động', tone: 'success', icon: 'checkCircle' },
+  pending: { label: 'Chờ kích hoạt', tone: 'warning', icon: 'clock' },
+  locked: { label: 'Đã bị khóa', tone: 'danger', icon: 'lock' },
+})
+
+export const ADMIN_ORDER_STATUS_META = Object.freeze({
+  pending_confirmation: { label: 'Chờ hộ nuôi xác nhận', tone: 'warning', icon: 'clock' },
+  confirmed: { label: 'Đã xác nhận đơn', tone: 'neutral', icon: 'checkCircle' },
+  in_progress: { label: 'Đang thu hoạch / thực hiện', tone: 'warning', icon: 'truck' },
+  delivered: { label: 'Đã giao nhận thực tế', tone: 'mint', icon: 'packageCheck' },
+  completed: { label: 'Hoàn tất', tone: 'success', icon: 'badgeCheck' },
+  cancelled: { label: 'Đã hủy', tone: 'danger', icon: 'ban' },
+})
+
+export const ADMIN_PAYMENT_STATUS_META = Object.freeze({
+  unpaid: { label: 'Chưa thanh toán', tone: 'neutral', icon: 'circleDashed' },
+  partial: { label: 'Thanh toán một phần', tone: 'warning', icon: 'circleDot' },
+  paid: { label: 'Đã thanh toán đủ', tone: 'success', icon: 'checkCircle' },
+  disputed: { label: 'Đang tranh chấp TT', tone: 'danger', icon: 'alertTriangle' },
+})
+
+export const ADMIN_SETTLEMENT_STATUS_META = Object.freeze({
+  not_started: { label: 'Chưa đối soát', tone: 'neutral', icon: 'minusCircle' },
+  pending_confirmation: { label: 'Chờ 2 bên xác nhận', tone: 'warning', icon: 'clock' },
+  confirmed: { label: 'Đã thống nhất đối soát', tone: 'success', icon: 'shieldCheck' },
+  disputed: { label: 'Bất đồng đối soát', tone: 'danger', icon: 'alertCircle' },
 })

@@ -1,7 +1,14 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './App.css'
 import { ROLE_CODES } from './constants/auth'
-import { AdminListingModerationPage, AdminTransactionsPage, AdminVerificationQueuePage } from './features/admin'
+import {
+  AdminCatalogPage,
+  AdminDashboardPage,
+  AdminListingModerationPage,
+  AdminTransactionsPage,
+  AdminUsersPage,
+  AdminVerificationQueuePage,
+} from './features/admin'
 import { AuthProvider, LoginPage, ProtectedRoute, RegisterPage } from './features/auth'
 import { CustomerPurchaseRequestsPage, FarmerPurchaseRequestsPage } from './features/b2c'
 import { NotificationsPage } from './features/notifications'
@@ -63,8 +70,11 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.ADMIN]} />}>
               <Route path="quan-tri" element={<RoleDashboardPage roleCode={ROLE_CODES.ADMIN} />} />
+              <Route path="admin" element={<AdminDashboardPage />} />
               <Route path="admin/xac-minh" element={<AdminVerificationQueuePage />} />
               <Route path="admin/kiem-duyet-tin" element={<AdminListingModerationPage />} />
+              <Route path="admin/nguoi-dung" element={<AdminUsersPage />} />
+              <Route path="admin/danh-muc" element={<AdminCatalogPage />} />
               <Route path="admin/giao-dich" element={<AdminTransactionsPage />} />
             </Route>
 
