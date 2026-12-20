@@ -80,4 +80,12 @@
   - `docs/SPRINT4_PLAN.md` (bổ sung `S4-A1` ngay sau `S4-H` và `S4-A2` ngay sau `S2-14b`, cập nhật bảng Mục 9 `Q-S4-13`).
   - `docs/ROADMAP.md` (cập nhật `S6-03` và `S6-07` chỉ mở rộng thêm tab Đơn hàng).
   - `docs/PROGRESS.md` (bổ sung thứ tự `S4-A1` ngay sau `S4-H` và `S4-A2` ngay sau `S2-14b`).
-- **Trạng thái chế độ tự chạy:** vẫn **dừng trước `S4-06b`** vì hội thoại hiện tại chưa nhận được phần **mục 2** (chỉ thị tự chạy các lát kế tiếp) và chưa có quyết định chốt **`Q-S4-7`** (chặn `S4-06b`, trong khi `S4-H` đặt sau `S4-06b` và `S4-A1` đặt ngay sau `S4-H`). Chờ chủ dự án gửi phần **mục 2** & chốt **`Q-S4-7`** để bắt đầu tự chạy liền mạch `S4-06b → S4-H → S4-A1 → ...`.
+- **Trạng thái chế độ tự chạy:** đã nhận `docs/AUTORUN_PROMPT.md`, tạo và chuyển sang nhánh `auto/sprint-4-6`, xác nhận baseline xanh (Backend 742/742, Frontend 151/151), ghi ngoại lệ tự chạy vào đầu `docs/PROGRESS.md` và chốt `Q-S4-7` vào `ADR-0006` §20 + `docs/DECISIONS_TO_REVIEW.md` (commit `b0b9a01`).
+
+---
+
+## Lát `S4-06b` — Xong (2026-12-20)
+- **Commits:** `4d1fc7e` (`feat(backend)`), `5cc360c` (`test(backend)`), cộng commit `docs(rfq)` cập nhật tài liệu.
+- **Tóm tắt:** triển khai `GET /api/v1/rfqs/{rfq}/contact` (`RfqPartnerContactResource`, `AuditAction::RfqContactView`, `RfqService::viewPartnerContact`), thêm cờ `can_view_contact` vào `RfqDetailResource`, giữ nguyên 100% test cũ `S4-02b`/`S4-06a`.
+- **Kiểm chứng:** TDD RED 11/11 → GREEN `RfqPartnerContactApiTest` (11/11) + `RfqStateMachineMatrixTest` (112/112); hồi quy backend **865/865 PASS (6.232 assertions)**; Pint `0`; Larastan level 6 `0`; HTTP thật `401/403/404/409/200` + 2 audit không SĐT, dọn sạch DB dev (`remaining=0`).
+- **Bước kế tiếp:** `S4-H` (củng cố đồng thời).
