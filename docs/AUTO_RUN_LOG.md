@@ -105,3 +105,10 @@
 - **Commit đồng bộ Spec UI Sprint 4:** `7b41ab9` (`docs(ui-spec): sync Sprint 4 UI spec with actual RFQ APIs, Q-S4-7, and Q-S4-13`).
 - **Kiểm chứng `S4-A1`:** TDD RED 10/10 → GREEN 10/10 (`AdminRfqApiTest`, gồm hồi quy `ADMIN` gọi endpoint ghi → `403`); migration fresh/rollback/migrate OK; `EXPLAIN` dùng `idx_rfq_admin`; hồi quy backend **880/880 PASS (6.444 assertions)**; Pint `0`; Larastan level 6 `0`; HTTP thật đạt (`0` audit khi list, `1` audit `rfq.admin.view` khi detail, không PII), dọn sạch (`remaining=0`).
 - **Bước kế tiếp:** `S2-14a` (UI Admin duyệt hồ sơ xác minh + `AdminWorkspaceLayout`), rồi `S2-14b` (UI Admin kiểm duyệt tin đăng), rồi `S4-A2` (UI Admin `/admin/giao-dich` tab RFQ chỉ đọc).
+
+---
+
+## Lát `S2-14a` — Xong (2026-12-20)
+- **Nội dung:** `AdminWorkspaceLayout`, `adminApi.js`, `adminConstants.js`, `admin.css`, `AdminVerificationQueuePage` (`/admin/xac-minh`, tải tài liệu riêng tư qua Blob URL + `revokeObjectURL`, duyệt/từ chối validate lý do 5–500 ký tự).
+- **Kiểm chứng:** Vitest TDD RED → GREEN 4/4 (`AdminVerificationQueuePage.test.jsx`), ESLint `0`, Vite build sạch, `npx impeccable detect src/` `0` cảnh báo (127 file).
+- **Bước kế tiếp:** `S2-14b` (UI Admin kiểm duyệt tin đăng `/admin/kiem-duyet-tin`).
