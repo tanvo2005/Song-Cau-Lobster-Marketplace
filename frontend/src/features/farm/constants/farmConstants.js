@@ -31,6 +31,7 @@ export const FARMER_SIDEBAR_ITEMS = Object.freeze([
   { id: 'verification', label: 'Xác minh hộ nuôi', to: '/ho-nuoi/xac-minh', icon: 'shield', upcoming: false },
   { id: 'supply', label: 'Tin đăng nguồn cung', to: '/ho-nuoi/nguon-cung', icon: 'package', upcoming: false },
   { id: 'rfqs', label: 'Yêu cầu báo giá (RFQ)', to: '/ho-nuoi/rfq', icon: 'rfq', upcoming: false },
+  { id: 'orders', label: 'Đơn hàng & đối soát', to: '/ho-nuoi/don-hang', icon: 'orders', upcoming: false },
 ])
 
 export const VERIFICATION_LIMITS = Object.freeze({

@@ -6,6 +6,7 @@ import { AuthProvider, LoginPage, ProtectedRoute, RegisterPage } from './feature
 import { RoleDashboardPage } from './features/dashboard'
 import { FarmingAreaMapPage, PublicSupplyDetailPage, PublicSupplyListPage } from './features/discovery'
 import { FarmProfilePage, RaftManagementPage, VerificationPage } from './features/farm'
+import { OrderDetailPage, OrderListPage } from './features/order'
 import { ProfilePage } from './features/profile'
 import { FarmerRfqListPage, RfqDetailPage, TraderRfqListPage } from './features/rfq'
 import { SupplyListingEditorPage, SupplyListingListPage } from './features/supply'
@@ -42,11 +43,15 @@ function App() {
               <Route path="ho-nuoi/nguon-cung/:id/chinh-sua" element={<SupplyListingEditorPage mode="edit" />} />
               <Route path="ho-nuoi/rfq" element={<FarmerRfqListPage />} />
               <Route path="ho-nuoi/rfq/:id" element={<RfqDetailPage roleContext={ROLE_CODES.FARMER} />} />
+              <Route path="ho-nuoi/don-hang" element={<OrderListPage roleContext={ROLE_CODES.FARMER} />} />
+              <Route path="ho-nuoi/don-hang/:id" element={<OrderDetailPage roleContext={ROLE_CODES.FARMER} />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.TRADER]} />}>
               <Route path="thuong-lai" element={<RoleDashboardPage roleCode={ROLE_CODES.TRADER} />} />
               <Route path="thuong-lai/rfq" element={<TraderRfqListPage />} />
               <Route path="thuong-lai/rfq/:id" element={<RfqDetailPage roleContext={ROLE_CODES.TRADER} />} />
+              <Route path="thuong-lai/don-hang" element={<OrderListPage roleContext={ROLE_CODES.TRADER} />} />
+              <Route path="thuong-lai/don-hang/:id" element={<OrderDetailPage roleContext={ROLE_CODES.TRADER} />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={[ROLE_CODES.CUSTOMER]} />}>
               <Route path="khach-hang" element={<RoleDashboardPage roleCode={ROLE_CODES.CUSTOMER} />} />

@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Menu,
   Package,
+  PackageCheck,
   ShieldCheck,
   Waves,
   X,
@@ -22,6 +23,7 @@ const SIDEBAR_ICONS = {
   shield: ShieldCheck,
   package: Package,
   rfq: FileSpreadsheet,
+  orders: PackageCheck,
 }
 
 /**
