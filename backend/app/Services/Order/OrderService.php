@@ -28,6 +28,7 @@ use App\Services\Audit\AuditLogService;
 use App\Support\DecimalQuantity;
 use App\Support\TransactionRunner;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
@@ -116,6 +117,21 @@ final class OrderService
         }
 
         return $order;
+    }
+
+    /**
+     * @return Collection<int, OrderEvent>
+     */
+    public function listEvents(User $user, string $rawOrderId, ?string $dimension = null): Collection
+    {
+        $order = $this->findForUserOrFail($user, $rawOrderId);
+        $query = $order->events()->with('actor:id,full_name');
+
+        if ($dimension !== null && in_array($dimension, ['order', 'payment', 'settlement'], true)) {
+            $query->where('dimension', $dimension);
+        }
+
+        return $query->get();
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Order\CancelOrderRequest;
 use App\Http\Requests\Order\ListOrdersRequest;
 use App\Http\Requests\Order\StoreOrderRequest;
+use App\Http\Resources\Order\OrderEventResource;
 use App\Http\Resources\Order\OrderResource;
 use App\Models\User;
 use App\Services\Order\OrderService;
@@ -123,6 +124,20 @@ final class OrderController extends Controller
         return response()->json([
             'message' => (string) __('order.cancelled'),
             'data' => (new OrderResource($updated))->resolve($request),
+        ]);
+    }
+
+    public function events(Request $request, string $order): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $rawDim = $request->query('dimension');
+        $dimension = is_string($rawDim) && trim($rawDim) !== '' ? trim($rawDim) : null;
+
+        $events = $this->orderService->listEvents($actor, $order, $dimension);
+
+        return response()->json([
+            'data' => OrderEventResource::collection($events)->resolve($request),
         ]);
     }
 }

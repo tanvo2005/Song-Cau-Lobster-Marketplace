@@ -145,6 +145,8 @@ Route::post('/v1/orders/{order}/payments/{payment}/confirm', [OrderPaymentContro
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 Route::post('/v1/orders/{order}/payments/{payment}/dispute', [OrderPaymentController::class, 'dispute'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::get('/v1/orders/{order}/events', [OrderController::class, 'events'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])
