@@ -30,3 +30,11 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 - `POST /api/v1/orders/{order}/complete` (`TRADER`/`FARMER`): `delivered → completed` (bắt buộc `settlement_status = confirmed` theo `BR22`, độc lập với `payment_status` theo `BR20`).
 - `POST /api/v1/orders/{order}/cancel` (`TRADER`/`FARMER`, bắt buộc `reason` 5–500 ký tự): hủy ở `pending_confirmation`/`confirmed`/`in_progress` (hủy ở `pending_confirmation` không phạt), khóa PK `orders` → `supply_listings`, hoàn lại `agreed_quantity_kg` vào `available_quantity_kg` và tự mở lại `sold_out → open` nếu tin chưa bị xóa mềm. Sau `delivered` trả `409`.
 - Bổ sung trường tùy chọn `order_id` vào `RfqDetailResource` để giao diện RFQ liên kết trực tiếp tới đơn hàng đã tạo.
+
+## `S5-03` — Cân thực tế & Đối soát (`order_settlements`)
+- `GET /api/v1/orders/{order}/settlement` (`TRADER`/`FARMER`, `throttle:order-read`): trả số liệu đối soát hiện tại (hoặc `null` nếu chưa ghi).
+- `PUT /api/v1/orders/{order}/settlement` (`TRADER`/`FARMER`, `throttle:order-write`):
+  - Chỉ cho phép khi `order_status` thuộc `in_progress`, `delivered`, `completed` (ngoài ra `409`).
+  - Body: `actual_weight_kg` (`DECIMAL(12,3) > 0`), `final_unit_price` (nguyên `> 0`), `adjustment_amount` (nguyên, có thể âm/0/dương), `adjustment_note` (tùy chọn ≤ 500; bắt buộc 5–500 khi sửa sau khi đã có xác nhận/bất đồng), `weighed_at` (tùy chọn).
+  - Cột `final_amount = ROUND(actual_weight_kg * final_unit_price, 0) + adjustment_amount` là cột sinh `STORED GENERATED` ở MySQL (`BR17`, `AC13`); chặn `422` nếu `final_amount < 0`.
+  - Lưu snapshot `old/new` đầy đủ trong `order_events.payload` (`dimension = settlement`) và ghi `audit_logs` (`order.settlement.record`).

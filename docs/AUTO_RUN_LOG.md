@@ -163,3 +163,8 @@
 - **TDD RED → GREEN:** 35/35 PASS (`OrderLifecycleApiTest` 3 + `OrderCreateApiTest` 6 + `RfqDetailApiTest` 26, 287 assertions), Pint 0, Larastan level 6 (207 file) 0 lỗi.
 - **Đồng thời thật DB dev (30 vòng `deliver` vs `cancel`):** `delivered_wins=18`, `cancelled_wins=12`, `error_500=0`, `stock_invariant_violations=0`, `cleanup_remaining_orders=0`.
 - **Bước kế tiếp:** `S5-03` (Migration `order_settlements` với cột sinh DB `final_amount`, API ghi nhận cân thực tế & giá cuối).
+
+### Lát `S5-03` — Migration `order_settlements` & API Ghi nhận Cân thực tế / Giá cuối
+- **Commit:** `72606a1` (feat), `eff57ee` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 15/15 Order tests PASS (173 assertions), Pint 0, Larastan level 6 (212 file) 0 lỗi, DB dev migrated.
+- **Bước kế tiếp:** `S5-04` (Migration `settlement_confirmations`, API đối soát 2 bên xác nhận/bất đồng theo `revision_no`, tăng `revision_no` khi sửa sau xác nhận, `GET /orders/{order}/settlement/revisions`, kiểm chứng đồng thời 30 vòng).
