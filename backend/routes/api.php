@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AdminCatalogController;
+use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -167,6 +168,9 @@ Route::prefix('v1/admin')
 
         Route::get('/rfqs', [AdminRfqController::class, 'index'])->middleware('throttle:rfq-read');
         Route::get('/rfqs/{rfq}', [AdminRfqController::class, 'show'])->middleware('throttle:rfq-read');
+
+        Route::get('/orders', [AdminOrderController::class, 'index'])->middleware('throttle:rfq-read');
+        Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->middleware('throttle:rfq-read');
 
         Route::get('/users', [AdminUserController::class, 'index'])->middleware('throttle:rfq-read');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->middleware('throttle:rfq-read');
