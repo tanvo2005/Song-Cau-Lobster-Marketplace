@@ -157,3 +157,9 @@
 - **TDD RED → GREEN:** `OrderSchemaTest` 3/3, `OrderCreateApiTest` 6/6 (93 assertions), Pint 0, Larastan level 6 (205 file) 0 lỗi.
 - **Đồng thời thật DB dev (2×30 = 60 vòng):** `same_rfq` 30/30 (`1 created + 1 409`), `same_listing_stock` 30/30 (`1 created + 1 409`), `0 deadlock`, `0 error_500`, `negative_stock_count=0`, `cleanup_remaining_test_orders=0`.
 - **Bước kế tiếp:** `S5-02` (API danh sách, chi tiết và chuyển trạng thái đơn hàng `confirm/start/deliver/complete/cancel`).
+
+### Lát `S5-02` — API Danh sách, Chi tiết & Chuyển trạng thái Đơn hàng
+- **Commit:** `b5cac26`, tiếp theo là commit docs progress.
+- **TDD RED → GREEN:** 35/35 PASS (`OrderLifecycleApiTest` 3 + `OrderCreateApiTest` 6 + `RfqDetailApiTest` 26, 287 assertions), Pint 0, Larastan level 6 (207 file) 0 lỗi.
+- **Đồng thời thật DB dev (30 vòng `deliver` vs `cancel`):** `delivered_wins=18`, `cancelled_wins=12`, `error_500=0`, `stock_invariant_violations=0`, `cleanup_remaining_orders=0`.
+- **Bước kế tiếp:** `S5-03` (Migration `order_settlements` với cột sinh DB `final_amount`, API ghi nhận cân thực tế & giá cuối).
