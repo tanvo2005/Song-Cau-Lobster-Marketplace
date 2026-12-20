@@ -15,6 +15,8 @@ import {
   fetchOrderDetail,
   startOrder,
 } from '../api/orderApi'
+import { OrderEventTimelineTab } from '../components/OrderEventTimelineTab'
+import { OrderPaymentTab } from '../components/OrderPaymentTab'
 import { OrderSettlementTab } from '../components/OrderSettlementTab'
 import { OrderStepper } from '../components/OrderStepper'
 import { OrderThreeStatusBar } from '../components/OrderThreeStatusBar'
@@ -409,25 +411,13 @@ export function OrderDetailPage({
           {activeTab === 'payment'
             ? renderPaymentTab
               ? renderPaymentTab(order, loadOrder)
-              : (
-                <div className="farm-card">
-                  <p className="farm-muted">
-                    Mục Thanh toán ngoại tuyến sẽ khả dụng ngay khi hoàn tất kết nối tab thanh toán.
-                  </p>
-                </div>
-              )
+              : <OrderPaymentTab order={order} onOrderChanged={loadOrder} />
             : null}
 
           {activeTab === 'timeline'
             ? renderTimelineTab
               ? renderTimelineTab(order)
-              : (
-                <div className="farm-card">
-                  <p className="farm-muted">
-                    Mục Lịch sử giao dịch sẽ khả dụng ngay khi hoàn tất kết nối tab dòng thời gian.
-                  </p>
-                </div>
-              )
+              : <OrderEventTimelineTab order={order} />
             : null}
         </div>
       ) : null}
