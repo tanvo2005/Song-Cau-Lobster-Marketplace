@@ -195,3 +195,8 @@
 - **Commit:** `8b4a3fb` (feat), `5d31740` (test), tiếp theo là commit docs.
 - **TDD RED → GREEN:** `OrderSettlementTab.test.jsx` + `OrderListPage.test.jsx` 4/4 PASS, ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (158 file).
 - **Bước kế tiếp:** `S5-09` (`OrderPaymentTab` thanh toán ngoại tuyến không thẻ/tài khoản & `OrderEventTimelineTab` dòng thời gian lịch sử giao dịch — hoàn tất Sprint 5).
+
+### Lát `S5-09` — UI Thanh toán Ngoại tuyến & Lịch sử Giao dịch (Hoàn tất Sprint 5)
+- **Commit:** `8e229f3` (feat), `a49b98c` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 6/6 Order UI tests PASS, ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (161 file).
+- **Bước kế tiếp:** Lập kế hoạch **Sprint 6** (`docs/SPRINT6_PLAN.md`, `ADR-0008`, cập nhật `docs/DECISIONS_TO_REVIEW.md`) rồi thực hiện tuần tự `S6-01` → `S6-09` & `S6-07` (không làm `S6-C1..C3` bị chặn bởi `Q12`).
