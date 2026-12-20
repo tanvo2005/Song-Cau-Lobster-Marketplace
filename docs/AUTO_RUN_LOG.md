@@ -97,3 +97,11 @@
 - **Tóm tắt:** triển khai `TransactionRunner` + `ServiceTemporarilyUnavailableException` (`503` JSON tiếng Việt không cần `Accept`, `Log::warning` mỗi lần retry, `Log::error` khi kiệt), gắn vào toàn bộ service RFQ/Farm/Raft/SupplyImage/Verification; xử lý 5/5 điểm khóa ngoài PK (audit toàn bộ `backend/app`: 100% `lockForUpdate` nay đều lọc theo PK); bổ sung giám sát cron lỗi liên tiếp (`Log::critical` tại ngưỡng `expire_failure_alert_threshold`, reset 0 khi sạch).
 - **Kiểm chứng:** TDD RED 5/5 → GREEN 5/5 (`ConcurrencyHardeningTest`); hồi quy backend **870/870 PASS (6.278 assertions)**; Pint `0`; Larastan level 6 `0`; đồng thời thật 3×30 = 90 vòng (`farm_create`, `image_upload` cuối bảng, `raft_deactivate` vs `listing_qty`): `0 deadlock`, `0 lỗi 500`, `0 lỗi 503`, dọn sạch DB & file `public` (`remaining=0`).
 - **Bước kế tiếp:** `S4-A1` (API Admin giám sát RFQ & báo giá chỉ đọc, `ADR-0006` §19).
+
+---
+
+## Lát `S4-A1` & Đồng bộ Spec UI Sprint 4 — Xong (2026-12-20)
+- **Commits `S4-A1`:** `24d4428` (`feat(backend)`), `0ac1b73` (`test(backend)`), `a4251af` (`docs(schema)`), cộng commit `docs(rfq)` cập nhật tài liệu.
+- **Commit đồng bộ Spec UI Sprint 4:** `7b41ab9` (`docs(ui-spec): sync Sprint 4 UI spec with actual RFQ APIs, Q-S4-7, and Q-S4-13`).
+- **Kiểm chứng `S4-A1`:** TDD RED 10/10 → GREEN 10/10 (`AdminRfqApiTest`, gồm hồi quy `ADMIN` gọi endpoint ghi → `403`); migration fresh/rollback/migrate OK; `EXPLAIN` dùng `idx_rfq_admin`; hồi quy backend **880/880 PASS (6.444 assertions)**; Pint `0`; Larastan level 6 `0`; HTTP thật đạt (`0` audit khi list, `1` audit `rfq.admin.view` khi detail, không PII), dọn sạch (`remaining=0`).
+- **Bước kế tiếp:** `S2-14a` (UI Admin duyệt hồ sơ xác minh + `AdminWorkspaceLayout`), rồi `S2-14b` (UI Admin kiểm duyệt tin đăng), rồi `S4-A2` (UI Admin `/admin/giao-dich` tab RFQ chỉ đọc).

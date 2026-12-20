@@ -864,3 +864,29 @@ Khi hộ nuôi (`FARMER`) gọi:
   }
 }
 ```
+
+---
+
+## `GET /api/v1/admin/rfqs` & `GET /api/v1/admin/rfqs/{rfq}` — Admin giám sát RFQ & báo giá chỉ đọc (`S4-A1`, `FR51`, `Q-S4-13`, `ADR-0006` §19)
+
+### Quyền, chỉ đọc & riêng tư
+- **Middleware:** `auth:sanctum`, `active`, `role:ADMIN`, `throttle:rfq-read`.
+- `TRADER`, `FARMER`, `CUSTOMER`, tài khoản `locked`/`pending` → **`403`**; khách → **`401`**. Không có bất kỳ endpoint ghi nào cho Admin (`ADMIN` gọi các endpoint tạo/phản hồi/chốt/hủy RFQ vẫn nhận `403`).
+- Dùng **Resource riêng cho Admin** (`AdminRfqSummaryResource`, `AdminRfqDetailResource`, `AdminQuotationResource`).
+- **Riêng tư:** **KHÔNG** trả SĐT, email, địa chỉ, tọa độ bè, `closed_by` hay user id nội bộ (`buyer_id`, `proposed_by`, `responded_by`). Chỉ trả tên hiển thị của hai bên (`seller_farm.name`, `buyer.display_name`, `buyer.business_name`).
+- **Audit:**
+  - `GET /api/v1/admin/rfqs` (danh sách): **KHÔNG** ghi `audit_logs`.
+  - `GET /api/v1/admin/rfqs/{rfq}` (chi tiết): ghi 1 bản ghi `audit_logs` với `action = rfq.admin.view`, `entity_type = rfq`, `entity_id = rfq.id`, `actor_user_id = admin.id`, `new_values = { rfq_id, admin_id }` (**không** lưu nội dung trao đổi).
+
+### `GET /api/v1/admin/rfqs` — Tham số lọc & sắp xếp
+- `status`: một hoặc nhiều giá trị phân tách dấu phẩy (`new,sent,responding,quoted,accepted,rejected,expired,cancelled`).
+- `code`: tìm kiếm theo mã RFQ (`LIKE ... ESCAPE '!'`).
+- `date_from`, `date_to`: lọc khoảng ngày `Y-m-d` theo `created_at` (`date_to >= date_from`).
+- `page` (`>= 1`), `per_page` (`1..100`, mặc định `20`).
+- Sắp xếp cố định: `updated_at DESC, id DESC` (mới cập nhật trước). Chỉ mục hỗ trợ: `idx_rfq_admin (status, created_at)`.
+
+### `GET /api/v1/admin/rfqs/{rfq}` — Dữ liệu trả về (`200 OK`)
+- Toàn bộ thông tin RFQ (`display_status`, `is_expired`, `deadline_at`, `note`, `close_reason`, `closed_at`, `closed_by_side`), `seller_farm`, `buyer`, `listing`, `species`, `size_grade`.
+- `quotations[]`: toàn bộ phiên bản theo `version_no ASC` (`proposer_side`, `proposer_display_name`, `unit_price`, `quantity_kg`, `delivery_terms`, `payment_terms`, `delivery_date`, `note`, `valid_until`, `status`, `reject_reason`, `responded_at`, `created_at`).
+- `agreement`: bản chụp điều kiện chốt kèm `estimated_total_vnd` khi `status = accepted`, ngược lại `null`.
+- `timeline[]`: dòng thời gian chỉ đọc dựng từ RFQ, các phiên bản báo giá và `audit_logs` vòng đời (không chứa `rfq.admin.view`, không lộ user id/SĐT).
