@@ -252,7 +252,7 @@ describe('PublicSupplyDetailPage (S3-05)', () => {
     expect(within(dialog).getByLabelText(/số lượng cần mua/i)).toBeInTheDocument()
   })
 
-  it('renders CUSTOMER CTA (purchase request) and shows clear Sprint 6 notice on click', async () => {
+  it('renders CUSTOMER CTA (purchase request) and opens CreatePurchaseRequestModal on click (S6-08)', async () => {
     const user = userEvent.setup()
     const authPayload = mockAuthUser('CUSTOMER', 'Khách hàng cá nhân')
 
@@ -272,7 +272,8 @@ describe('PublicSupplyDetailPage (S3-05)', () => {
     const buyButton = await screen.findByRole('button', { name: /gửi yêu cầu mua hàng/i })
     await user.click(buyButton)
 
-    expect(screen.getByRole('status')).toHaveTextContent(/sprint 6|giai đoạn tiếp theo/i)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/số lượng dự kiến mua/i)).toBeInTheDocument()
   })
 
   it('shows edit link only for owner FARMER (matched via /farmer/farm) and read-only note for other FARMER or ADMIN', async () => {
