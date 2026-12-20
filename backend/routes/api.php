@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\B2c\PurchaseRequestController;
 use App\Http\Controllers\Catalog\AreaController;
 use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
@@ -151,6 +152,21 @@ Route::post('/v1/orders/{order}/payments/{payment}/dispute', [OrderPaymentContro
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 Route::get('/v1/orders/{order}/events', [OrderController::class, 'events'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+
+Route::get('/v1/purchase-requests', [PurchaseRequestController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'role:CUSTOMER,FARMER', 'throttle:order-read']);
+Route::post('/v1/purchase-requests', [PurchaseRequestController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:CUSTOMER', 'throttle:order-write']);
+Route::get('/v1/purchase-requests/{purchaseRequest}', [PurchaseRequestController::class, 'show'])
+    ->middleware(['auth:sanctum', 'active', 'role:CUSTOMER,FARMER', 'throttle:order-read']);
+Route::post('/v1/purchase-requests/{purchaseRequest}/cancel', [PurchaseRequestController::class, 'cancel'])
+    ->middleware(['auth:sanctum', 'active', 'role:CUSTOMER', 'throttle:order-write']);
+Route::post('/v1/purchase-requests/{purchaseRequest}/view', [PurchaseRequestController::class, 'view'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+Route::post('/v1/purchase-requests/{purchaseRequest}/respond', [PurchaseRequestController::class, 'respond'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+Route::post('/v1/purchase-requests/{purchaseRequest}/close', [PurchaseRequestController::class, 'close'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])
