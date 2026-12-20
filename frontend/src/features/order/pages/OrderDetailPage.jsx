@@ -15,6 +15,7 @@ import {
   fetchOrderDetail,
   startOrder,
 } from '../api/orderApi'
+import { OrderSettlementTab } from '../components/OrderSettlementTab'
 import { OrderStepper } from '../components/OrderStepper'
 import { OrderThreeStatusBar } from '../components/OrderThreeStatusBar'
 import '../order.css'
@@ -402,13 +403,7 @@ export function OrderDetailPage({
           {activeTab === 'settlement'
             ? renderSettlementTab
               ? renderSettlementTab(order, loadOrder)
-              : (
-                <div className="farm-card">
-                  <p className="farm-muted">
-                    Mục Cân thực tế &amp; Đối soát sẽ khả dụng ngay khi hoàn tất kết nối tab đối soát.
-                  </p>
-                </div>
-              )
+              : <OrderSettlementTab order={order} onOrderChanged={loadOrder} />
             : null}
 
           {activeTab === 'payment'
