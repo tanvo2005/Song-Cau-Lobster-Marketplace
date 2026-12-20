@@ -12,3 +12,8 @@
 - `GET/POST/PATCH /api/v1/admin/areas`: quản lý khu vực (trả cả mục `is_active = false`, lọc `?is_active=`, kiểm trùng `code` → `422`, chặn `parent_id` trỏ chính mình → `422`, khóa PK `areas`, audit `catalog.create`/`catalog.update`).
 - `GET/POST/PATCH /api/v1/admin/lobster-species`: quản lý loại tôm hùm (trùng `code` → `422`, khóa PK `lobster_species`, audit).
 - `GET/POST/PATCH /api/v1/admin/size-grades`: quản lý phân hạng kích cỡ, bắt buộc `max_weight_g >= min_weight_g` cả khi tạo mới lẫn sau gộp trường khi cập nhật một phần (`422`), khóa PK `size_grades`, audit.
+
+## 3. Giám sát Đơn hàng chỉ đọc (`S6-03`) — Quyền `ADMIN`
+
+- `GET /api/v1/admin/orders`: lọc độc lập `order_status`, `payment_status`, `settlement_status`, `code`, `date_from`, `date_to`, phân trang `1..100` (mặc định `20`). **Không ghi audit** khi xem danh sách. Không N+1 (`preventLazyLoading`).
+- `GET /api/v1/admin/orders/{order}`: trả `AdminOrderDetailResource` riêng không lộ SĐT/email/địa chỉ/tọa độ bè/ID người dùng nội bộ (gồm 3 trục trạng thái, `settlement`, `payments`, `events`). Ghi 1 bản ghi `audit_logs` `order.admin.view` chỉ lưu `order_id` & `admin_id`. ID sai/không tồn tại trả `404`. Admin gọi các endpoint ghi đơn hàng tiếp tục nhận `403`.

@@ -208,3 +208,7 @@
 ### S6-02 — API Admin quản lý danh mục (`8243150`, `06d1801`)
 - TDD RED (`404`) → GREEN (`AdminCatalogApiTest` 2/2, 34 assertions), Pint 0, Larastan level 6 (234 file) 0 lỗi.
 - Đủ 3 nhóm `areas`, `lobster-species`, `size-grades`, kiểm `max_weight_g >= min_weight_g` cả tạo & sửa một phần, audit `catalog.create`/`catalog.update`.
+
+### S6-03 — API Admin theo dõi Đơn hàng chỉ đọc (`d404534`, `96f5794`)
+- TDD RED (`404`) → GREEN (`AdminOrderApiTest` 1/1, 41 assertions), Pint 0, Larastan level 6 (238 file) 0 lỗi.
+- Mở rộng giám sát chỉ đọc theo `ADR-0008` §1.3 (không đụng RFQ đã xong ở `S4-A1`), 0 PII, 0 N+1, audit `order.admin.view` chỉ ở detail.
