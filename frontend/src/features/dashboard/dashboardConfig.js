@@ -117,6 +117,7 @@ export const DASHBOARD_CONFIG = Object.freeze({
         id: 'admin-monitoring',
         title: 'Giám sát giao dịch & thống kê',
         description: 'Theo dõi trạng thái RFQ, đơn hàng và các chỉ số vận hành của nền tảng.',
+        to: '/admin/giao-dich',
       },
     ],
   },

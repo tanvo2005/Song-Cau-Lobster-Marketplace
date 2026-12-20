@@ -57,3 +57,28 @@ export async function moderateAdminSupplyListing(listingId, action, reason = nul
     reason: trimmed !== '' ? trimmed : null,
   })
 }
+
+export async function fetchAdminRfqs({ status = '', code = '', dateFrom = '', dateTo = '', page = 1, perPage = 20 } = {}) {
+  const params = new URLSearchParams()
+  if (status) {
+    params.set('status', status)
+  }
+  if (code.trim()) {
+    params.set('code', code.trim())
+  }
+  if (dateFrom) {
+    params.set('date_from', dateFrom)
+  }
+  if (dateTo) {
+    params.set('date_to', dateTo)
+  }
+  params.set('page', String(page))
+  params.set('per_page', String(perPage))
+
+  return httpClient.get(`/api/v1/admin/rfqs?${params.toString()}`)
+}
+
+export async function fetchAdminRfqDetail(rfqId) {
+  const response = await httpClient.get(`/api/v1/admin/rfqs/${rfqId}`)
+  return response?.data ?? response
+}

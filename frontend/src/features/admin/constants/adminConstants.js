@@ -22,7 +22,6 @@ export const ADMIN_SIDEBAR_ITEMS = Object.freeze([
     label: 'Giám sát giao dịch',
     to: '/admin/giao-dich',
     icon: 'fileText',
-    upcoming: true,
   },
   {
     id: 'users',
@@ -127,3 +126,23 @@ export function formatAdminVnd(value) {
   }
   return `${new Intl.NumberFormat('vi-VN').format(num)} đ`
 }
+
+export const ADMIN_RFQ_STATUS_META = Object.freeze({
+  new: { label: 'Mới tạo', tone: 'neutral', icon: 'filePlus' },
+  sent: { label: 'Đã gửi', tone: 'warning', icon: 'send' },
+  responding: { label: 'Đang phản hồi', tone: 'warning', icon: 'messageSquare' },
+  quoted: { label: 'Đã có báo giá', tone: 'warning', icon: 'fileSpreadsheet' },
+  accepted: { label: 'Đã chấp nhận', tone: 'success', icon: 'checkCircle' },
+  rejected: { label: 'Bị từ chối', tone: 'danger', icon: 'xCircle' },
+  expired: { label: 'Hết hạn', tone: 'neutral', icon: 'timerOff' },
+  cancelled: { label: 'Đã hủy', tone: 'neutral', icon: 'ban' },
+})
+
+export const ADMIN_QUOTATION_STATUS_META = Object.freeze({
+  sent: { label: 'Đã gửi', tone: 'warning', icon: 'send' },
+  countered: { label: 'Đã đề xuất lại', tone: 'neutral', icon: 'messageSquare' },
+  accepted: { label: 'Đã chấp nhận', tone: 'success', icon: 'checkCircle' },
+  rejected: { label: 'Bị từ chối', tone: 'danger', icon: 'xCircle' },
+  expired: { label: 'Hết hạn', tone: 'neutral', icon: 'timerOff' },
+  withdrawn: { label: 'Đã rút', tone: 'neutral', icon: 'ban' },
+})
