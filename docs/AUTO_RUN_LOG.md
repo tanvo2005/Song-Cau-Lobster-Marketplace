@@ -204,3 +204,7 @@
 ### S6-01 — API Admin quản lý người dùng (`55404f5`, `9988241`)
 - TDD RED (`404`) → GREEN (`AdminUserApiTest` 2/2, 24 assertions), Pint 0, Larastan level 6 (229 file) 0 lỗi.
 - Khóa PK `users` qua `TransactionRunner`, chặn tự khóa (`409`), thu hồi toàn bộ Sanctum tokens, audit `user.lock` / `user.unlock`, sửa eager-load `traderProfile:user_id,business_name` khớp PK thực tế.
+
+### S6-02 — API Admin quản lý danh mục (`8243150`, `06d1801`)
+- TDD RED (`404`) → GREEN (`AdminCatalogApiTest` 2/2, 34 assertions), Pint 0, Larastan level 6 (234 file) 0 lỗi.
+- Đủ 3 nhóm `areas`, `lobster-species`, `size-grades`, kiểm `max_weight_g >= min_weight_g` cả tạo & sửa một phần, audit `catalog.create`/`catalog.update`.
