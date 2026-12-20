@@ -13,5 +13,8 @@ enum AuditEntityType: string
     case SupplyListing = 'supply_listing';
     case Rfq = 'rfq';
     case Quotation = 'quotation';
+    case Order = 'order';
+    case OrderSettlement = 'order_settlement';
+    case OrderPayment = 'order_payment';
     case User = 'user';
 }

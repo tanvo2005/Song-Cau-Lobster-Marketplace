@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'created' => 'Tạo đơn hàng từ thỏa thuận thành công.',
+    'confirmed' => 'Đã xác nhận đơn hàng.',
+    'started' => 'Đã chuyển đơn hàng sang trạng thái đang thực hiện.',
+    'delivered' => 'Đã ghi nhận giao nhận hàng thực tế.',
+    'completed' => 'Đã hoàn tất đơn hàng.',
+    'cancelled' => 'Đã hủy đơn hàng.',
+    'rfq_not_accepted' => 'Chỉ có thể tạo đơn hàng từ yêu cầu báo giá đã chốt thỏa thuận.',
+    'already_created' => 'Thỏa thuận này đã được tạo đơn hàng trước đó.',
+    'listing_unavailable' => 'Nguồn cung đã bị ẩn, đóng hoặc xóa, không thể tạo đơn hàng.',
+    'insufficient_stock' => 'Nguồn cung không còn đủ khối lượng để tạo đơn (còn lại :available kg). Vui lòng tạo yêu cầu báo giá mới để đàm phán lại.',
+    'invalid_transition' => 'Không thể chuyển trạng thái đơn hàng từ trạng thái hiện tại.',
+    'only_seller_can_confirm' => 'Chỉ hộ nuôi mới có quyền xác nhận đơn hàng.',
+    'only_seller_can_start' => 'Chỉ hộ nuôi mới có quyền bắt đầu thực hiện đơn hàng.',
+    'cannot_cancel_after_delivery' => 'Không thể hủy đơn hàng sau khi đã giao nhận hoặc hoàn tất.',
+    'settlement_required_to_complete' => 'Cần cả hai bên xác nhận đối soát cân thực tế trước khi hoàn tất đơn hàng.',
+    'settlement_not_allowed' => 'Chỉ có thể ghi nhận đối soát khi đơn hàng đang thực hiện, đã giao nhận hoặc hoàn tất.',
+    'settlement_recorded' => 'Đã lưu số liệu cân thực tế và đối soát.',
+    'settlement_note_required' => 'Chỉnh sửa số liệu đối soát sau khi đã có xác nhận bắt buộc phải có ghi chú điều chỉnh (5–500 ký tự).',
+    'settlement_negative_total' => 'Giá trị cuối cùng sau điều chỉnh không được nhỏ hơn 0 VNĐ.',
+    'settlement_not_found' => 'Đơn hàng chưa có số liệu đối soát để xác nhận.',
+    'settlement_already_responded' => 'Bạn đã phản hồi phiên bản đối soát hiện tại.',
+    'settlement_confirmed' => 'Đã xác nhận số liệu đối soát.',
+    'settlement_disputed' => 'Đã ghi nhận bất đồng số liệu đối soát.',
+    'payment_declared' => 'Đã khai báo thanh toán ngoại tuyến.',
+    'payment_confirmed' => 'Đã xác nhận nhận thanh toán ngoại tuyến.',
+    'payment_disputed' => 'Đã báo tranh chấp khoản thanh toán ngoại tuyến.',
+    'payment_not_allowed_on_cancelled' => 'Không thể khai báo hoặc xử lý thanh toán trên đơn hàng đã hủy.',
+    'payment_cannot_self_confirm' => 'Người khai báo không thể tự xác nhận hoặc báo tranh chấp khoản thanh toán của chính mình.',
+    'payment_already_processed' => 'Khoản thanh toán này đã được xử lý trước đó.',
+    'read_rate_limited' => 'Bạn đang tải thông tin đơn hàng quá nhanh. Vui lòng thử lại sau ít phút.',
+    'write_rate_limited' => 'Bạn đang thao tác trên đơn hàng quá nhiều lần. Vui lòng thử lại sau ít phút.',
+];

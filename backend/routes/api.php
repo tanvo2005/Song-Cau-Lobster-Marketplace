@@ -10,6 +10,7 @@ use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
+use App\Http\Controllers\Order\OrderController;
 use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\Rfq\AdminRfqController;
 use App\Http\Controllers\Rfq\QuotationController;
@@ -107,6 +108,9 @@ Route::post('/v1/quotations/{quotation}/reject', [QuotationController::class, 'r
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-action']);
 Route::post('/v1/quotations/{quotation}/confirm', [QuotationController::class, 'confirm'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-action']);
+
+Route::post('/v1/orders', [OrderController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])

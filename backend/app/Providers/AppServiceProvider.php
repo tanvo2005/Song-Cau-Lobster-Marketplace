@@ -145,5 +145,37 @@ class AppServiceProvider extends ServiceProvider
                     Response::HTTP_TOO_MANY_REQUESTS
                 ));
         });
+
+        RateLimiter::for('order-read', static function (Request $request): Limit {
+            $maxAttempts = max(1, (int) config('order.read_rate_limit_max_attempts', 120));
+            $decayMinutes = max(1, (int) config('order.read_rate_limit_decay_minutes', 1));
+            $userId = $request->user()?->getAuthIdentifier();
+            $key = $userId !== null
+                ? 'order-read:user:'.(string) $userId
+                : 'order-read:ip:'.(string) $request->ip();
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)
+                ->by($key)
+                ->response(static fn (): JsonResponse => response()->json(
+                    ['message' => __('order.read_rate_limited')],
+                    Response::HTTP_TOO_MANY_REQUESTS
+                ));
+        });
+
+        RateLimiter::for('order-write', static function (Request $request): Limit {
+            $maxAttempts = max(1, (int) config('order.write_rate_limit_max_attempts', 60));
+            $decayMinutes = max(1, (int) config('order.write_rate_limit_decay_minutes', 10));
+            $userId = $request->user()?->getAuthIdentifier();
+            $key = $userId !== null
+                ? 'order-write:user:'.(string) $userId
+                : 'order-write:ip:'.(string) $request->ip();
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)
+                ->by($key)
+                ->response(static fn (): JsonResponse => response()->json(
+                    ['message' => __('order.write_rate_limited')],
+                    Response::HTTP_TOO_MANY_REQUESTS
+                ));
+        });
     }
 }

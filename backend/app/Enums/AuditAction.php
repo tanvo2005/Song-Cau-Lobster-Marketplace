@@ -28,4 +28,17 @@ enum AuditAction: string
     case QuotationReject = 'quotation.reject';
     case QuotationExpire = 'quotation.expire';
     case QuotationConfirm = 'quotation.confirm';
+    case OrderCreate = 'order.create';
+    case OrderConfirm = 'order.confirm';
+    case OrderStart = 'order.start';
+    case OrderDeliver = 'order.deliver';
+    case OrderComplete = 'order.complete';
+    case OrderCancel = 'order.cancel';
+    case OrderSettlementRecord = 'order.settlement.record';
+    case OrderSettlementConfirm = 'order.settlement.confirm';
+    case OrderSettlementDispute = 'order.settlement.dispute';
+    case OrderPaymentDeclare = 'order.payment.declare';
+    case OrderPaymentConfirm = 'order.payment.confirm';
+    case OrderPaymentDispute = 'order.payment.dispute';
+    case OrderAdminView = 'order.admin.view';
 }
