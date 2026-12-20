@@ -14,4 +14,6 @@ return [
     'negotiate_rate_limit_decay_minutes' => max(1, (int) env('RFQ_NEGOTIATE_DECAY_MINUTES', 10)),
     'action_rate_limit_max_attempts' => max(1, (int) env('RFQ_ACTION_MAX_ATTEMPTS', 60)),
     'action_rate_limit_decay_minutes' => max(1, (int) env('RFQ_ACTION_DECAY_MINUTES', 10)),
+    'deadlock_retry_attempts' => max(1, (int) env('DB_DEADLOCK_RETRY_ATTEMPTS', 3)),
+    'expire_failure_alert_threshold' => max(1, (int) env('RFQ_EXPIRE_FAILURE_ALERT_THRESHOLD', 3)),
 ];

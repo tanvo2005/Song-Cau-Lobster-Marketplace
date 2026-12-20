@@ -23,13 +23,13 @@ use App\Models\SizeGrade;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Support\TransactionRunner;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -50,6 +50,7 @@ final class RfqService
 
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly TransactionRunner $transactionRunner,
     ) {}
 
     /**
@@ -253,7 +254,7 @@ final class RfqService
         }
 
         /** @var Rfq $rfq */
-        $rfq = DB::transaction(function () use ($farmer, $rfqId, $farmId, $reason, $ipAddress): Rfq {
+        $rfq = $this->transactionRunner->run(function () use ($farmer, $rfqId, $farmId, $reason, $ipAddress): Rfq {
             // Luật khóa ADR-0006 §15: câu đầu tiên là khóa dòng rfqs theo PK; không khóa supply_listings theo Q-S4-5(c).
             $rfq = Rfq::query()
                 ->whereKey($rfqId)
@@ -300,7 +301,7 @@ final class RfqService
             ));
 
             return $rfq;
-        });
+        }, 'rfq.reject');
 
         return $this->loadDetailForUser($rfq, $farmer);
     }
@@ -319,7 +320,7 @@ final class RfqService
         $rfqId = $this->parsePositiveIdOrFail($rawRfqId);
 
         /** @var Rfq $rfq */
-        $rfq = DB::transaction(function () use ($buyer, $rfqId, $reason, $ipAddress): Rfq {
+        $rfq = $this->transactionRunner->run(function () use ($buyer, $rfqId, $reason, $ipAddress): Rfq {
             // Luật khóa ADR-0006 §15: câu đầu tiên là khóa dòng rfqs theo PK (mutex);
             // không khóa supply_listings theo Q-S4-5(c).
             $rfq = Rfq::query()
@@ -438,7 +439,7 @@ final class RfqService
             ));
 
             return $rfq;
-        });
+        }, 'rfq.cancel');
 
         return $this->loadDetailForUser($rfq, $buyer);
     }
@@ -508,7 +509,7 @@ final class RfqService
     public function createRfq(User $buyer, CreateRfqData $data, ?string $ipAddress = null): Rfq
     {
         /** @var Rfq $rfq */
-        $rfq = DB::transaction(function () use ($buyer, $data, $ipAddress): Rfq {
+        $rfq = $this->transactionRunner->run(function () use ($buyer, $data, $ipAddress): Rfq {
             // Bắt buộc giữ lockForUpdate() trên supply_listings là truy vấn đầu tiên trong transaction
             // (không có truy vấn đọc thường nào trước dòng này) để read view InnoDB hình thành sau khi giữ khóa,
             // bảo đảm nhìn thấy RFQ vừa commit của tiến trình khác; uq_rfq_active_buyer_listing ở DB vẫn là chốt chặn cuối.
@@ -579,7 +580,7 @@ final class RfqService
             ));
 
             return $rfq;
-        });
+        }, 'rfq.create');
 
         return $rfq->load([
             'listing',

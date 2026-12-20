@@ -13,7 +13,7 @@ use App\Exceptions\Domain\BusinessConflictException;
 use App\Exceptions\Domain\ResourceNotFoundException;
 use App\Models\SupplyImage;
 use App\Models\SupplyListing;
-use Illuminate\Support\Facades\DB;
+use App\Support\TransactionRunner;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +22,10 @@ use Throwable;
 
 final class SupplyImageService
 {
+    public function __construct(
+        private readonly TransactionRunner $transactionRunner,
+    ) {}
+
     public function uploadImages(SupplyListing $listing, UploadSupplyImagesData $data): UploadedSupplyImagesResult
     {
         $disk = (string) config('uploads.supply_images.disk', 'public');
@@ -30,7 +34,7 @@ final class SupplyImageService
         $writtenPaths = [];
 
         try {
-            return DB::transaction(function () use ($listing, $data, $disk, $maxFiles, &$writtenPaths): UploadedSupplyImagesResult {
+            return $this->transactionRunner->run(function () use ($listing, $data, $disk, $maxFiles, &$writtenPaths): UploadedSupplyImagesResult {
                 $lockedListing = SupplyListing::query()
                     ->whereKey($listing->id)
                     ->lockForUpdate()
@@ -40,11 +44,12 @@ final class SupplyImageService
                     throw new BusinessConflictException(__('supply.not_editable'));
                 }
 
+                // S4-H (ADR-0006 §15): đã giữ khóa PK supply_listings làm mutex cho mọi thao tác ảnh của tin đăng;
+                // đọc thường tránh supremum gap lock trên supply_images.
                 $existingImages = SupplyImage::query()
                     ->where('listing_id', $lockedListing->id)
                     ->orderBy('sort_order')
                     ->orderBy('id')
-                    ->lockForUpdate()
                     ->get();
 
                 $existingCount = $existingImages->count();
@@ -111,7 +116,7 @@ final class SupplyImageService
                     totalImages: $existingCount + count($created),
                     listingStatus: $lockedListing->status,
                 );
-            });
+            }, 'supply_image.upload');
         } catch (Throwable $exception) {
             $this->cleanupWrittenFiles($disk, $writtenPaths);
 
@@ -124,7 +129,7 @@ final class SupplyImageService
         SupplyImage $image,
         UpdateSupplyImageData $data,
     ): UpdatedSupplyImageResult {
-        return DB::transaction(function () use ($listing, $image, $data): UpdatedSupplyImageResult {
+        return $this->transactionRunner->run(function () use ($listing, $image, $data): UpdatedSupplyImageResult {
             $lockedListing = SupplyListing::query()
                 ->whereKey($listing->id)
                 ->lockForUpdate()
@@ -181,14 +186,14 @@ final class SupplyImageService
                 image: $lockedImage,
                 listingStatus: $lockedListing->status,
             );
-        });
+        }, 'supply_image.update');
     }
 
     public function deleteImage(SupplyListing $listing, SupplyImage $image): void
     {
         $disk = (string) config('uploads.supply_images.disk', 'public');
 
-        $pathToDelete = DB::transaction(function () use ($listing, $image): string {
+        $pathToDelete = $this->transactionRunner->run(function () use ($listing, $image): string {
             $lockedListing = SupplyListing::query()
                 ->whereKey($listing->id)
                 ->lockForUpdate()
@@ -214,16 +219,24 @@ final class SupplyImageService
             $lockedImage->delete();
 
             if ($wasCover) {
-                $nextCover = SupplyImage::query()
+                // S4-H (ADR-0006 §15): đã giữ khóa PK supply_listings; tìm ID ảnh kế tiếp bằng đọc thường rồi khóa theo PK.
+                $nextCoverId = SupplyImage::query()
                     ->where('listing_id', $lockedListing->id)
                     ->orderBy('sort_order')
                     ->orderBy('id')
-                    ->lockForUpdate()
-                    ->first();
+                    ->value('id');
 
-                if ($nextCover instanceof SupplyImage) {
-                    $nextCover->is_cover = true;
-                    $nextCover->save();
+                if ($nextCoverId !== null) {
+                    $nextCover = SupplyImage::query()
+                        ->whereKey((int) $nextCoverId)
+                        ->where('listing_id', $lockedListing->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($nextCover instanceof SupplyImage) {
+                        $nextCover->is_cover = true;
+                        $nextCover->save();
+                    }
                 }
             }
 
@@ -233,7 +246,7 @@ final class SupplyImageService
             }
 
             return $relativePath;
-        });
+        }, 'supply_image.delete');
 
         // Chỉ xóa file vật lý trên disk public sau khi transaction DB đã commit thành công.
         if ($pathToDelete !== '') {

@@ -22,9 +22,9 @@ use App\Models\User;
 use App\Models\VerificationDocument;
 use App\Models\VerificationRequest;
 use App\Services\Audit\AuditLogService;
+use App\Support\TransactionRunner;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -38,6 +38,7 @@ final class VerificationService
 
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly TransactionRunner $transactionRunner,
     ) {}
 
     public function getFarmerOverview(User $user, int $perPage): VerificationOverviewData
@@ -82,9 +83,19 @@ final class VerificationService
         /** @var list<string> $writtenPaths */
         $writtenPaths = [];
 
+        // S4-H (ADR-0006 §15): tra cứu farm_id bằng đọc thường ngoài transaction để tránh gap lock trên UK owner_user_id khi chưa có hộ.
+        $farmId = Farm::query()
+            ->where('owner_user_id', $user->id)
+            ->value('id');
+
+        if ($farmId === null) {
+            throw new BusinessConflictException(__('verification.farm_required'));
+        }
+
         try {
-            return DB::transaction(function () use ($user, $data, $disk, &$writtenPaths): VerificationRequest {
+            return $this->transactionRunner->run(function () use ($user, $farmId, $data, $disk, &$writtenPaths): VerificationRequest {
                 $farm = Farm::query()
+                    ->whereKey((int) $farmId)
                     ->where('owner_user_id', $user->id)
                     ->lockForUpdate()
                     ->first();
@@ -171,7 +182,7 @@ final class VerificationService
                 ));
 
                 return $request->load('documents');
-            });
+            }, 'verification.submit');
         } catch (UniqueConstraintViolationException) {
             $this->cleanupWrittenFiles($disk, $writtenPaths);
 
@@ -211,20 +222,24 @@ final class VerificationService
         VerificationRequest $verificationRequest,
         ReviewVerificationData $data,
     ): VerificationRequest {
-        return DB::transaction(function () use ($admin, $verificationRequest, $data): VerificationRequest {
+        $farmId = (int) $verificationRequest->farm_id;
+
+        return $this->transactionRunner->run(function () use ($admin, $verificationRequest, $farmId, $data): VerificationRequest {
+            // S4-H: thống nhất thứ tự khóa farms PK -> verification_requests PK (khớp chiều với submitVerification).
+            $farm = Farm::query()
+                ->whereKey($farmId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $lockedRequest = VerificationRequest::query()
                 ->whereKey($verificationRequest->id)
+                ->where('farm_id', $farm->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             if ($lockedRequest->status !== VerificationRequestStatus::Pending) {
                 throw new BusinessConflictException(__('verification.not_pending'));
             }
-
-            $farm = Farm::query()
-                ->whereKey($lockedRequest->farm_id)
-                ->lockForUpdate()
-                ->firstOrFail();
 
             $previousFarmStatus = $farm->verification_status->value;
             $now = now();
@@ -258,7 +273,7 @@ final class VerificationService
             ));
 
             return $lockedRequest->refresh()->load(['farm.area', 'documents', 'reviewer']);
-        });
+        }, 'verification.approve');
     }
 
     public function rejectRequest(
@@ -266,20 +281,24 @@ final class VerificationService
         VerificationRequest $verificationRequest,
         ReviewVerificationData $data,
     ): VerificationRequest {
-        return DB::transaction(function () use ($admin, $verificationRequest, $data): VerificationRequest {
+        $farmId = (int) $verificationRequest->farm_id;
+
+        return $this->transactionRunner->run(function () use ($admin, $verificationRequest, $farmId, $data): VerificationRequest {
+            // S4-H: thống nhất thứ tự khóa farms PK -> verification_requests PK (khớp chiều với submitVerification).
+            $farm = Farm::query()
+                ->whereKey($farmId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $lockedRequest = VerificationRequest::query()
                 ->whereKey($verificationRequest->id)
+                ->where('farm_id', $farm->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             if ($lockedRequest->status !== VerificationRequestStatus::Pending) {
                 throw new BusinessConflictException(__('verification.not_pending'));
             }
-
-            $farm = Farm::query()
-                ->whereKey($lockedRequest->farm_id)
-                ->lockForUpdate()
-                ->firstOrFail();
 
             $previousFarmStatus = $farm->verification_status->value;
             $now = now();
@@ -313,7 +332,7 @@ final class VerificationService
             ));
 
             return $lockedRequest->refresh()->load(['farm.area', 'documents', 'reviewer']);
-        });
+        }, 'verification.reject');
     }
 
     public function prepareDownload(

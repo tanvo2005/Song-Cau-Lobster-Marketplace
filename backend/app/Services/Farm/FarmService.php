@@ -17,6 +17,7 @@ use App\Models\Farm;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Support\TransactionRunner;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +32,7 @@ final class FarmService
 
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly TransactionRunner $transactionRunner,
     ) {}
 
     public function getOwnedFarm(User $user): Farm
@@ -50,10 +52,15 @@ final class FarmService
     public function createFarm(User $user, CreateFarmData $data): Farm
     {
         try {
-            return DB::transaction(function () use ($user, $data): Farm {
+            return $this->transactionRunner->run(function () use ($user, $data): Farm {
+                // S4-H (ADR-0006 §15): khóa dòng users theo PK làm mutex thay vì khóa UK chưa tồn tại trên farms (tránh gap lock).
+                User::query()
+                    ->whereKey($user->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
                 $alreadyExists = Farm::withTrashed()
                     ->where('owner_user_id', $user->id)
-                    ->lockForUpdate()
                     ->exists();
 
                 if ($alreadyExists) {
@@ -74,7 +81,7 @@ final class FarmService
                 $farm->save();
 
                 return $farm->load('area');
-            });
+            }, 'farm.create');
         } catch (UniqueConstraintViolationException) {
             throw new BusinessConflictException(__('farm.already_exists'));
         }

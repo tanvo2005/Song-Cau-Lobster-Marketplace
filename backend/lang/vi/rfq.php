@@ -39,4 +39,5 @@ return [
     'read_rate_limited' => 'Bạn đang tải danh sách yêu cầu báo giá quá nhanh. Vui lòng thử lại sau ít phút.',
     'negotiate_rate_limited' => 'Bạn đã thực hiện thao tác thương lượng quá nhiều lần. Vui lòng thử lại sau ít phút.',
     'action_rate_limited' => 'Bạn đã thực hiện thao tác trên yêu cầu báo giá quá nhiều lần. Vui lòng thử lại sau ít phút.',
+    'service_temporarily_unavailable' => 'Hệ thống đang bận xử lý đồng thời, vui lòng thử lại sau giây lát.',
 ];
