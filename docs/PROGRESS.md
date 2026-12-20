@@ -1,5 +1,7 @@
 # Tiến độ SC-Lobster
 
+> **Ngoại lệ chế độ tự chạy có ủy quyền (áp dụng từ 20/12/2026 trên nhánh `auto/sprint-4-6`, theo `docs/AUTORUN_PROMPT.md`):** Chủ dự án ủy quyền cho phiên chạy này (1) tự chốt các quyết định nghiệp vụ còn mở theo giao thức mục 3 và ghi vào ADR + `docs/DECISIONS_TO_REVIEW.md`; (2) tự chuyển lát sang `Xong` sau khi đạt đủ cổng chất lượng (ghi chú *"tự xác nhận theo ủy quyền, chờ chủ dự án rà soát"*); (3) thực hiện liên tiếp các lát đến hết Sprint 6 mà không dừng chờ xác nhận bằng lời giữa các lát. Mọi quy tắc khác của `CONVENTIONS.md`, `AI_WORKFLOW.md`, `SKILL.md` vẫn giữ nguyên hiệu lực.
+
 | Sprint | Chức năng | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|---|
 | 1 | Lát 1: users, roles, trader_profiles | Xong | 543df0c | |
