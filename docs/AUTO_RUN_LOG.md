@@ -200,3 +200,7 @@
 - **Commit:** `8e229f3` (feat), `a49b98c` (test), tiếp theo là commit docs.
 - **TDD RED → GREEN:** 6/6 Order UI tests PASS, ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (161 file).
 - **Bước kế tiếp:** Lập kế hoạch **Sprint 6** (`docs/SPRINT6_PLAN.md`, `ADR-0008`, cập nhật `docs/DECISIONS_TO_REVIEW.md`) rồi thực hiện tuần tự `S6-01` → `S6-09` & `S6-07` (không làm `S6-C1..C3` bị chặn bởi `Q12`).
+
+### S6-01 — API Admin quản lý người dùng (`55404f5`, `9988241`)
+- TDD RED (`404`) → GREEN (`AdminUserApiTest` 2/2, 24 assertions), Pint 0, Larastan level 6 (229 file) 0 lỗi.
+- Khóa PK `users` qua `TransactionRunner`, chặn tự khóa (`409`), thu hồi toàn bộ Sanctum tokens, audit `user.lock` / `user.unlock`, sửa eager-load `traderProfile:user_id,business_name` khớp PK thực tế.
