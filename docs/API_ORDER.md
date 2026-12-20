@@ -38,3 +38,9 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
   - Body: `actual_weight_kg` (`DECIMAL(12,3) > 0`), `final_unit_price` (nguyên `> 0`), `adjustment_amount` (nguyên, có thể âm/0/dương), `adjustment_note` (tùy chọn ≤ 500; bắt buộc 5–500 khi sửa sau khi đã có xác nhận/bất đồng), `weighed_at` (tùy chọn).
   - Cột `final_amount = ROUND(actual_weight_kg * final_unit_price, 0) + adjustment_amount` là cột sinh `STORED GENERATED` ở MySQL (`BR17`, `AC13`); chặn `422` nếu `final_amount < 0`.
   - Lưu snapshot `old/new` đầy đủ trong `order_events.payload` (`dimension = settlement`) và ghi `audit_logs` (`order.settlement.record`).
+
+## `S5-04` — Đối soát Xác nhận Hai bên & Lịch sử Phiên bản (`settlement_confirmations`)
+- `POST /api/v1/orders/{order}/settlement/confirm` (`TRADER`/`FARMER`, `note` tùy chọn ≤ 500): ghi bản ghi `settlement_confirmations` bất biến (`UNIQUE (settlement_id, revision_no, party)`). Khi **cả 2 bên** (`buyer` & `seller`) cùng `confirmed` trên cùng `revision_no`, `orders.settlement_status` tự chuyển sang `confirmed` (`BR22`).
+- `POST /api/v1/orders/{order}/settlement/dispute` (`TRADER`/`FARMER`, bắt buộc `note` 5–500): đặt `orders.settlement_status = disputed` tới khi cập nhật lại số liệu.
+- Sửa số liệu sau khi đã có xác nhận/bất đồng ở `revision_no` hiện tại bắt buộc có `adjustment_note` 5–500 ký tự, tự tăng `revision_no += 1`, đặt lại `settlement_status = pending_confirmation` và yêu cầu cả 2 bên xác nhận lại (`BR26`, `Q14`).
+- `GET /api/v1/orders/{order}/settlement/revisions`: dựng danh sách toàn bộ phiên bản đối soát kèm snapshot và xác nhận 2 bên từ `order_events.payload` & `settlement_confirmations`.

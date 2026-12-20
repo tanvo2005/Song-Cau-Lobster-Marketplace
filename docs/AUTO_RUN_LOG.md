@@ -168,3 +168,9 @@
 - **Commit:** `72606a1` (feat), `eff57ee` (test), tiếp theo là commit docs.
 - **TDD RED → GREEN:** 15/15 Order tests PASS (173 assertions), Pint 0, Larastan level 6 (212 file) 0 lỗi, DB dev migrated.
 - **Bước kế tiếp:** `S5-04` (Migration `settlement_confirmations`, API đối soát 2 bên xác nhận/bất đồng theo `revision_no`, tăng `revision_no` khi sửa sau xác nhận, `GET /orders/{order}/settlement/revisions`, kiểm chứng đồng thời 30 vòng).
+
+### Lát `S5-04` — Đối soát Xác nhận Hai bên & Lịch sử Phiên bản
+- **Commit:** `d6834fe` (feat), `34cc688` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 18/18 Order tests PASS (209 assertions), Pint 0, Larastan level 6 (215 file) 0 lỗi, DB dev migrated.
+- **Đồng thời thật DB dev (30 vòng 2 bên confirm đồng thời):** `both_confirmed_ok=30/30`, `error_500=0`, `cleanup_remaining_orders=0`.
+- **Bước kế tiếp:** `S5-05` (Migration `order_payments`, API khai báo & xác nhận/tranh chấp thanh toán ngoại tuyến, tính độc lập `payment_status`).
