@@ -228,7 +228,7 @@ describe('PublicSupplyDetailPage (S3-05)', () => {
     expect(screen.queryByText('Hộ đã xác minh')).not.toBeInTheDocument()
   })
 
-  it('renders TRADER CTA (RFQ) and shows clear Sprint 4 notice on click without broken navigation', async () => {
+  it('renders TRADER CTA (RFQ) and opens CreateRfqModal on click (S4-07)', async () => {
     const user = userEvent.setup()
     const authPayload = mockAuthUser('TRADER', 'Thương lái / Người mua sỉ')
 
@@ -248,7 +248,8 @@ describe('PublicSupplyDetailPage (S3-05)', () => {
     const rfqButton = await screen.findByRole('button', { name: /gửi yêu cầu báo giá \(rfq\)/i })
     await user.click(rfqButton)
 
-    expect(screen.getByRole('status')).toHaveTextContent(/sprint 4|giai đoạn tiếp theo/i)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/số lượng cần mua/i)).toBeInTheDocument()
   })
 
   it('renders CUSTOMER CTA (purchase request) and shows clear Sprint 6 notice on click', async () => {
