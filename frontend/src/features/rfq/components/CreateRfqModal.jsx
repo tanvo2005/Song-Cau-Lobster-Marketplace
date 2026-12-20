@@ -228,8 +228,11 @@ export function CreateRfqModal({ isOpen, listing, onClose }) {
               <button type="button" className="farm-btn farm-btn--secondary" onClick={onClose}>
                 Đóng
               </button>
-              <Link className="farm-btn farm-btn--primary" to="/thuong-lai/rfq">
-                Xem danh sách RFQ của tôi
+              <Link
+                className="farm-btn farm-btn--primary"
+                to={createdRfq.id ? `/thuong-lai/rfq/${createdRfq.id}` : '/thuong-lai/rfq'}
+              >
+                {createdRfq.id ? 'Xem chi tiết RFQ vừa tạo' : 'Xem danh sách RFQ của tôi'}
               </Link>
             </div>
           </div>

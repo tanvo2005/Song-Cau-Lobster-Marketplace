@@ -37,6 +37,8 @@ function SiteLayout() {
       document.title = 'Chi tiết nguồn cung | SC-Lobster'
     } else if (/^\/ho-nuoi\/nguon-cung\/[^/]+\/chinh-sua$/.test(pathname)) {
       document.title = 'Chỉnh sửa tin nguồn cung | SC-Lobster'
+    } else if (/^\/(thuong-lai|ho-nuoi)\/rfq\/[^/]+$/.test(pathname)) {
+      document.title = 'Chi tiết thương lượng RFQ | SC-Lobster'
     } else {
       document.title = 'Không tìm thấy trang | SC-Lobster'
     }
