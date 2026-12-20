@@ -16,7 +16,6 @@ export const ADMIN_SIDEBAR_ITEMS = Object.freeze([
     label: 'Kiểm duyệt tin',
     to: '/admin/kiem-duyet-tin',
     icon: 'package',
-    upcoming: true,
   },
   {
     id: 'transactions',
@@ -89,4 +88,42 @@ export function formatFileSize(bytes) {
     return `${(bytes / 1024).toFixed(1)} KB`
   }
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+export const LISTING_MODERATION_TABS = Object.freeze([
+  { id: 'pending_review', label: 'Chờ duyệt' },
+  { id: 'open', label: 'Đang mở' },
+  { id: 'sold_out', label: 'Tạm hết' },
+  { id: 'rejected', label: 'Bị từ chối' },
+  { id: 'hidden', label: 'Bị ẩn' },
+  { id: 'closed', label: 'Đã đóng' },
+  { id: 'all', label: 'Tất cả' },
+])
+
+export const ADMIN_LISTING_STATUS_META = Object.freeze({
+  draft: { label: 'Bản nháp', tone: 'neutral', icon: 'fileEdit' },
+  pending_review: { label: 'Chờ duyệt', tone: 'warning', icon: 'clock' },
+  open: { label: 'Đang mở', tone: 'success', icon: 'checkCircle' },
+  sold_out: { label: 'Tạm hết', tone: 'warning', icon: 'pauseCircle' },
+  rejected: { label: 'Bị từ chối', tone: 'danger', icon: 'alertCircle' },
+  hidden: { label: 'Bị ẩn', tone: 'danger', icon: 'eyeOff' },
+  closed: { label: 'Đã đóng', tone: 'neutral', icon: 'archive' },
+})
+
+export const LISTING_REVIEW_ACTION_LABELS = Object.freeze({
+  approve: 'Phê duyệt tin',
+  reject: 'Từ chối tin',
+  hide: 'Ẩn tin',
+  unhide: 'Gỡ ẩn tin',
+})
+
+export function formatAdminVnd(value) {
+  if (value === null || value === undefined || value === '') {
+    return 'Thỏa thuận'
+  }
+  const num = Number(value)
+  if (!Number.isFinite(num)) {
+    return String(value)
+  }
+  return `${new Intl.NumberFormat('vi-VN').format(num)} đ`
 }

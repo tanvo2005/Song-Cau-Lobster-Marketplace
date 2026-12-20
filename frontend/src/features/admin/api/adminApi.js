@@ -34,3 +34,26 @@ export async function downloadPrivateVerificationDocument(downloadUrl) {
     skipForbiddenHandler: true,
   })
 }
+
+export async function fetchAdminSupplyListings({ status = 'pending_review', page = 1, perPage = 20 } = {}) {
+  const params = new URLSearchParams()
+  if (status) {
+    params.set('status', status)
+  }
+  params.set('page', String(page))
+  params.set('per_page', String(perPage))
+
+  return httpClient.get(`/api/v1/admin/supply-listings?${params.toString()}`)
+}
+
+export async function fetchAdminSupplyListingDetail(listingId) {
+  const response = await httpClient.get(`/api/v1/admin/supply-listings/${listingId}`)
+  return response?.data ?? response
+}
+
+export async function moderateAdminSupplyListing(listingId, action, reason = null) {
+  const trimmed = typeof reason === 'string' ? reason.trim() : ''
+  return httpClient.post(`/api/v1/admin/supply-listings/${listingId}/${action}`, {
+    reason: trimmed !== '' ? trimmed : null,
+  })
+}

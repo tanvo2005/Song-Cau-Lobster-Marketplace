@@ -106,6 +106,7 @@ export const DASHBOARD_CONFIG = Object.freeze({
         id: 'admin-moderation',
         title: 'Kiểm duyệt tin đăng',
         description: 'Duyệt, ẩn hoặc từ chối tin nguồn cung để chỉ tin hợp lệ được hiển thị công khai.',
+        to: '/admin/kiem-duyet-tin',
       },
       {
         id: 'admin-users',
