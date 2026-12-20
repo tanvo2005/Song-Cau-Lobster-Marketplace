@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Rfq;
 
+use App\Enums\QuotationSide;
+use App\Enums\QuotationStatus;
+use App\Enums\RfqStatus;
 use App\Enums\RoleCode;
+use App\Models\Quotation;
 use App\Models\Rfq;
 use App\Models\User;
 use App\Support\DecimalQuantity;
+use App\Support\VndMoney;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -92,7 +97,7 @@ final class RfqDetailResource extends JsonResource
             'updated_at' => $rfq->updated_at?->toISOString(),
             'viewer_side' => $viewerSide,
             'turn' => $rfq->resolveEffectiveTurn($now),
-            'agreement' => null,
+            'agreement' => $this->resolveAgreement($rfq),
             'quotations' => $rfq->relationLoaded('quotations')
                 ? QuotationResource::collection($rfq->quotations)->resolve($request)
                 : [],
@@ -122,6 +127,46 @@ final class RfqDetailResource extends JsonResource
                 'max_weight_g' => $sizeGrade->max_weight_g,
             ],
             'counterparty' => $counterparty,
+        ];
+    }
+
+    /**
+     * Suy ra bản chụp điều kiện thỏa thuận trực tiếp từ phiên bản quotation accepted (không lưu bản sao).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function resolveAgreement(Rfq $rfq): ?array
+    {
+        if ($rfq->status !== RfqStatus::Accepted || ! $rfq->relationLoaded('quotations')) {
+            return null;
+        }
+
+        /** @var Quotation|null $accepted */
+        $accepted = $rfq->quotations->first(
+            static fn (Quotation $quotation): bool => $quotation->status === QuotationStatus::Accepted
+        );
+
+        if ($accepted === null) {
+            return null;
+        }
+
+        $normalizedQty = DecimalQuantity::normalize($accepted->quantity_kg);
+        $confirmedBySide = $accepted->proposer_side === QuotationSide::Seller
+            ? QuotationSide::Buyer->value
+            : QuotationSide::Seller->value;
+
+        return [
+            'quotation_id' => $accepted->id,
+            'version_no' => $accepted->version_no,
+            'unit_price' => $accepted->unit_price,
+            'quantity_kg' => $normalizedQty,
+            'estimated_total_vnd' => VndMoney::calculateRoundedTotal($normalizedQty, $accepted->unit_price),
+            'delivery_terms' => $accepted->delivery_terms,
+            'payment_terms' => $accepted->payment_terms,
+            'delivery_date' => $accepted->delivery_date?->format('Y-m-d'),
+            'proposed_by_side' => $accepted->proposer_side->value,
+            'confirmed_by_side' => $confirmedBySide,
+            'confirmed_at' => $accepted->responded_at?->toISOString(),
         ];
     }
 }

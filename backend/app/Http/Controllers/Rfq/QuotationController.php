@@ -11,6 +11,7 @@ use App\Http\Resources\Rfq\RfqDetailResource;
 use App\Models\User;
 use App\Services\Rfq\QuotationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -81,6 +82,27 @@ final class QuotationController
 
         return (new RfqDetailResource($rfq))
             ->additional(['message' => __('rfq.quotation_rejected')])
+            ->response();
+    }
+
+    public function confirm(
+        Request $request,
+        string $quotation,
+        QuotationService $quotationService,
+    ): JsonResponse {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            throw new RuntimeException('Authenticated user is required.');
+        }
+
+        $rfq = $quotationService->confirmQuotation(
+            user: $user,
+            rawQuotationId: $quotation,
+            ipAddress: $request->ip(),
+        );
+
+        return (new RfqDetailResource($rfq))
+            ->additional(['message' => __('rfq.quotation_confirmed')])
             ->response();
     }
 }

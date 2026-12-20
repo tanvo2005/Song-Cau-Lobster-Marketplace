@@ -102,6 +102,8 @@ Route::post('/v1/quotations/{quotation}/counter', [QuotationController::class, '
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-negotiate']);
 Route::post('/v1/quotations/{quotation}/reject', [QuotationController::class, 'reject'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-action']);
+Route::post('/v1/quotations/{quotation}/confirm', [QuotationController::class, 'confirm'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-action']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])

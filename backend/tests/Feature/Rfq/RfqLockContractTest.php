@@ -299,6 +299,59 @@ class RfqLockContractTest extends TestCase
         );
     }
 
+    public function test_confirm_quotation_obeys_global_lock_contract_for_both_sides(): void
+    {
+        $ctx = $this->createFixture();
+        /** @var QuotationService $quotationService */
+        $quotationService = $this->app->make(QuotationService::class);
+
+        // Chiều 1: TRADER confirm V1 của hộ nuôi
+        $rfq1Id = $this->insertRfq('RFQ-20261220-LCK008', $ctx['listing'], $ctx['trader'], RfqStatus::Sent);
+        $v1 = $quotationService->submitInitialQuotation(
+            farmer: $ctx['farmer'],
+            rawRfqId: (string) $rfq1Id,
+            data: new SubmitQuotationData(1450000, '30.000', null, null, null, null),
+            ipAddress: '127.0.0.1',
+        );
+
+        $traderConfirmSql = $this->captureSql(function () use ($quotationService, $ctx, $v1): void {
+            $quotationService->confirmQuotation($ctx['trader'], (string) $v1->id, '127.0.0.1');
+        });
+
+        $this->assertRfqWriteLockContract(
+            capturedSql: $traderConfirmSql,
+            operationName: 'QuotationService::confirmQuotation (TRADER)',
+            expectsSupplyListingLock: true,
+            expectsQuotationPkLock: true,
+        );
+
+        // Chiều 2: FARMER confirm V2 của thương lái
+        $rfq2Id = $this->insertRfq('RFQ-20261220-LCK009', $ctx['listing'], $ctx['trader'], RfqStatus::Sent);
+        $v1b = $quotationService->submitInitialQuotation(
+            farmer: $ctx['farmer'],
+            rawRfqId: (string) $rfq2Id,
+            data: new SubmitQuotationData(1480000, '30.000', null, null, null, null),
+            ipAddress: '127.0.0.1',
+        );
+        $v2b = $quotationService->counterQuotation(
+            user: $ctx['trader'],
+            rawQuotationId: (string) $v1b->id,
+            data: new SubmitQuotationData(1420000, '30.000', null, null, null, null),
+            ipAddress: '127.0.0.1',
+        );
+
+        $farmerConfirmSql = $this->captureSql(function () use ($quotationService, $ctx, $v2b): void {
+            $quotationService->confirmQuotation($ctx['farmer'], (string) $v2b->id, '127.0.0.1');
+        });
+
+        $this->assertRfqWriteLockContract(
+            capturedSql: $farmerConfirmSql,
+            operationName: 'QuotationService::confirmQuotation (FARMER)',
+            expectsSupplyListingLock: true,
+            expectsQuotationPkLock: true,
+        );
+    }
+
     /**
      * @param  callable(): void  $callback
      * @return list<string>

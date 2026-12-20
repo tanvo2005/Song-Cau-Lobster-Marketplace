@@ -25,4 +25,5 @@ enum AuditAction: string
     case QuotationCounter = 'quotation.counter';
     case QuotationReject = 'quotation.reject';
     case QuotationExpire = 'quotation.expire';
+    case QuotationConfirm = 'quotation.confirm';
 }

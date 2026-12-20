@@ -481,6 +481,171 @@ final class QuotationService
         return $this->rfqService->loadDetailForUser($rfq, $user);
     }
 
+    /**
+     * Bên nhận chấp nhận phiên bản báo giá hiện hành để chốt thỏa thuận thương lượng (S4-06a, US18, FR32, BR09, Q1, Q2).
+     * Thứ tự khóa toàn cục ADR-0006 §15: rfqs PK -> supply_listings PK -> quotations PK.
+     * Chỉ kiểm tra tồn kho (Q1a), KHÔNG trừ tồn kho và KHÔNG tạo đơn hàng (để Sprint 5).
+     */
+    public function confirmQuotation(
+        User $user,
+        string $rawQuotationId,
+        ?string $ipAddress = null,
+    ): Rfq {
+        $quotationId = $this->parsePositiveIdOrFail($rawQuotationId);
+
+        // Chỉ đọc cột bất biến rfq_id ngoài transaction để biết dòng rfqs cần khóa mutex đầu tiên
+        $rfqId = Quotation::query()
+            ->whereKey($quotationId)
+            ->value('rfq_id');
+
+        if ($rfqId === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $user->loadMissing('role');
+        $isTrader = $user->hasRole(RoleCode::Trader);
+        $callerSide = $isTrader ? QuotationSide::Buyer : QuotationSide::Seller;
+
+        $farmId = null;
+        if (! $isTrader) {
+            $farmId = Farm::withTrashed()
+                ->where('owner_user_id', $user->id)
+                ->value('id');
+
+            if ($farmId === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+        }
+
+        /** @var Rfq $rfq */
+        $rfq = DB::transaction(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $ipAddress): Rfq {
+            // 1) Khóa dòng rfqs theo PK (mutex)
+            $rfqQuery = Rfq::query()->whereKey((int) $rfqId);
+            if ($isTrader) {
+                $rfqQuery->where('buyer_id', $user->id);
+            } else {
+                $rfqQuery->where('seller_farm_id', (int) $farmId);
+            }
+
+            $rfq = $rfqQuery->lockForUpdate()->first();
+            if ($rfq === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            $now = now();
+
+            // (i) RFQ không còn thương lượng
+            if ($rfq->status !== RfqStatus::Quoted && $rfq->status !== RfqStatus::Responding) {
+                throw new BusinessConflictException(__('rfq.not_in_negotiation'));
+            }
+
+            // 2) Khóa supply_listings theo PK đúng thứ tự khóa toàn cục (chưa ném lỗi v/vi để bảo toàn thứ tự ii..iv)
+            $listing = SupplyListing::query()
+                ->whereKey($rfq->listing_id)
+                ->lockForUpdate()
+                ->first();
+
+            // 3) Khóa bản ghi quotation mục tiêu duy nhất theo khóa chính
+            $target = Quotation::query()
+                ->whereKey($quotationId)
+                ->where('rfq_id', $rfq->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($target === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            // (ii) Bất biến máy trạng thái: chỉ phiên bản mới nhất mới ở trạng thái sent (Q-S4-16)
+            if ($target->status !== QuotationStatus::Sent) {
+                throw new BusinessConflictException(__('rfq.quotation_outdated'));
+            }
+
+            // (iii) Sai lượt / bên gửi không được tự chấp nhận bản của mình (Q2, BR09)
+            $expectedRfqStatus = $callerSide === QuotationSide::Buyer ? RfqStatus::Quoted : RfqStatus::Responding;
+            if ($target->proposer_side === $callerSide || $rfq->status !== $expectedRfqStatus) {
+                throw new BusinessConflictException(__('rfq.not_your_turn'));
+            }
+
+            // (iv) Quá hạn hiệu lực theo RÀNG BUỘC Q-S4-11 (chỉ kiểm quotation.valid_until, KHÔNG kiểm rfqs.expires_at)
+            if ($target->valid_until !== null && $target->valid_until->lte($now)) {
+                throw new BusinessConflictException(__('rfq.quotation_expired_confirm'));
+            }
+
+            // (v) Tin đăng không khả dụng theo Q-S4-5(b) (chỉ chặn hidden/closed/xóa mềm tin hoặc hộ)
+            $farmActive = Farm::query()
+                ->whereKey($rfq->seller_farm_id)
+                ->exists();
+
+            if (
+                $listing === null
+                || ! $farmActive
+                || $listing->status === SupplyListingStatus::Hidden
+                || $listing->status === SupplyListingStatus::Closed
+            ) {
+                throw new BusinessConflictException(__('rfq.listing_unavailable_for_confirm'));
+            }
+
+            // (vi) Kiểm tra tồn kho hiện tại theo Q1(a) — chỉ kiểm tra, KHÔNG trừ tồn kho
+            $targetQty = DecimalQuantity::normalize($target->quantity_kg);
+            $availableQty = DecimalQuantity::normalize($listing->available_quantity_kg);
+            if (DecimalQuantity::compare($targetQty, $availableQty) > 0) {
+                throw new BusinessConflictException(
+                    __('rfq.insufficient_stock_for_confirm', ['available' => $availableQty])
+                );
+            }
+
+            $previousRfqStatus = $rfq->status->value;
+
+            $target->status = QuotationStatus::Accepted;
+            $target->responded_by = $user->id;
+            $target->responded_at = $now;
+            $target->reject_reason = null;
+
+            try {
+                $target->save();
+            } catch (QueryException $exception) {
+                if ($this->isUniqueAcceptedViolation($exception)) {
+                    throw new BusinessConflictException(__('rfq.quotation_outdated'), previous: $exception);
+                }
+
+                throw $exception;
+            }
+
+            // Không đặt closed_by/close_reason/closed_at khi accepted (ADR-0006 §17)
+            $rfq->status = RfqStatus::Accepted;
+            $rfq->save();
+
+            // Audit quotation.confirm ghi đủ 2 user_id (proposed_by & responded_by) + rfq_status cũ/mới; không lưu văn bản tự do
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::QuotationConfirm,
+                entityType: AuditEntityType::Quotation,
+                entityId: $target->id,
+                actorUserId: $user->id,
+                oldValues: [
+                    'status' => QuotationStatus::Sent->value,
+                    'rfq_status' => $previousRfqStatus,
+                ],
+                newValues: [
+                    'rfq_id' => $rfq->id,
+                    'quotation_id' => $target->id,
+                    'version_no' => $target->version_no,
+                    'proposed_by' => $target->proposed_by,
+                    'responded_by' => $user->id,
+                    'unit_price' => $target->unit_price,
+                    'quantity_kg' => $targetQty,
+                    'status' => QuotationStatus::Accepted->value,
+                    'rfq_status' => RfqStatus::Accepted->value,
+                ],
+                ipAddress: $ipAddress,
+            ));
+
+            return $rfq;
+        });
+
+        return $this->rfqService->loadDetailForUser($rfq, $user);
+    }
+
     private function isIdenticalCommercialProposal(Quotation $previous, SubmitQuotationData $candidate): bool
     {
         $prevDeliveryTerms = $this->normalizeOptionalText($previous->delivery_terms);
@@ -531,5 +696,16 @@ final class QuotationService
         return $sqlState === '23000'
             && $driverCode === self::MYSQL_DUPLICATE_KEY_CODE
             && (str_contains($message, 'uq_quote_version') || str_contains($message, 'version_no'));
+    }
+
+    private function isUniqueAcceptedViolation(QueryException $exception): bool
+    {
+        $sqlState = $exception->errorInfo[0] ?? null;
+        $driverCode = isset($exception->errorInfo[1]) ? (int) $exception->errorInfo[1] : null;
+        $message = strtolower($exception->getMessage());
+
+        return $sqlState === '23000'
+            && $driverCode === self::MYSQL_DUPLICATE_KEY_CODE
+            && (str_contains($message, 'uq_quote_one_accepted') || str_contains($message, 'accepted_rfq_id'));
     }
 }
