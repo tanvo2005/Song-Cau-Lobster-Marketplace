@@ -17,3 +17,7 @@
 
 - `GET /api/v1/admin/orders`: lọc độc lập `order_status`, `payment_status`, `settlement_status`, `code`, `date_from`, `date_to`, phân trang `1..100` (mặc định `20`). **Không ghi audit** khi xem danh sách. Không N+1 (`preventLazyLoading`).
 - `GET /api/v1/admin/orders/{order}`: trả `AdminOrderDetailResource` riêng không lộ SĐT/email/địa chỉ/tọa độ bè/ID người dùng nội bộ (gồm 3 trục trạng thái, `settlement`, `payments`, `events`). Ghi 1 bản ghi `audit_logs` `order.admin.view` chỉ lưu `order_id` & `admin_id`. ID sai/không tồn tại trả `404`. Admin gọi các endpoint ghi đơn hàng tiếp tục nhận `403`.
+
+## 4. Thống kê KPI Admin (`S6-04`) — Quyền `ADMIN`
+
+- `GET /api/v1/admin/stats`: tổng hợp số liệu thực tế từ CSDL (không số giả): `users` (`total`, `locked`, `by_role`), `farms` (`total`, `verified`, `pending_verification`, `pending_requests`), `supply_listings` (`total`, `open`, `pending_review`, `sold_out`), `rfqs` (`total`, `active`, `accepted`), `orders` (`total`, `active`, `completed`, `cancelled`, `total_confirmed_payment_vnd`), `purchase_requests` (`total`, `new`).

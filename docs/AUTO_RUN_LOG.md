@@ -212,3 +212,6 @@
 ### S6-03 — API Admin theo dõi Đơn hàng chỉ đọc (`d404534`, `96f5794`)
 - TDD RED (`404`) → GREEN (`AdminOrderApiTest` 1/1, 41 assertions), Pint 0, Larastan level 6 (238 file) 0 lỗi.
 - Mở rộng giám sát chỉ đọc theo `ADR-0008` §1.3 (không đụng RFQ đã xong ở `S4-A1`), 0 PII, 0 N+1, audit `order.admin.view` chỉ ở detail.
+
+### S6-04 — API Admin thống kê KPI (`450e21c`, `691469a`)
+- TDD RED (`404`) → GREEN (`AdminStatsApiTest` 1/1, 21 assertions), Pint 0, Larastan level 6 (240 file) 0 lỗi.
