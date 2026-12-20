@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AdminCatalogController;
 use App\Http\Controllers\Admin\AdminOrderController;
+use App\Http\Controllers\Admin\AdminStatsController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -154,6 +155,8 @@ Route::get('/v1/orders/{order}/events', [OrderController::class, 'events'])
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])
     ->group(function (): void {
+        Route::get('/stats', [AdminStatsController::class, 'show'])->middleware('throttle:rfq-read');
+
         Route::get('/verification-requests', [AdminVerificationController::class, 'index']);
         Route::get('/verification-requests/{verificationRequest}', [AdminVerificationController::class, 'show']);
         Route::post('/verification-requests/{verificationRequest}/approve', [AdminVerificationController::class, 'approve']);
