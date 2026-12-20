@@ -9,6 +9,7 @@ use App\Http\Requests\Rfq\ListRfqsRequest;
 use App\Http\Requests\Rfq\RejectRfqOrQuotationRequest;
 use App\Http\Requests\Rfq\StoreRfqRequest;
 use App\Http\Resources\Rfq\RfqDetailResource;
+use App\Http\Resources\Rfq\RfqPartnerContactResource;
 use App\Http\Resources\Rfq\RfqResource;
 use App\Http\Resources\Rfq\RfqSummaryResource;
 use App\Models\Rfq;
@@ -51,6 +52,22 @@ final class RfqController
         Gate::forUser($user)->authorize('view', $found);
 
         return new RfqDetailResource($found);
+    }
+
+    public function contact(Request $request, string $rfq, RfqService $rfqService): RfqPartnerContactResource
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            throw new RuntimeException('Authenticated user is required.');
+        }
+
+        Gate::forUser($user)->authorize('viewAny', Rfq::class);
+
+        $found = $rfqService->viewPartnerContact($user, $rfq, $request->ip());
+
+        Gate::forUser($user)->authorize('view', $found);
+
+        return new RfqPartnerContactResource($found);
     }
 
     public function store(StoreRfqRequest $request, RfqService $rfqService): JsonResponse

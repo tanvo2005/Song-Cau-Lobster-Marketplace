@@ -124,6 +124,81 @@ final class RfqService
     }
 
     /**
+     * Xem thông tin liên hệ đối tác (họ tên + SĐT) sau khi RFQ đã accepted (S4-06b, BR23, Q-S4-7).
+     * Người ngoài cuộc/ID sai trả 404; RFQ chưa accepted trả 409; mỗi lần xem thành công ghi 1 audit log (không lưu SĐT).
+     */
+    public function viewPartnerContact(User $user, string $rawRfqId, ?string $ipAddress = null): Rfq
+    {
+        $rfqId = $this->parsePositiveIdOrFail($rawRfqId);
+        $user->loadMissing('role');
+
+        if ($user->hasRole(RoleCode::Trader)) {
+            $rfq = Rfq::query()
+                ->whereKey($rfqId)
+                ->where('buyer_id', $user->id)
+                ->with([
+                    'sellerFarm' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with([
+                            'owner' => static function (BelongsTo $ownerRelation): void {
+                                $ownerRelation->withTrashed();
+                            },
+                        ]);
+                    },
+                ])
+                ->first();
+
+            $viewerSide = 'buyer';
+            $targetSide = 'seller';
+        } elseif ($user->hasRole(RoleCode::Farmer)) {
+            $farmId = Farm::withTrashed()
+                ->where('owner_user_id', $user->id)
+                ->value('id');
+
+            if ($farmId === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            $rfq = Rfq::query()
+                ->whereKey($rfqId)
+                ->where('seller_farm_id', (int) $farmId)
+                ->with([
+                    'buyer' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with('traderProfile');
+                    },
+                ])
+                ->first();
+
+            $viewerSide = 'seller';
+            $targetSide = 'buyer';
+        } else {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        if ($rfq === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        if ($rfq->status !== RfqStatus::Accepted) {
+            throw new BusinessConflictException(__('rfq.contact_requires_accepted'));
+        }
+
+        // Q-S4-7: ghi 1 bản ghi audit mỗi lần xem liên hệ; TUYỆT ĐỐI không lưu SĐT hay PII trong audit
+        $this->auditLogService->record(new AuditLogEntry(
+            action: AuditAction::RfqContactView,
+            entityType: AuditEntityType::Rfq,
+            entityId: $rfq->id,
+            actorUserId: $user->id,
+            newValues: [
+                'viewer_side' => $viewerSide,
+                'target_side' => $targetSide,
+            ],
+            ipAddress: $ipAddress,
+        ));
+
+        return $rfq;
+    }
+
+    /**
      * Nạp đầy đủ quan hệ chi tiết cho RfqDetailResource (chống N+1 và giữ lịch sử khi listing/farm/user xóa mềm).
      */
     public function loadDetailForUser(Rfq $rfq, User $user): Rfq

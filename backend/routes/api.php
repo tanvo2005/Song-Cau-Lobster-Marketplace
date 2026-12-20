@@ -89,6 +89,8 @@ Route::get('/v1/rfqs', [RfqController::class, 'index'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-read']);
 Route::get('/v1/rfqs/{rfq}', [RfqController::class, 'show'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-read']);
+Route::get('/v1/rfqs/{rfq}/contact', [RfqController::class, 'contact'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-read']);
 
 Route::post('/v1/rfqs', [RfqController::class, 'store'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER', 'throttle:rfq-create']);

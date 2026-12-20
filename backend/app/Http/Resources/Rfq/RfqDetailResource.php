@@ -97,6 +97,7 @@ final class RfqDetailResource extends JsonResource
             'updated_at' => $rfq->updated_at?->toISOString(),
             'viewer_side' => $viewerSide,
             'turn' => $rfq->resolveEffectiveTurn($now),
+            'can_view_contact' => $rfq->status === RfqStatus::Accepted,
             'agreement' => $this->resolveAgreement($rfq),
             'quotations' => $rfq->relationLoaded('quotations')
                 ? QuotationResource::collection($rfq->quotations)->resolve($request)
