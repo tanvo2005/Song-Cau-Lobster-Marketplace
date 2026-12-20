@@ -112,3 +112,10 @@
 - **Nội dung:** `AdminWorkspaceLayout`, `adminApi.js`, `adminConstants.js`, `admin.css`, `AdminVerificationQueuePage` (`/admin/xac-minh`, tải tài liệu riêng tư qua Blob URL + `revokeObjectURL`, duyệt/từ chối validate lý do 5–500 ký tự).
 - **Kiểm chứng:** Vitest TDD RED → GREEN 4/4 (`AdminVerificationQueuePage.test.jsx`), ESLint `0`, Vite build sạch, `npx impeccable detect src/` `0` cảnh báo (127 file).
 - **Bước kế tiếp:** `S2-14b` (UI Admin kiểm duyệt tin đăng `/admin/kiem-duyet-tin`).
+
+---
+
+## Lát `S2-14b` — Xong (2026-12-20)
+- **Nội dung:** `AdminListingModerationPage` (`/admin/kiem-duyet-tin`, tabs trạng thái mặc định `pending_review`, chi tiết kèm lịch sử `listing_reviews`, hành động Duyệt/Từ chối/Ẩn/Gỡ ẩn đúng máy trạng thái `S2-10` có validate lý do 5–500 ký tự).
+- **Kiểm chứng:** Vitest TDD RED → GREEN 3/3 (`AdminListingModerationPage.test.jsx`), ESLint `0`, Vite build sạch, `npx impeccable detect src/` `0` cảnh báo.
+- **Bước kế tiếp:** `S4-A2` (UI Admin `/admin/giao-dich` tab "Yêu cầu báo giá" chỉ đọc).
