@@ -98,6 +98,7 @@ final class RfqDetailResource extends JsonResource
             'viewer_side' => $viewerSide,
             'turn' => $rfq->resolveEffectiveTurn($now),
             'can_view_contact' => $rfq->status === RfqStatus::Accepted,
+            'order_id' => $rfq->relationLoaded('order') ? $rfq->order?->id : null,
             'agreement' => $this->resolveAgreement($rfq),
             'quotations' => $rfq->relationLoaded('quotations')
                 ? QuotationResource::collection($rfq->quotations)->resolve($request)

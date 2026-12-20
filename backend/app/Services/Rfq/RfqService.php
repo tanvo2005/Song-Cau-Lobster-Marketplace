@@ -114,7 +114,7 @@ final class RfqService
         }
 
         $rfq = $query
-            ->with(['quotations.proposer'])
+            ->with(['quotations.proposer', 'order:id,rfq_id'])
             ->whereKey($validatedId)
             ->first();
         if ($rfq === null) {

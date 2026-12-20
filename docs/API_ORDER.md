@@ -20,3 +20,13 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
   - Trạng thái khởi tạo: `order_status = pending_confirmation`, `payment_status = unpaid`, `settlement_status = not_started`, `row_version = 1`.
   - Ghi đồng thời `order_events` (`order.created`) và `audit_logs` (`order.create`).
 - **Response `201 Created`:** `{ "message": "...", "data": OrderResource }`
+
+## `S5-02` — Danh sách, Chi tiết & Chuyển trạng thái Đơn hàng
+- `GET /api/v1/orders` (`TRADER`/`FARMER`, `throttle:order-read`): lọc độc lập `order_status`, `payment_status`, `settlement_status`, phân trang `per_page 1..100` (mặc định 20), sắp xếp `created_at DESC, id DESC`, eager-load chống N+1.
+- `GET /api/v1/orders/{order}` (`TRADER`/`FARMER`, `throttle:order-read`): người ngoài cuộc/ID sai trả `404` JSON tiếng Việt.
+- `POST /api/v1/orders/{order}/confirm` (`FARMER`): `pending_confirmation → confirmed`.
+- `POST /api/v1/orders/{order}/start` (`FARMER`): `confirmed → in_progress`.
+- `POST /api/v1/orders/{order}/deliver` (`TRADER`/`FARMER`): `in_progress → delivered`.
+- `POST /api/v1/orders/{order}/complete` (`TRADER`/`FARMER`): `delivered → completed` (bắt buộc `settlement_status = confirmed` theo `BR22`, độc lập với `payment_status` theo `BR20`).
+- `POST /api/v1/orders/{order}/cancel` (`TRADER`/`FARMER`, bắt buộc `reason` 5–500 ký tự): hủy ở `pending_confirmation`/`confirmed`/`in_progress` (hủy ở `pending_confirmation` không phạt), khóa PK `orders` → `supply_listings`, hoàn lại `agreed_quantity_kg` vào `available_quantity_kg` và tự mở lại `sold_out → open` nếu tin chưa bị xóa mềm. Sau `delivered` trả `409`.
+- Bổ sung trường tùy chọn `order_id` vào `RfqDetailResource` để giao diện RFQ liên kết trực tiếp tới đơn hàng đã tạo.

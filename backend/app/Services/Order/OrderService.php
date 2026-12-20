@@ -27,7 +27,10 @@ use App\Models\User;
 use App\Services\Audit\AuditLogService;
 use App\Support\DecimalQuantity;
 use App\Support\TransactionRunner;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 
 final class OrderService
@@ -40,10 +43,78 @@ final class OrderService
 
     private const MYSQL_DUPLICATE_KEY_CODE = 1062;
 
+    /**
+     * @var list<string>
+     */
+    public const DETAIL_RELATIONS = [
+        'rfq:id,code',
+        'listing.area',
+        'species',
+        'sizeGrade',
+        'sellerFarm',
+        'buyer.traderProfile',
+    ];
+
     public function __construct(
         private readonly AuditLogService $auditLogService,
         private readonly TransactionRunner $transactionRunner,
     ) {}
+
+    /**
+     * @param  array{order_status: ?string, payment_status: ?string, settlement_status: ?string, per_page: int}  $filters
+     * @return LengthAwarePaginator<int, Order>
+     */
+    public function listForUser(User $user, array $filters): LengthAwarePaginator
+    {
+        $query = $this->scopedReadQueryForUser($user);
+
+        if ($query === null) {
+            return new LengthAwarePaginator(
+                items: [],
+                total: 0,
+                perPage: $filters['per_page'],
+                currentPage: Paginator::resolveCurrentPage(),
+                options: ['path' => Paginator::resolveCurrentPath()],
+            );
+        }
+
+        if ($filters['order_status'] !== null) {
+            $query->where('order_status', $filters['order_status']);
+        }
+        if ($filters['payment_status'] !== null) {
+            $query->where('payment_status', $filters['payment_status']);
+        }
+        if ($filters['settlement_status'] !== null) {
+            $query->where('settlement_status', $filters['settlement_status']);
+        }
+
+        return $query
+            ->with(self::DETAIL_RELATIONS)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($filters['per_page']);
+    }
+
+    public function findForUserOrFail(User $user, string $rawOrderId): Order
+    {
+        $orderId = $this->parsePositiveIdOrFail($rawOrderId);
+        $query = $this->scopedReadQueryForUser($user);
+
+        if ($query === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $order = $query
+            ->with(self::DETAIL_RELATIONS)
+            ->whereKey($orderId)
+            ->first();
+
+        if (! $order instanceof Order) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        return $order;
+    }
 
     /**
      * Tạo đơn hàng từ thỏa thuận đã chốt (S5-01, ADR-0007).
@@ -55,16 +126,7 @@ final class OrderService
      */
     public function createFromRfq(User $actor, int $rfqId, ?string $ipAddress = null): Order
     {
-        $sellerFarmId = null;
-        if ($actor->hasRole(RoleCode::Farmer)) {
-            $sellerFarmId = Farm::query()
-                ->where('owner_user_id', $actor->id)
-                ->value('id');
-
-            if ($sellerFarmId === null) {
-                throw new ResourceNotFoundException;
-            }
-        }
+        $sellerFarmId = $this->resolveFarmerFarmIdOrFail($actor);
 
         /** @var Order $created */
         $created = $this->transactionRunner->run(function () use ($actor, $rfqId, $sellerFarmId, $ipAddress): Order {
@@ -82,7 +144,6 @@ final class OrderService
                 throw new BusinessConflictException((string) __('order.rfq_not_accepted'));
             }
 
-            // Đọc thường ID báo giá accepted dưới mutex rfqs PK (trước khi khóa PK quotations sau supply_listings)
             $acceptedQuotationId = Quotation::query()
                 ->where('rfq_id', $rfq->id)
                 ->where('status', QuotationStatus::Accepted->value)
@@ -122,7 +183,6 @@ final class OrderService
                 throw new BusinessConflictException((string) __('order.rfq_not_accepted'));
             }
 
-            // Chặn tạo đơn trùng (kết hợp chốt chặn DB uq_orders_quotation)
             $alreadyExists = Order::query()
                 ->where('quotation_id', $quotation->id)
                 ->exists();
@@ -131,7 +191,6 @@ final class OrderService
                 throw new BusinessConflictException((string) __('order.already_created'));
             }
 
-            // Kiểm tra và trừ tồn kho theo Q1 (ADR-0006 §21: thiếu hàng trả 409, giữ nguyên RFQ accepted)
             $availableKg = DecimalQuantity::normalize($listing->available_quantity_kg);
             $agreedKg = DecimalQuantity::normalize($quotation->quantity_kg);
 
@@ -192,14 +251,291 @@ final class OrderService
             return $order;
         }, 'order.create');
 
-        return $created->load([
-            'rfq:id,code',
-            'listing.area',
-            'species',
-            'sizeGrade',
-            'sellerFarm',
-            'buyer.traderProfile',
-        ]);
+        return $created->load(self::DETAIL_RELATIONS);
+    }
+
+    public function confirmOrder(User $actor, string $rawOrderId, ?string $ipAddress = null): Order
+    {
+        return $this->transitionOrderStatus(
+            actor: $actor,
+            rawOrderId: $rawOrderId,
+            expectedFrom: OrderStatus::PendingConfirmation,
+            targetTo: OrderStatus::Confirmed,
+            eventType: 'order.confirmed',
+            auditAction: AuditAction::OrderConfirm,
+            operation: 'order.confirm',
+            ipAddress: $ipAddress,
+        );
+    }
+
+    public function startOrder(User $actor, string $rawOrderId, ?string $ipAddress = null): Order
+    {
+        return $this->transitionOrderStatus(
+            actor: $actor,
+            rawOrderId: $rawOrderId,
+            expectedFrom: OrderStatus::Confirmed,
+            targetTo: OrderStatus::InProgress,
+            eventType: 'order.started',
+            auditAction: AuditAction::OrderStart,
+            operation: 'order.start',
+            ipAddress: $ipAddress,
+        );
+    }
+
+    public function deliverOrder(User $actor, string $rawOrderId, ?string $ipAddress = null): Order
+    {
+        return $this->transitionOrderStatus(
+            actor: $actor,
+            rawOrderId: $rawOrderId,
+            expectedFrom: OrderStatus::InProgress,
+            targetTo: OrderStatus::Delivered,
+            eventType: 'order.delivered',
+            auditAction: AuditAction::OrderDeliver,
+            operation: 'order.deliver',
+            ipAddress: $ipAddress,
+        );
+    }
+
+    public function completeOrder(User $actor, string $rawOrderId, ?string $ipAddress = null): Order
+    {
+        return $this->transitionOrderStatus(
+            actor: $actor,
+            rawOrderId: $rawOrderId,
+            expectedFrom: OrderStatus::Delivered,
+            targetTo: OrderStatus::Completed,
+            eventType: 'order.completed',
+            auditAction: AuditAction::OrderComplete,
+            operation: 'order.complete',
+            ipAddress: $ipAddress,
+            requireSettlementConfirmed: true,
+        );
+    }
+
+    /**
+     * Hủy đơn trước trạng thái delivered (S5-02, ADR-0007):
+     * Khóa PK: orders PK -> supply_listings PK, hoàn lại agreed_quantity_kg.
+     */
+    public function cancelOrder(User $actor, string $rawOrderId, string $reason, ?string $ipAddress = null): Order
+    {
+        $orderId = $this->parsePositiveIdOrFail($rawOrderId);
+        $sellerFarmId = $this->resolveFarmerFarmIdOrFail($actor);
+
+        /** @var Order $updated */
+        $updated = $this->transactionRunner->run(function () use ($actor, $orderId, $sellerFarmId, $reason, $ipAddress): Order {
+            // 1. Khóa orders PK
+            $order = $this->lockOwnedOrderOrFail($actor, $orderId, $sellerFarmId);
+
+            if (! $order->order_status->isCancellable()) {
+                throw new BusinessConflictException((string) __('order.cannot_cancel_after_delivery'));
+            }
+
+            $fromStatus = $order->order_status->value;
+            $penaltyFree = $order->order_status === OrderStatus::PendingConfirmation;
+
+            // 2. Khóa supply_listings PK để hoàn tồn kho (Q1)
+            $listing = SupplyListing::withTrashed()
+                ->whereKey($order->listing_id)
+                ->lockForUpdate()
+                ->first();
+
+            $restoredKg = null;
+            if ($listing instanceof SupplyListing) {
+                $newAvailable = DecimalQuantity::add(
+                    DecimalQuantity::normalize($listing->available_quantity_kg),
+                    DecimalQuantity::normalize($order->agreed_quantity_kg),
+                );
+                $listing->available_quantity_kg = $newAvailable;
+                if (! $listing->trashed() && $listing->status === SupplyListingStatus::SoldOut) {
+                    $listing->status = SupplyListingStatus::Open;
+                }
+                $listing->save();
+                $restoredKg = $newAvailable;
+            }
+
+            $order->order_status = OrderStatus::Cancelled;
+            $order->cancelled_by = $actor->id;
+            $order->cancel_reason = $reason;
+            $order->cancelled_at = Carbon::now();
+            $order->row_version = $order->row_version + 1;
+            $order->save();
+
+            $this->recordOrderEvent(
+                order: $order,
+                dimension: OrderEventDimension::Order,
+                eventType: 'order.cancelled',
+                fromStatus: $fromStatus,
+                toStatus: OrderStatus::Cancelled->value,
+                actorUserId: $actor->id,
+                payload: [
+                    'penalty_free' => $penaltyFree,
+                    'restored_quantity_kg' => DecimalQuantity::normalize($order->agreed_quantity_kg),
+                    'listing_available_after_kg' => $restoredKg,
+                ],
+                note: $reason,
+            );
+
+            $this->auditLogService->record(new AuditLogEntry(
+                action: AuditAction::OrderCancel,
+                entityType: AuditEntityType::Order,
+                entityId: $order->id,
+                actorUserId: $actor->id,
+                oldValues: ['order_status' => $fromStatus],
+                newValues: ['order_status' => OrderStatus::Cancelled->value, 'penalty_free' => $penaltyFree],
+                ipAddress: $ipAddress,
+            ));
+
+            return $order;
+        }, 'order.cancel');
+
+        return $updated->load(self::DETAIL_RELATIONS);
+    }
+
+    private function transitionOrderStatus(
+        User $actor,
+        string $rawOrderId,
+        OrderStatus $expectedFrom,
+        OrderStatus $targetTo,
+        string $eventType,
+        AuditAction $auditAction,
+        string $operation,
+        ?string $ipAddress,
+        bool $requireSettlementConfirmed = false,
+    ): Order {
+        $orderId = $this->parsePositiveIdOrFail($rawOrderId);
+        $sellerFarmId = $this->resolveFarmerFarmIdOrFail($actor);
+
+        /** @var Order $updated */
+        $updated = $this->transactionRunner->run(function () use (
+            $actor,
+            $orderId,
+            $sellerFarmId,
+            $expectedFrom,
+            $targetTo,
+            $eventType,
+            $auditAction,
+            $ipAddress,
+            $requireSettlementConfirmed,
+        ): Order {
+            $order = $this->lockOwnedOrderOrFail($actor, $orderId, $sellerFarmId);
+
+            if ($order->order_status !== $expectedFrom) {
+                throw new BusinessConflictException((string) __('order.invalid_transition'));
+            }
+
+            if ($requireSettlementConfirmed && $order->settlement_status !== SettlementStatus::Confirmed) {
+                throw new BusinessConflictException((string) __('order.settlement_required_to_complete'));
+            }
+
+            $fromStatus = $order->order_status->value;
+            $order->order_status = $targetTo;
+            if ($targetTo === OrderStatus::Completed) {
+                $order->completed_at = Carbon::now();
+            }
+            $order->row_version = $order->row_version + 1;
+            $order->save();
+
+            $this->recordOrderEvent(
+                order: $order,
+                dimension: OrderEventDimension::Order,
+                eventType: $eventType,
+                fromStatus: $fromStatus,
+                toStatus: $targetTo->value,
+                actorUserId: $actor->id,
+                payload: ['row_version' => $order->row_version],
+                note: null,
+            );
+
+            $this->auditLogService->record(new AuditLogEntry(
+                action: $auditAction,
+                entityType: AuditEntityType::Order,
+                entityId: $order->id,
+                actorUserId: $actor->id,
+                oldValues: ['order_status' => $fromStatus],
+                newValues: ['order_status' => $targetTo->value],
+                ipAddress: $ipAddress,
+            ));
+
+            return $order;
+        }, $operation);
+
+        return $updated->load(self::DETAIL_RELATIONS);
+    }
+
+    public function parsePositiveIdOrFail(string $rawId): int
+    {
+        if (preg_match('/^[1-9]\d*$/', $rawId) !== 1) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        $validated = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($validated === false) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        return (int) $validated;
+    }
+
+    public function resolveFarmerFarmIdOrFail(User $actor): ?int
+    {
+        if (! $actor->hasRole(RoleCode::Farmer)) {
+            return null;
+        }
+
+        $farmId = Farm::withTrashed()
+            ->where('owner_user_id', $actor->id)
+            ->value('id');
+
+        if ($farmId === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        return (int) $farmId;
+    }
+
+    public function lockOwnedOrderOrFail(User $actor, int $orderId, ?int $sellerFarmId): Order
+    {
+        $order = Order::query()
+            ->whereKey($orderId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $order instanceof Order) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        if ($actor->hasRole(RoleCode::Trader) && $order->buyer_id === $actor->id) {
+            return $order;
+        }
+
+        if ($actor->hasRole(RoleCode::Farmer) && $sellerFarmId !== null && $order->seller_farm_id === $sellerFarmId) {
+            return $order;
+        }
+
+        throw new ResourceNotFoundException((string) __('validation.not_found'));
+    }
+
+    /**
+     * @return Builder<Order>|null
+     */
+    private function scopedReadQueryForUser(User $user): ?Builder
+    {
+        if ($user->hasRole(RoleCode::Trader)) {
+            return Order::query()->where('buyer_id', $user->id);
+        }
+
+        if ($user->hasRole(RoleCode::Farmer)) {
+            $farmId = Farm::withTrashed()
+                ->where('owner_user_id', $user->id)
+                ->value('id');
+
+            if ($farmId === null) {
+                return null;
+            }
+
+            return Order::query()->where('seller_farm_id', (int) $farmId);
+        }
+
+        return null;
     }
 
     private function actorOwnsRfq(User $actor, Rfq $rfq, ?int $sellerFarmId): bool

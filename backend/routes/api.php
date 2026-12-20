@@ -109,7 +109,21 @@ Route::post('/v1/quotations/{quotation}/reject', [QuotationController::class, 'r
 Route::post('/v1/quotations/{quotation}/confirm', [QuotationController::class, 'confirm'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-action']);
 
+Route::get('/v1/orders', [OrderController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::get('/v1/orders/{order}', [OrderController::class, 'show'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
 Route::post('/v1/orders', [OrderController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/confirm', [OrderController::class, 'confirm'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/start', [OrderController::class, 'start'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/deliver', [OrderController::class, 'deliver'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/complete', [OrderController::class, 'complete'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/cancel', [OrderController::class, 'cancel'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 
 Route::prefix('v1/admin')
