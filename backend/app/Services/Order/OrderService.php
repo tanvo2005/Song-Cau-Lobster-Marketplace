@@ -54,6 +54,7 @@ final class OrderService
         'sellerFarm',
         'buyer.traderProfile',
         'settlement.recorder:id,full_name',
+        'settlement.confirmations.user:id,full_name',
     ];
 
     public function __construct(

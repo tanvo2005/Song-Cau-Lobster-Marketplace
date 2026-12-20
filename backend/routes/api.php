@@ -130,6 +130,12 @@ Route::get('/v1/orders/{order}/settlement', [OrderSettlementController::class, '
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
 Route::put('/v1/orders/{order}/settlement', [OrderSettlementController::class, 'upsert'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/settlement/confirm', [OrderSettlementController::class, 'confirm'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/settlement/dispute', [OrderSettlementController::class, 'dispute'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::get('/v1/orders/{order}/settlement/revisions', [OrderSettlementController::class, 'revisions'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])

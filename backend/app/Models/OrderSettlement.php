@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -60,5 +61,15 @@ final class OrderSettlement extends Model
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
+    }
+
+    /**
+     * @return HasMany<SettlementConfirmation, $this>
+     */
+    public function confirmations(): HasMany
+    {
+        return $this->hasMany(SettlementConfirmation::class, 'settlement_id')
+            ->orderBy('revision_no')
+            ->orderBy('id');
     }
 }
