@@ -10,7 +10,9 @@ use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
+use App\Http\Controllers\Order\OrderController;
 use App\Http\Controllers\Raft\RaftController;
+use App\Http\Controllers\Rfq\AdminRfqController;
 use App\Http\Controllers\Rfq\QuotationController;
 use App\Http\Controllers\Rfq\RfqController;
 use App\Http\Controllers\Supply\AdminSupplyListingController;
@@ -89,6 +91,8 @@ Route::get('/v1/rfqs', [RfqController::class, 'index'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-read']);
 Route::get('/v1/rfqs/{rfq}', [RfqController::class, 'show'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-read']);
+Route::get('/v1/rfqs/{rfq}/contact', [RfqController::class, 'contact'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-read']);
 
 Route::post('/v1/rfqs', [RfqController::class, 'store'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER', 'throttle:rfq-create']);
@@ -105,6 +109,23 @@ Route::post('/v1/quotations/{quotation}/reject', [QuotationController::class, 'r
 Route::post('/v1/quotations/{quotation}/confirm', [QuotationController::class, 'confirm'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:rfq-action']);
 
+Route::get('/v1/orders', [OrderController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::get('/v1/orders/{order}', [OrderController::class, 'show'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::post('/v1/orders', [OrderController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/confirm', [OrderController::class, 'confirm'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/start', [OrderController::class, 'start'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/deliver', [OrderController::class, 'deliver'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/complete', [OrderController::class, 'complete'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/cancel', [OrderController::class, 'cancel'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])
     ->group(function (): void {
@@ -119,4 +140,7 @@ Route::prefix('v1/admin')
         Route::post('/supply-listings/{listing}/reject', [AdminSupplyListingController::class, 'reject']);
         Route::post('/supply-listings/{listing}/hide', [AdminSupplyListingController::class, 'hide']);
         Route::post('/supply-listings/{listing}/unhide', [AdminSupplyListingController::class, 'unhide']);
+
+        Route::get('/rfqs', [AdminRfqController::class, 'index'])->middleware('throttle:rfq-read');
+        Route::get('/rfqs/{rfq}', [AdminRfqController::class, 'show'])->middleware('throttle:rfq-read');
     });

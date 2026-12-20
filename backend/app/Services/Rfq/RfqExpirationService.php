@@ -13,8 +13,9 @@ use App\Enums\RfqStatus;
 use App\Models\Quotation;
 use App\Models\Rfq;
 use App\Services\Audit\AuditLogService;
+use App\Support\TransactionRunner;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -35,8 +36,11 @@ final class RfqExpirationService
 
     public const TRIGGER_SCHEDULE = 'schedule';
 
+    public const CONSECUTIVE_FAILURES_CACHE_KEY = 'rfq:expire-stale:consecutive_failures';
+
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly TransactionRunner $transactionRunner,
     ) {}
 
     public function expireStale(string $trigger = self::TRIGGER_COMMAND): ExpireStaleRfqsResult
@@ -112,12 +116,44 @@ final class RfqExpirationService
                 }
             }, 'id');
 
-        return new ExpireStaleRfqsResult(
+        $result = new ExpireStaleRfqsResult(
             expiredRfqs: $expiredRfqs,
             expiredQuotations: $expiredQuotations,
             skipped: $skipped,
             failed: $failed,
         );
+
+        $this->recordCronHealth($result, $normalizedTrigger);
+
+        return $result;
+    }
+
+    /**
+     * Giám sát cron lỗi lặp lại (S4-H): đếm số lượt lỗi liên tiếp trong Cache, cảnh báo critical khi vượt ngưỡng,
+     * và reset về 0 khi có lượt chạy sạch.
+     */
+    private function recordCronHealth(ExpireStaleRfqsResult $result, string $trigger): void
+    {
+        $threshold = max(1, (int) config('rfq.expire_failure_alert_threshold', 3));
+
+        if ($result->failed === 0) {
+            Cache::put(self::CONSECUTIVE_FAILURES_CACHE_KEY, 0, now()->addDay());
+
+            return;
+        }
+
+        $previous = (int) Cache::get(self::CONSECUTIVE_FAILURES_CACHE_KEY, 0);
+        $consecutive = $previous + 1;
+        Cache::put(self::CONSECUTIVE_FAILURES_CACHE_KEY, $consecutive, now()->addDay());
+
+        if ($consecutive >= $threshold) {
+            Log::critical('rfq:expire-stale failed consecutively and reached alert threshold.', [
+                'trigger' => $trigger,
+                'failed' => $result->failed,
+                'consecutive_failures' => $consecutive,
+                'threshold' => $threshold,
+            ]);
+        }
     }
 
     /**
@@ -129,7 +165,7 @@ final class RfqExpirationService
         $normalizedTrigger = $this->normalizeTrigger($trigger);
 
         /** @var bool $expired */
-        $expired = DB::transaction(function () use ($rfqId, $normalizedTrigger): bool {
+        $expired = $this->transactionRunner->run(function () use ($rfqId, $normalizedTrigger): bool {
             $rfq = Rfq::query()
                 ->whereKey($rfqId)
                 ->lockForUpdate()
@@ -168,7 +204,7 @@ final class RfqExpirationService
             ));
 
             return true;
-        });
+        }, 'rfq.expire_sent');
 
         return $expired;
     }
@@ -183,7 +219,7 @@ final class RfqExpirationService
         $normalizedTrigger = $this->normalizeTrigger($trigger);
 
         /** @var bool $expired */
-        $expired = DB::transaction(function () use ($rfqId, $quotationId, $normalizedTrigger): bool {
+        $expired = $this->transactionRunner->run(function () use ($rfqId, $quotationId, $normalizedTrigger): bool {
             $rfq = Rfq::query()
                 ->whereKey($rfqId)
                 ->lockForUpdate()
@@ -261,7 +297,7 @@ final class RfqExpirationService
             ));
 
             return true;
-        });
+        }, 'rfq.expire_negotiating');
 
         return $expired;
     }

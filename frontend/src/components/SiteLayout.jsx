@@ -15,9 +15,14 @@ const pageTitles = {
   '/ho-nuoi/xac-minh': 'Xác minh hộ nuôi | SC-Lobster',
   '/ho-nuoi/nguon-cung': 'Tin đăng nguồn cung | SC-Lobster',
   '/ho-nuoi/nguon-cung/tao-moi': 'Tạo tin nguồn cung | SC-Lobster',
+  '/ho-nuoi/rfq': 'Hộp yêu cầu báo giá (RFQ) | SC-Lobster',
   '/thuong-lai': 'Khu vực Thương lái | SC-Lobster',
+  '/thuong-lai/rfq': 'Yêu cầu báo giá (RFQ) | SC-Lobster',
   '/khach-hang': 'Khu vực Khách hàng | SC-Lobster',
   '/quan-tri': 'Khu vực Quản trị | SC-Lobster',
+  '/admin/xac-minh': 'Duyệt hồ sơ xác minh | SC-Lobster',
+  '/admin/kiem-duyet-tin': 'Kiểm duyệt tin đăng | SC-Lobster',
+  '/admin/giao-dich': 'Giám sát giao dịch | SC-Lobster',
   '/ho-so': 'Hồ sơ cá nhân | SC-Lobster',
   '/khong-co-quyen': 'Không có quyền truy cập | SC-Lobster',
 }
@@ -32,6 +37,8 @@ function SiteLayout() {
       document.title = 'Chi tiết nguồn cung | SC-Lobster'
     } else if (/^\/ho-nuoi\/nguon-cung\/[^/]+\/chinh-sua$/.test(pathname)) {
       document.title = 'Chỉnh sửa tin nguồn cung | SC-Lobster'
+    } else if (/^\/(thuong-lai|ho-nuoi)\/rfq\/[^/]+$/.test(pathname)) {
+      document.title = 'Chi tiết thương lượng RFQ | SC-Lobster'
     } else {
       document.title = 'Không tìm thấy trang | SC-Lobster'
     }

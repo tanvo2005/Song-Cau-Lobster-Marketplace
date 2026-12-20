@@ -7,6 +7,7 @@ use App\Exceptions\Auth\AccountStatusException;
 use App\Exceptions\Auth\InvalidCredentialsException;
 use App\Exceptions\Domain\BusinessConflictException;
 use App\Exceptions\Domain\ResourceNotFoundException;
+use App\Exceptions\Domain\ServiceTemporarilyUnavailableException;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -133,6 +134,23 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(
                     ['message' => $exception->getMessage()],
                     Response::HTTP_CONFLICT
+                );
+            }
+        );
+
+        $exceptions->dontReport([
+            ServiceTemporarilyUnavailableException::class,
+        ]);
+
+        $exceptions->render(
+            static function (ServiceTemporarilyUnavailableException $exception, Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                return response()->json(
+                    ['message' => $exception->getMessage()],
+                    Response::HTTP_SERVICE_UNAVAILABLE
                 );
             }
         );

@@ -171,6 +171,26 @@ Các quy tắc bắt buộc cho `S4-A1` / `S4-A2`:
 6. **Giao diện Admin (`S4-A2`):** lối vào "Giám sát giao dịch" trên thanh bên Admin (`/admin/giao-dich`), bảng Desktop, thẻ Mobile, bộ lọc, đủ 4 trạng thái, chi tiết dạng dòng thời gian các phiên bản (bên gửi, giá, số lượng, điều kiện, ghi chú, trạng thái, thời điểm), nhãn "Chỉ xem" rõ ràng, **KHÔNG** có nút ghi nào; tuân thủ `CONVENTIONS.md` mục 6 (Impeccable, UI/UX Pro Max, 360/768/1280px).
 7. **Kiểm thử bắt buộc (`S4-A1`):** ma trận quyền (`401`/`403`), không lộ liên hệ, audit chỉ ghi khi xem chi tiết (không ghi khi xem danh sách), lọc và phân trang, chi tiết đủ mọi phiên bản kể cả RFQ đã `expired`/`cancelled`/`accepted`, Admin xem tất cả (không áp IDOR 404 như người dùng thường; người dùng thường gọi API hai bên vẫn giữ `404`), và toàn bộ test Sprint 4 cũ giữ xanh.
 
+### 20. Q-S4-7 — Hiển thị thông tin liên hệ đối tác sau thỏa thuận & audit truy cập (`S4-06b`) *(chốt 20/12/2026 theo `AUTORUN_PROMPT.md`)*
+
+1. **Phạm vi dữ liệu (BR23):** chỉ sau khi `rfqs.status = 'accepted'`, **CHỈ HAI BÊN** trong thỏa thuận (`TRADER` chủ RFQ và `FARMER` chủ `seller_farm`) mới được xem **họ tên** và **số điện thoại** của đối tác:
+   - `TRADER` (bên mua) thấy: `full_name` (người đại diện hộ nuôi / chủ hộ), `farm_name`, `phone` (SĐT hộ nuôi).
+   - `FARMER` (bên bán) thấy: `full_name` (họ tên thương lái), `business_name`, `phone` (SĐT thương lái).
+   - **TUYỆT ĐỐI KHÔNG** trả `email`, **KHÔNG** trả `address`, **KHÔNG** trả tọa độ bè (`latitude`/`longitude`), không trả tài liệu xác minh hay trường nội bộ.
+2. **Thiết kế endpoint tách biệt `GET /api/v1/rfqs/{rfq}/contact`:**
+   - **Bối cảnh & lý do:** yêu cầu *"mỗi lần xem thông tin liên hệ ghi một bản ghi audit (KHÔNG lưu số điện thoại trong audit)"*; đồng thời `GET /api/v1/rfqs/{rfq}` và `POST /api/v1/quotations/{q}/confirm` đã có test khẳng định không nhúng SĐT (tránh ghi tràn audit mỗi lần tải lại trang chi tiết hoặc lộ SĐT ngoài ý muốn).
+   - **Quyền & mã lỗi:** `auth:sanctum`, `active`, `role:TRADER,FARMER`, `throttle:rfq-read`. `CUSTOMER`/`ADMIN`/tài khoản khóa → `403`; khách → `401`; người ngoài cuộc / ID sai / không tồn tại → `404` thống nhất (`Q-S4-8`); RFQ chưa ở `accepted` (`new`/`sent`/`responding`/`quoted`/`rejected`/`expired`/`cancelled`) → `409` (`rfq.contact_requires_accepted`).
+   - **Audit bắt buộc:** mỗi lần xem thành công ghi 1 bản ghi `audit_logs` với `action = 'rfq.contact.view'`, `entity_type = 'rfq'`, `entity_id = rfq.id`, `actor_user_id = user.id`, `new_values = ['viewer_side' => 'buyer'|'seller', 'target_side' => 'seller'|'buyer']`, **KHÔNG** lưu số điện thoại hay thông tin cá nhân khác; nếu ghi audit lỗi thì không trả thông tin liên hệ.
+   - `RfqDetailResource` giữ nguyên không chứa SĐT, bổ sung cờ boolean `can_view_contact` (`true` khi `status === accepted`, `false` ngược lại) để UI `S4-09` biết khi nào hiển thị nút *"Xem thông tin liên hệ đối tác"*.
+3. **Phương án đã loại:** nhúng thẳng `contact.phone` vào `GET /api/v1/rfqs/{rfq}` — bị loại vì gây ghi audit sai mục đích mỗi lần reload/poll trang chi tiết, làm lộ SĐT ngay cả khi người dùng chỉ xem lịch sử đàm phán, và phá vỡ kiểm thử bảo mật hiện có của `S4-02b`/`S4-06a`.
+4. **Mức rủi ro & đảo ngược:** Thấp; có thể thêm tùy chọn hoặc đổi cấu trúc response ở `S4-09` mà không đụng schema.
+
+### 21. Câu hỏi mở Sprint 5 — Thỏa thuận `accepted` nhưng hết hàng khi tạo đơn *(chốt mặc định 20/12/2026 theo `AUTORUN_PROMPT.md`)*
+
+- **Quyết định:** Khi `S5-01` tạo đơn từ thỏa thuận `accepted` mà kiểm tra dưới khóa thấy `available_quantity_kg < agreed_quantity_kg`, API tạo đơn trả **`409`** nêu rõ khối lượng còn lại hiện tại; thỏa thuận (`rfqs.status = 'accepted'`) **GIỮ NGUYÊN** trạng thái `accepted` (không tự đổi sang `cancelled`/`rejected`); hai bên đàm phán lại bằng một **RFQ mới** (đã được phép theo `S4-01b` vì `accepted` không chặn RFQ mới).
+- **Mức rủi ro:** **Cao** (trải nghiệm người dùng khi hai thỏa thuận tranh cùng lô hàng vì không giữ chỗ ở `Q1`; đã ghi vào `docs/DECISIONS_TO_REVIEW.md` để chủ dự án rà soát lại sau phiên tự chạy).
+- **Cách đảo ngược:** có thể bổ sung trạng thái hủy thỏa thuận hoặc cơ chế giữ chỗ có thời hạn ở phiên bản sau bằng migration mới mà không phá dữ liệu hiện có.
+
 ## Phương án đã loại (Rejected Alternatives)
 
 1. **Trừ tồn kho (giữ chỗ) ngay khi chấp nhận thỏa thuận:** thương lượng nhiều vòng và thỏa thuận chưa thành đơn sẽ khóa hàng, cần thêm cơ chế nhả chỗ và xử lý hết hạn; trái quyết định trừ khi tạo đơn.
@@ -210,7 +230,7 @@ Các quy tắc bắt buộc cho `S4-A1` / `S4-A2`:
 | Q1(b): hoàn lại `available_quantity_kg` khi đơn bị hủy ở trạng thái trước `delivered` (thời điểm hoàn, xử lý trạng thái tin đăng `sold_out → open`, ai được hủy ở trạng thái nào, hoàn khi hủy một phần) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
 | Q-S4-13 (audit đọc — phần RFQ đã chốt ở §19; còn phần đơn hàng) | **RFQ đã chốt (20/12/2026):** ghi `rfq.admin.view` khi xem chi tiết, không ghi khi xem danh sách (`S4-A1`). Phần đọc **đơn hàng** chốt khi triển khai `S6-03` | `S4-A1` (đã chốt), `S6-03` (đơn hàng) |
 | Q3 (Sprint 5 — giảm nhẹ `Q-S4-4`): cho phép hủy đơn ở trạng thái `pending_confirmation` không phạt (giảm nhẹ rủi ro gõ nhầm giá khi thương lượng) | Lập kế hoạch Sprint 5 | `S5-01`, `S5-02`; **không chặn Sprint 4** |
-| **Câu hỏi mở Sprint 5 (hệ quả `Q1` không giữ chỗ hàng):** `available_quantity_kg` chỉ được trừ khi tạo đơn ở Sprint 5 (`S5-01`), nên giữa lúc chốt thỏa thuận (`S4-06a`) và lúc tạo đơn tồn kho chưa phản ánh thỏa thuận và hai thỏa thuận trên cùng lô hàng đều có thể qua kiểm tra; cần chốt cách xử lý cho thỏa thuận đã `accepted` nhưng không tạo được đơn vì hết hàng (thông báo, hủy thỏa thuận hay mở đàm phán lại) | Lập kế hoạch Sprint 5 | `S5-01`; **không chặn Sprint 4** |
+| **Câu hỏi mở Sprint 5 (hệ quả `Q1` không giữ chỗ hàng):** *(Đã chốt mặc định ở §21 theo `AUTORUN_PROMPT.md` — rủi ro Cao)* tạo đơn thiếu hàng trả `409` nêu rõ lượng còn lại, giữ `accepted`, hai bên tạo RFQ mới | Đã chốt mặc định (§21), chủ dự án rà soát sau | `S5-01` |
 
 **Việc đã hẹn:**
 
@@ -222,8 +242,7 @@ Các quy tắc bắt buộc cho `S4-A1` / `S4-A2`:
 
 | Câu hỏi | Lát đang chờ |
 |---|---|
-| Q13: môi trường triển khai và cron/scheduler | `S4-05b` (triển khai thực tế), `R-04` |
-| Q-S4-7: ai thấy thông tin liên hệ đối tác và khi nào (BR23) | `S4-06b` |
+| Q13: môi trường triển khai và cron/scheduler | `R-04` (triển khai thực tế) |
 | Q-S4-14: điểm móc thông báo (đề xuất: không tạo event trong Sprint 4) | `S6-06` |
 
-**Lát không còn chờ quyết định:** `S4-01b` *(đã Xong)*, `S4-02a` *(đã Xong)*, `S4-02b` *(đã Xong)*, `S4-03a` *(đã Xong)*, `S4-03b` *(đã Xong)*, `S4-04` *(đã Xong)*, `S4-05a` *(đã Xong)*, `S4-05b` *(đã Xong; chỉ còn `Q13` cho triển khai cron thực tế)*, `S4-06a`.
+**Lát không còn chờ quyết định:** `S4-01b` *(Xong)*, `S4-02a` *(Xong)*, `S4-02b` *(Xong)*, `S4-03a` *(Xong)*, `S4-03b` *(Xong)*, `S4-04` *(Xong)*, `S4-05a` *(Xong)*, `S4-05b` *(Xong)*, `S4-06a` *(Xong)*, `S4-06b` *(Q-S4-7 đã chốt ở §20)*, `S4-H`, `S4-A1`, `S4-A2`.

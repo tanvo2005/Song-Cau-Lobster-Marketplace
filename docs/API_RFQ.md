@@ -566,84 +566,6 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 
 ---
 
-## `POST /api/v1/quotations/{quotation}/confirm` — Chốt thỏa thuận (`S4-06a`, `US18`, `FR32`, `BR09`, `AC10`)
-
-### Quy tắc nghiệp vụ, phân quyền & khóa (`ADR-0006` `Q1`, `Q2`, `Q-S4-3`, `Q-S4-5(b)`, `Q-S4-8`, `Q-S4-10`, `Q-S4-11`, `Q-S4-16`, §15 & §18)
-- Chỉ tài khoản `TRADER` chủ RFQ hoặc `FARMER` chủ `seller_farm` (`active`) và **là bên NHẬN** phiên bản `{quotation}` hiện hành được phép chốt thỏa thuận (`throttle:rfq-action`, `60` lượt/`10` phút/user). Bên gửi **cấm tự chấp nhận** đề xuất của chính mình (`409`).
-- Hành động `confirm` dẫn tới trạng thái **`accepted`** và **tách bạch hoàn toàn** với `POST /api/v1/orders/{order}/confirm` ở Sprint 5.
-- Không yêu cầu trường body. Không tạo đơn hàng, không trừ `available_quantity_kg`, không đổi `supply_listings.status` (`Q1` — tồn kho chỉ trừ khi tạo đơn ở Sprint 5; giữa lúc chốt và lúc tạo đơn tồn kho chưa phản ánh thỏa thuận).
-- Thực thi trong `DB::transaction` theo **thứ tự khóa toàn cục** `rfqs (PK) → supply_listings (PK) → quotations (PK)` (cấm `ORDER BY ... FOR UPDATE`), chốt chặn DB `uq_quote_one_accepted` (`1062 → 409`). **Không** chặn ở `max_quotation_versions` (`Q-S4-3`).
-- **Thứ tự ưu tiên báo lỗi `409` cố định (`(i) → (vi)`):**
-  1. `(i)` RFQ không ở `{quoted, responding}` → **`409`** `"Yêu cầu báo giá không còn trong trạng thái thương lượng."`
-  2. `(ii)` `{quotation}` không ở `status = "sent"` (hoặc va chạm `uq_quote_one_accepted`) → **`409`** `"Đề xuất đã được cập nhật hoặc không còn là phiên bản mới nhất."`
-  3. `(iii)` Sai lượt / bên gửi tự chấp nhận bản của chính mình → **`409`** `"Chưa đến lượt bạn phản hồi đề xuất này."`
-  4. `(iv)` Quá hạn hiệu lực (`target.valid_until <= now`, `Q-S4-11`) → **`409`** `"Đề xuất báo giá đã hết hạn, không thể chấp nhận."`
-  5. `(v)` Tin đăng `hidden`/`closed`/xóa mềm hoặc hộ nuôi xóa mềm (`Q-S4-5(b)`; cho phép `open`/`pending_review`/`sold_out`/`rejected`) → **`409`** `"Nguồn cung đã bị ẩn, đóng hoặc không còn tồn tại, không thể chốt thỏa thuận."`
-  6. `(vi)` Tồn kho không đủ (`target.quantity_kg > listing.available_quantity_kg` so bằng `DecimalQuantity`, `Q1(a)`) → **`409`** `"Nguồn cung không còn đủ khối lượng để chốt thỏa thuận (còn lại :available kg)."`
-- **Hiệu ứng:** `{quotation}` `sent → accepted` (`responded_by`, `responded_at`), `rfq` `→ accepted` (giữ `closed_by = null`, `close_reason = null`, `closed_at = null`), ghi `audit_logs` (`action = quotation.confirm`, `entity_type = quotation`, ghi đủ `proposed_by`, `responded_by`, `rfq_status` cũ & mới, `unit_price`, `quantity_kg`; không lưu văn bản tự do).
-
-### Response `200 OK` (`RfqDetailResource` kèm khối `agreement`)
-
-```json
-{
-  "data": {
-    "id": 12,
-    "code": "RFQ-20261220-CFM001",
-    "status": "accepted",
-    "display_status": "accepted",
-    "is_expired": false,
-    "deadline_at": null,
-    "close_reason": null,
-    "closed_at": null,
-    "closed_by_side": null,
-    "viewer_side": "buyer",
-    "turn": null,
-    "agreement": {
-      "quotation_id": 8,
-      "version_no": 1,
-      "unit_price": 1380000,
-      "quantity_kg": "45.500",
-      "estimated_total_vnd": 62790000,
-      "delivery_terms": "Giao sáng sớm tại bến Xuân Đài",
-      "payment_terms": "Chuyển khoản ngoại tuyến sau khi cân thực tế",
-      "delivery_date": "2026-12-24",
-      "proposed_by_side": "seller",
-      "confirmed_by_side": "buyer",
-      "confirmed_at": "2026-12-20T08:00:00.000000Z"
-    },
-    "quotations": [
-      {
-        "id": 8,
-        "rfq_id": 12,
-        "version_no": 1,
-        "proposer_side": "seller",
-        "unit_price": 1380000,
-        "quantity_kg": "45.500",
-        "status": "accepted",
-        "reject_reason": null,
-        "responded_at": "2026-12-20T08:00:00.000000Z"
-      }
-    ]
-  },
-  "message": "Chốt thỏa thuận thành công."
-}
-```
-
-- `agreement` được suy ra trực tiếp từ dòng `quotations` `accepted` (không lưu bản sao); `estimated_total_vnd` là số nguyên VNĐ tạm tính bằng `bcmath` theo `ROUND(quantity_kg * unit_price, 0)` (chỉ trả trong khối `agreement`; giá trị chính thức do cân thực tế ở Sprint 5).
-- Không lộ liên hệ đối tác (`BR23` — chỉ mở ở `S4-06b` sau khi chốt `Q-S4-7`), tọa độ bè (`NFR15`) hay cột nội bộ (`accepted_rfq_id`, `active_buyer_listing_key`).
-
-### Lưu ý cho giao diện (`S4-09`)
-- Hành động `confirm` **không thể hoàn tác** (không có endpoint `withdraw` trong MVP — `Q-S4-4`, nguyên tắc điểm cuối `Q-S4-2`).
-- Hộp xác nhận trước khi gọi `POST /api/v1/quotations/{quotation}/confirm` ở `S4-09` **BẮT BUỘC** hiển thị tóm tắt đầy đủ:
-  - Đơn giá (`unit_price`)
-  - Số lượng (`quantity_kg`)
-  - Giá trị tạm tính (`estimated_total_vnd` — ghi rõ đây là giá trị tạm tính, giá trị chính thức sẽ tính theo khối lượng cân thực tế khi giao nhận ở bước đơn hàng)
-  - Điều kiện giao nhận (`delivery_terms`) và điều kiện thanh toán ngoại tuyến (`payment_terms`)
-  - Ngày giao dự kiến (`delivery_date`)
-  - Cảnh báo rõ ràng rằng thao tác này là **cam kết thỏa thuận chính thức và không thể hoàn tác**.
-
----
-
 ## `POST /api/v1/quotations/{quotation}/counter` — Đề xuất điều chỉnh nhiều vòng (`S4-04`, `US16`, `US17`, `FR30`, `BR13`)
 
 ### Quy tắc nghiệp vụ, phân quyền & khóa (`ADR-0006` `Q-S4-2`, `Q-S4-3`, `Q-S4-5(b)`, `Q-S4-6`, `Q-S4-8`, `Q-S4-11`, `Q-S4-12`, `Q-S4-16`, §15)
@@ -895,3 +817,76 @@ Giống hợp đồng body của `POST /api/v1/rfqs/{rfq}/quotations` (`unit_pri
   - Điều kiện giao nhận (`delivery_terms`) và điều kiện thanh toán ngoại tuyến (`payment_terms`)
   - Ngày giao dự kiến (`delivery_date`)
   - Cảnh báo rõ ràng rằng thao tác này là **cam kết thỏa thuận chính thức và không thể hoàn tác**.
+
+---
+
+## `GET /api/v1/rfqs/{rfq}/contact` — Xem thông tin liên hệ đối tác sau thỏa thuận (`S4-06b`, `BR23`, `Q-S4-7`)
+
+### Quy tắc nghiệp vụ, phân quyền & audit (`ADR-0006` §20)
+- **Phạm vi dữ liệu (`Q-S4-7`):** chỉ sau khi `rfqs.status = "accepted"`, **CHỈ HAI BÊN** trong thỏa thuận (`TRADER` chủ RFQ và `FARMER` chủ `seller_farm`, đang `active`) mới được xem **họ tên** và **số điện thoại** của nhau (`throttle:rfq-read`, `120` lượt/phút/user).
+- **Tuyệt đối không lộ:** `email`, `address`, tọa độ bè (`latitude`/`longitude`), tài liệu xác minh hay user id nội bộ. `GET /api/v1/rfqs/{rfq}` không nhúng SĐT mà chỉ trả cờ boolean `can_view_contact` (`true` khi `accepted`).
+- **Audit bắt buộc:** mỗi lần xem thành công ghi **1 bản ghi `audit_logs`** (`action = rfq.contact.view`, `entity_type = rfq`, `entity_id = rfq.id`, `actor_user_id = user.id`, `new_values = { viewer_side, target_side }`). **Không** lưu số điện thoại hay thông tin cá nhân vào `audit_logs`. Nếu ghi audit thất bại thì không trả thông tin liên hệ.
+- **Mã lỗi:**
+  - `401` (JSON kể cả không có `Accept`): chưa đăng nhập.
+  - `403` (JSON): vai trò khác (`CUSTOMER`, `ADMIN`) hoặc tài khoản `locked`/`pending`.
+  - `404` (JSON thống nhất `"Không tìm thấy dữ liệu yêu cầu."`): người ngoài cuộc (`TRADER`/`FARMER` khác, `FARMER` chưa có hộ), ID sai định dạng hoặc không tồn tại (`Q-S4-8`).
+  - `409` (JSON): RFQ chưa ở trạng thái `accepted` (`new`, `sent`, `responding`, `quoted`, `rejected`, `expired`, `cancelled`) → `"Thông tin liên hệ đối tác chỉ hiển thị sau khi thỏa thuận được xác nhận."` (**không** ghi audit).
+  - `429` (JSON): vượt giới hạn `throttle:rfq-read`.
+
+### Response `200 OK` (`RfqPartnerContactResource`)
+
+Khi thương lái (`TRADER`) gọi:
+```json
+{
+  "data": {
+    "rfq_id": 12,
+    "rfq_code": "RFQ-20261220-ACC01",
+    "viewer_side": "buyer",
+    "partner_side": "seller",
+    "full_name": "Nguyễn Văn Đại Diện",
+    "farm_name": "Hộ nuôi Xuân Đài 1",
+    "phone": "0905711111"
+  }
+}
+```
+
+Khi hộ nuôi (`FARMER`) gọi:
+```json
+{
+  "data": {
+    "rfq_id": 12,
+    "rfq_code": "RFQ-20261220-ACC01",
+    "viewer_side": "seller",
+    "partner_side": "buyer",
+    "full_name": "Trần Văn Thương Lái",
+    "business_name": "Vựa hải sản Biển Đông",
+    "phone": "0905654321"
+  }
+}
+```
+
+---
+
+## `GET /api/v1/admin/rfqs` & `GET /api/v1/admin/rfqs/{rfq}` — Admin giám sát RFQ & báo giá chỉ đọc (`S4-A1`, `FR51`, `Q-S4-13`, `ADR-0006` §19)
+
+### Quyền, chỉ đọc & riêng tư
+- **Middleware:** `auth:sanctum`, `active`, `role:ADMIN`, `throttle:rfq-read`.
+- `TRADER`, `FARMER`, `CUSTOMER`, tài khoản `locked`/`pending` → **`403`**; khách → **`401`**. Không có bất kỳ endpoint ghi nào cho Admin (`ADMIN` gọi các endpoint tạo/phản hồi/chốt/hủy RFQ vẫn nhận `403`).
+- Dùng **Resource riêng cho Admin** (`AdminRfqSummaryResource`, `AdminRfqDetailResource`, `AdminQuotationResource`).
+- **Riêng tư:** **KHÔNG** trả SĐT, email, địa chỉ, tọa độ bè, `closed_by` hay user id nội bộ (`buyer_id`, `proposed_by`, `responded_by`). Chỉ trả tên hiển thị của hai bên (`seller_farm.name`, `buyer.display_name`, `buyer.business_name`).
+- **Audit:**
+  - `GET /api/v1/admin/rfqs` (danh sách): **KHÔNG** ghi `audit_logs`.
+  - `GET /api/v1/admin/rfqs/{rfq}` (chi tiết): ghi 1 bản ghi `audit_logs` với `action = rfq.admin.view`, `entity_type = rfq`, `entity_id = rfq.id`, `actor_user_id = admin.id`, `new_values = { rfq_id, admin_id }` (**không** lưu nội dung trao đổi).
+
+### `GET /api/v1/admin/rfqs` — Tham số lọc & sắp xếp
+- `status`: một hoặc nhiều giá trị phân tách dấu phẩy (`new,sent,responding,quoted,accepted,rejected,expired,cancelled`).
+- `code`: tìm kiếm theo mã RFQ (`LIKE ... ESCAPE '!'`).
+- `date_from`, `date_to`: lọc khoảng ngày `Y-m-d` theo `created_at` (`date_to >= date_from`).
+- `page` (`>= 1`), `per_page` (`1..100`, mặc định `20`).
+- Sắp xếp cố định: `updated_at DESC, id DESC` (mới cập nhật trước). Chỉ mục hỗ trợ: `idx_rfq_admin (status, created_at)`.
+
+### `GET /api/v1/admin/rfqs/{rfq}` — Dữ liệu trả về (`200 OK`)
+- Toàn bộ thông tin RFQ (`display_status`, `is_expired`, `deadline_at`, `note`, `close_reason`, `closed_at`, `closed_by_side`), `seller_farm`, `buyer`, `listing`, `species`, `size_grade`.
+- `quotations[]`: toàn bộ phiên bản theo `version_no ASC` (`proposer_side`, `proposer_display_name`, `unit_price`, `quantity_kg`, `delivery_terms`, `payment_terms`, `delivery_date`, `note`, `valid_until`, `status`, `reject_reason`, `responded_at`, `created_at`).
+- `agreement`: bản chụp điều kiện chốt kèm `estimated_total_vnd` khi `status = accepted`, ngược lại `null`.
+- `timeline[]`: dòng thời gian chỉ đọc dựng từ RFQ, các phiên bản báo giá và `audit_logs` vòng đời (không chứa `rfq.admin.view`, không lộ user id/SĐT).

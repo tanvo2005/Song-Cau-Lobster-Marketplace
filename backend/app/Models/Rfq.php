@@ -135,6 +135,14 @@ class Rfq extends Model
     }
 
     /**
+     * @return HasOne<Order, $this>
+     */
+    public function order(): HasOne
+    {
+        return $this->hasOne(Order::class, 'rfq_id');
+    }
+
+    /**
      * Phía đã đóng yêu cầu (rejected/cancelled), suy ra từ closed_by để không lộ user id trong Resource.
      * Trả null nếu chưa đóng hoặc hệ thống đóng tự động (expired, closed_by = NULL).
      */

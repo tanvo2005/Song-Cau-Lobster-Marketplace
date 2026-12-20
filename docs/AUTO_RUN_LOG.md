@@ -80,4 +80,80 @@
   - `docs/SPRINT4_PLAN.md` (bổ sung `S4-A1` ngay sau `S4-H` và `S4-A2` ngay sau `S2-14b`, cập nhật bảng Mục 9 `Q-S4-13`).
   - `docs/ROADMAP.md` (cập nhật `S6-03` và `S6-07` chỉ mở rộng thêm tab Đơn hàng).
   - `docs/PROGRESS.md` (bổ sung thứ tự `S4-A1` ngay sau `S4-H` và `S4-A2` ngay sau `S2-14b`).
-- **Trạng thái chế độ tự chạy:** vẫn **dừng trước `S4-06b`** vì hội thoại hiện tại chưa nhận được phần **mục 2** (chỉ thị tự chạy các lát kế tiếp) và chưa có quyết định chốt **`Q-S4-7`** (chặn `S4-06b`, trong khi `S4-H` đặt sau `S4-06b` và `S4-A1` đặt ngay sau `S4-H`). Chờ chủ dự án gửi phần **mục 2** & chốt **`Q-S4-7`** để bắt đầu tự chạy liền mạch `S4-06b → S4-H → S4-A1 → ...`.
+- **Trạng thái chế độ tự chạy:** đã nhận `docs/AUTORUN_PROMPT.md`, tạo và chuyển sang nhánh `auto/sprint-4-6`, xác nhận baseline xanh (Backend 742/742, Frontend 151/151), ghi ngoại lệ tự chạy vào đầu `docs/PROGRESS.md` và chốt `Q-S4-7` vào `ADR-0006` §20 + `docs/DECISIONS_TO_REVIEW.md` (commit `b0b9a01`).
+
+---
+
+## Lát `S4-06b` — Xong (2026-12-20)
+- **Commits:** `4d1fc7e` (`feat(backend)`), `5cc360c` (`test(backend)`), cộng commit `docs(rfq)` cập nhật tài liệu.
+- **Tóm tắt:** triển khai `GET /api/v1/rfqs/{rfq}/contact` (`RfqPartnerContactResource`, `AuditAction::RfqContactView`, `RfqService::viewPartnerContact`), thêm cờ `can_view_contact` vào `RfqDetailResource`, giữ nguyên 100% test cũ `S4-02b`/`S4-06a`.
+- **Kiểm chứng:** TDD RED 11/11 → GREEN `RfqPartnerContactApiTest` (11/11) + `RfqStateMachineMatrixTest` (112/112); hồi quy backend **865/865 PASS (6.232 assertions)**; Pint `0`; Larastan level 6 `0`; HTTP thật `401/403/404/409/200` + 2 audit không SĐT, dọn sạch DB dev (`remaining=0`).
+- **Bước kế tiếp:** `S4-H` (củng cố đồng thời).
+
+---
+
+## Lát `S4-H` — Xong (2026-12-20)
+- **Commits:** `fb61259` (`feat(backend)`), `4ac49e9` (`test(backend)`), cộng commit `docs(rfq)` cập nhật tài liệu.
+- **Tóm tắt:** triển khai `TransactionRunner` + `ServiceTemporarilyUnavailableException` (`503` JSON tiếng Việt không cần `Accept`, `Log::warning` mỗi lần retry, `Log::error` khi kiệt), gắn vào toàn bộ service RFQ/Farm/Raft/SupplyImage/Verification; xử lý 5/5 điểm khóa ngoài PK (audit toàn bộ `backend/app`: 100% `lockForUpdate` nay đều lọc theo PK); bổ sung giám sát cron lỗi liên tiếp (`Log::critical` tại ngưỡng `expire_failure_alert_threshold`, reset 0 khi sạch).
+- **Kiểm chứng:** TDD RED 5/5 → GREEN 5/5 (`ConcurrencyHardeningTest`); hồi quy backend **870/870 PASS (6.278 assertions)**; Pint `0`; Larastan level 6 `0`; đồng thời thật 3×30 = 90 vòng (`farm_create`, `image_upload` cuối bảng, `raft_deactivate` vs `listing_qty`): `0 deadlock`, `0 lỗi 500`, `0 lỗi 503`, dọn sạch DB & file `public` (`remaining=0`).
+- **Bước kế tiếp:** `S4-A1` (API Admin giám sát RFQ & báo giá chỉ đọc, `ADR-0006` §19).
+
+---
+
+## Lát `S4-A1` & Đồng bộ Spec UI Sprint 4 — Xong (2026-12-20)
+- **Commits `S4-A1`:** `24d4428` (`feat(backend)`), `0ac1b73` (`test(backend)`), `a4251af` (`docs(schema)`), cộng commit `docs(rfq)` cập nhật tài liệu.
+- **Commit đồng bộ Spec UI Sprint 4:** `7b41ab9` (`docs(ui-spec): sync Sprint 4 UI spec with actual RFQ APIs, Q-S4-7, and Q-S4-13`).
+- **Kiểm chứng `S4-A1`:** TDD RED 10/10 → GREEN 10/10 (`AdminRfqApiTest`, gồm hồi quy `ADMIN` gọi endpoint ghi → `403`); migration fresh/rollback/migrate OK; `EXPLAIN` dùng `idx_rfq_admin`; hồi quy backend **880/880 PASS (6.444 assertions)**; Pint `0`; Larastan level 6 `0`; HTTP thật đạt (`0` audit khi list, `1` audit `rfq.admin.view` khi detail, không PII), dọn sạch (`remaining=0`).
+- **Bước kế tiếp:** `S2-14a` (UI Admin duyệt hồ sơ xác minh + `AdminWorkspaceLayout`), rồi `S2-14b` (UI Admin kiểm duyệt tin đăng), rồi `S4-A2` (UI Admin `/admin/giao-dich` tab RFQ chỉ đọc).
+
+---
+
+## Lát `S2-14a` — Xong (2026-12-20)
+- **Nội dung:** `AdminWorkspaceLayout`, `adminApi.js`, `adminConstants.js`, `admin.css`, `AdminVerificationQueuePage` (`/admin/xac-minh`, tải tài liệu riêng tư qua Blob URL + `revokeObjectURL`, duyệt/từ chối validate lý do 5–500 ký tự).
+- **Kiểm chứng:** Vitest TDD RED → GREEN 4/4 (`AdminVerificationQueuePage.test.jsx`), ESLint `0`, Vite build sạch, `npx impeccable detect src/` `0` cảnh báo (127 file).
+- **Bước kế tiếp:** `S2-14b` (UI Admin kiểm duyệt tin đăng `/admin/kiem-duyet-tin`).
+
+---
+
+## Lát `S2-14b` — Xong (2026-12-20)
+- **Nội dung:** `AdminListingModerationPage` (`/admin/kiem-duyet-tin`, tabs trạng thái mặc định `pending_review`, chi tiết kèm lịch sử `listing_reviews`, hành động Duyệt/Từ chối/Ẩn/Gỡ ẩn đúng máy trạng thái `S2-10` có validate lý do 5–500 ký tự).
+- **Kiểm chứng:** Vitest TDD RED → GREEN 3/3 (`AdminListingModerationPage.test.jsx`), ESLint `0`, Vite build sạch, `npx impeccable detect src/` `0` cảnh báo.
+- **Bước kế tiếp:** `S4-A2` (UI Admin `/admin/giao-dich` tab "Yêu cầu báo giá" chỉ đọc).
+
+### Lát `S4-A2` — UI Admin `/admin/giao-dich` tab "Yêu cầu báo giá" chỉ đọc (`Q-S4-13`, `FR51`)
+- **Commit:** `36250c0` (feat), `c5e2ea0` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `AdminTransactionsPage.test.jsx` 3/3 PASS (ban đầu RED do thiếu file; sau khi triển khai chỉnh bộ chọn `/V1 · Hộ nuôi/i` và `/V2 · Thương lái/i` tránh khớp trùng ghi chú V1/V2).
+- **Hồi quy & Cổng chất lượng:**
+  - Frontend full suite: **28/28 file, 161/161 PASS**.
+  - ESLint: **0 lỗi, 0 cảnh báo**.
+  - Vite build: sạch (`index-*.js` 480.44 kB / 134.03 kB gzip, Leaflet tách chunk riêng).
+  - `npx impeccable detect src/`: **0 cảnh báo** (131 file).
+- **Bước kế tiếp:** `S4-07` (UI Thương lái tạo RFQ từ `/nguon-cung/:id` & trang `/thuong-lai/rfq`).
+
+### Lát `S4-07` — UI Thương lái Tạo RFQ & Danh sách `/thuong-lai/rfq`
+- **Commit:** `108f729` (feat), `0b35715` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `TraderRfqListPage.test.jsx` 3/3 PASS, `PublicSupplyDetailPage.test.jsx` 6/6 PASS (cập nhật 1 ca nút CTA TRADER mở `CreateRfqModal` thay thông báo tạm Sprint 4), `RoleDashboardPage.test.jsx` 5/5 PASS.
+- **Cổng chất lượng:** ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (140 file). Đã gắn dòng nhắc minh bạch `Q-S4-13` dưới ô ghi chú.
+- **Bước kế tiếp:** `S4-08` (UI Hộ nuôi hộp RFQ `/ho-nuoi/rfq` & modal gửi báo giá đầu tiên).
+
+### Lát `S4-08` — UI Hộ nuôi Hộp RFQ & Form Gửi Báo giá Đầu tiên
+- **Commit:** `58cec1e` (feat), `78f9079` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `FarmerRfqListPage.test.jsx` 3/3 PASS, `FarmProfilePage.test.jsx` 8/8 PASS, `RoleDashboardPage.test.jsx` 5/5 PASS.
+- **Cổng chất lượng:** ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (143 file).
+- **Bước kế tiếp:** `S4-09` (UI Chi tiết RFQ & Luồng thương lượng nhiều vòng, xác nhận thỏa thuận, xem liên hệ đối tác).
+
+### Lát `S4-09` — UI Chi tiết RFQ & Luồng thương lượng nhiều vòng (Hoàn tất Sprint 4)
+- **Commit:** `9f95ff7` (feat), `5ec3426` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `RfqDetailPage.test.jsx` 3/3 PASS.
+- **Hồi quy & Cổng chất lượng:**
+  - Frontend full suite: **31/31 file, 170/170 PASS**.
+  - ESLint: **0 lỗi, 0 cảnh báo**.
+  - Vite build: sạch (`index-*.js` 539.68 kB / 147.35 kB gzip, Leaflet tách chunk riêng).
+  - `npx impeccable detect src/`: **0 cảnh báo** (147 file).
+- **Bước kế tiếp:** Lập kế hoạch **Sprint 5** (`docs/SPRINT5_PLAN.md`, `ADR-0007`, cập nhật `docs/DECISIONS_TO_REVIEW.md`) và bắt đầu `S5-01`.
+
+### Lát `S5-01` — API Tạo đơn hàng từ Thỏa thuận (`POST /api/v1/orders`)
+- **Commit:** `be9bc4e` (plan/ADR-0007), `6bbef10` (feat), `216853a` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `OrderSchemaTest` 3/3, `OrderCreateApiTest` 6/6 (93 assertions), Pint 0, Larastan level 6 (205 file) 0 lỗi.
+- **Đồng thời thật DB dev (2×30 = 60 vòng):** `same_rfq` 30/30 (`1 created + 1 409`), `same_listing_stock` 30/30 (`1 created + 1 409`), `0 deadlock`, `0 error_500`, `negative_stock_count=0`, `cleanup_remaining_test_orders=0`.
+- **Bước kế tiếp:** `S5-02` (API danh sách, chi tiết và chuyển trạng thái đơn hàng `confirm/start/deliver/complete/cancel`).

@@ -1,35 +1,37 @@
 # Quyết định cần rà soát & lưu ý trước khi mở thật (DECISIONS_TO_REVIEW)
 
-Tài liệu tập hợp các quyết định sản phẩm/pháp lý/vận hành đã được ghi nhận trong quá trình triển khai để chủ dự án rà soát định kỳ và hoàn thiện trước khi phát hành chính thức.
+Tài liệu tập hợp các quyết định tự chốt theo ủy quyền (`docs/AUTORUN_PROMPT.md`) và các lưu ý pháp lý/vận hành để chủ dự án rà soát sau phiên tự chạy, **xếp theo mức độ rủi ro giảm dần**.
 
 ---
 
-## 1. Pháp lý & minh bạch dữ liệu (bắt buộc trước khi mở thật)
+## 1. Rủi ro CAO (chủ dự án ưu tiên rà soát đầu tiên)
 
-- **Điều khoản sử dụng & Chính sách bảo mật (liên quan `Q-S4-13` / `S4-A1` / `S4-A2`):**
-  - **Cần điều khoản sử dụng và chính sách bảo mật do chủ dự án soạn và nhờ pháp lý soát trước khi mở thật.**
-  - Lý do: Quản trị viên (`ADMIN`) có quyền xem **chỉ đọc** nội dung trao đổi RFQ và báo giá (bao gồm ghi chú, điều kiện giao nhận/thanh toán, lý do từ chối/hủy) nhằm hỗ trợ và giải quyết tranh chấp (`FR51`, `ADR-0006` §19).
-  - Biện pháp minh bạch ngay trên giao diện (`S4-07`, `S4-08`, `S4-09`): hiển thị rõ dòng nhắc dưới các ô ghi chú ở RFQ và báo giá (chuỗi tập trung tại file copy):
-    > *"Quản trị viên SC-Lobster có thể xem nội dung trao đổi này để hỗ trợ và giải quyết tranh chấp. Không nhập số tài khoản ngân hàng, số thẻ hay số điện thoại."*
-
----
-
-## 2. Quyết định kiến trúc vừa cập nhật
-
-- **`Q-S4-13` (cập nhật 20/12/2026 — xem `docs/adr/0006-rfq-negotiation-and-agreement-rules.md` §19):**
-  - Kéo sớm chức năng Admin giám sát RFQ/báo giá **chỉ đọc** thành 2 lát mới:
-    - **`S4-A1`** (API Admin đọc RFQ & báo giá): làm **ngay sau `S4-H`**.
-    - **`S4-A2`** (UI Admin `/admin/giao-dich`, tab `"Yêu cầu báo giá"`, chỉ đọc): làm **ngay sau `S2-14b`** (tái sử dụng `AdminWorkspaceLayout`).
-  - `S6-03` và `S6-07` sau này chỉ mở rộng thêm tab **Đơn hàng**, không làm lại phần RFQ.
-  - Chính sách audit cho `S4-A1`: ghi `audit_logs` (`rfq.admin.view`, chỉ lưu `rfq_id` và `admin_id`, không lưu nội dung) khi Admin mở **chi tiết** RFQ; **không** ghi audit khi xem danh sách.
-  - Riêng tư `S4-A1`: dùng Resource riêng cho Admin, không trả SĐT, email, địa chỉ, tọa độ bè, `closed_by`/user id nội bộ; chỉ trả tên hiển thị của hộ nuôi và thương lái.
+| Mã quyết định | Tóm tắt một dòng | Lý do | Cách đảo ngược | Lát bị ảnh hưởng |
+|---|---|---|---|---|
+| **Pháp lý — Điều khoản & Bảo mật** | Cần điều khoản sử dụng và chính sách bảo mật do chủ dự án soạn và nhờ pháp lý soát trước khi mở thật | Admin có quyền xem chỉ đọc nội dung trao đổi RFQ/báo giá (FR51, `Q-S4-13`) để hỗ trợ giải quyết tranh chấp; đã gắn dòng nhắc minh bạch dưới ô ghi chú ở `S4-07`/`S4-08`/`S4-09` | Hoàn thiện văn bản pháp lý và gắn liên kết trên giao diện trước khi phát hành thật | `S4-A1`, `S4-A2`, `S4-07`, `S4-08`, `S4-09`, `R-05` |
+| **Câu hỏi mở Sprint 5 (hệ quả `Q1`)** | Thỏa thuận `accepted` nhưng hết hàng khi tạo đơn ở `S5-01` → trả `409` nêu lượng còn lại, **giữ nguyên** trạng thái `accepted`, hai bên tạo RFQ mới để đàm phán lại | Khớp nguyên tắc không giữ chỗ (`Q1`) và điểm cuối không quay đầu (`Q-S4-2`), không làm mất dấu thỏa thuận đã chốt trong lịch sử | Thêm cơ chế giữ chỗ có thời hạn hoặc endpoint hủy thỏa thuận riêng bằng migration mới ở phiên bản sau | `S5-01`, `S5-07` |
 
 ---
 
-## 3. Quyết định đang chờ chủ dự án chốt
+## 2. Rủi ro TRUNG BÌNH
 
-| Mã | Nội dung cần chốt | Lát đang bị chặn |
-|---|---|---|
-| **`Q-S4-7`** | Phạm vi thông tin liên hệ đối tác được phép hiển thị sau khi RFQ `accepted` (`BR23`, đề xuất ở `SPRINT4_PLAN.md`: hai bên thấy họ tên + SĐT của nhau, thương lái thấy thêm địa chỉ hộ nuôi; không lộ email hay tọa độ bè) | **`S4-06b`** (lát kế tiếp) |
-| **`Q13`** | Môi trường triển khai và cấu hình cron/scheduler thật cho `rfq:expire-stale` | `R-04` / triển khai thực tế |
-| **`Q1(b)` / `Q3` / Câu hỏi mở Sprint 5** | Hoàn tồn kho khi hủy đơn trước `delivered`; hủy đơn `pending_confirmation` không phạt; xử lý thỏa thuận `accepted` nhưng hết hàng khi tạo đơn | Lập kế hoạch Sprint 5 (`S5-01`/`S5-02`) |
+| Mã quyết định | Tóm tắt một dòng | Lý do | Cách đảo ngược | Lát bị ảnh hưởng |
+|---|---|---|---|---|
+| **`Q3` (`orders.order_status` giữ `pending_confirmation`, quyền chuyển từng bước)** | Giữ `pending_confirmation` khi tạo đơn (`TRADER` hoặc `FARMER` tạo từ RFQ `accepted`); `FARMER` xác nhận (`confirmed`) và bắt đầu (`in_progress`); 2 bên đều đánh dấu `delivered`/`completed` (khi `settlement_status = confirmed`) và `cancel` trước `delivered` (ở `pending_confirmation` hủy không phạt) | Khớp mặc định `sc_lobster_schema.sql`, bảo vệ bước hủy không phạt cho `Q-S4-4` (`ADR-0006` §17) và phù hợp vận hành hộ nuôi quản lý lịch thu hoạch bè | Điều chỉnh bảng quyền trong `OrderService` mà không cần đổi schema | `S5-01`, `S5-02`, `S5-07` |
+| **`Q14` (1 dòng đối soát/đơn, sửa sau xác nhận tăng `revision_no`, lịch sử trong `order_events.payload`)** | Dùng 1 dòng `order_settlements` + cột sinh DB `final_amount = ROUND(actual_weight_kg * final_unit_price, 0) + adjustment_amount` (`>= 0`); sửa sau khi đã có xác nhận bắt buộc `adjustment_note` 5–500 ký tự, tăng `revision_no`, lưu snapshot `old/new` trong `order_events.payload` và yêu cầu cả 2 bên xác nhận lại | Khớp 100% `sc_lobster_schema.sql` (`uq_settle_order`), đảm bảo `BR17`/`BR22`/`BR26` không phát sinh bảng thừa | Tách bảng `settlement_revisions` riêng bằng migration mới nếu sau MVP cần truy vấn phân tích sâu | `S5-03`, `S5-04`, `S5-08` |
+
+---
+
+## 3. Rủi ro THẤP
+
+| Mã quyết định | Tóm tắt một dòng | Lý do | Cách đảo ngược | Lát bị ảnh hưởng |
+|---|---|---|---|---|
+| **`Q-S4-7` (endpoint tách biệt `GET /api/v1/rfqs/{rfq}/contact`)** | Sau `accepted`, chỉ 2 bên thấy họ tên + SĐT của nhau (không email/địa chỉ/tọa độ bè) qua endpoint riêng `GET /api/v1/rfqs/{rfq}/contact` và ghi `audit_logs` (`rfq.contact.view`, không lưu SĐT) mỗi lần xem; `RfqDetailResource` chỉ thêm cờ `can_view_contact` | Bảo đảm ghi audit chính xác từng lần chủ động xem liên hệ (không spam audit khi reload/poll `GET /rfqs/{id}`), giảm tối đa bề mặt rò SĐT và giữ nguyên 100% test `S4-02b`/`S4-06a` | Có thể mở rộng trường trả về trong `RfqPartnerContactResource` mà không đổi schema | `S4-06b`, `S4-09` |
+| **`Q-S4-13` (kéo sớm Admin giám sát RFQ)** | Admin đọc RFQ/báo giá qua `S4-A1` (sau `S4-H`) và `S4-A2` (sau `S2-14b`); Resource riêng không lộ liên hệ; audit `rfq.admin.view` chỉ khi xem chi tiết; `S6-03`/`S6-07` chỉ mở rộng tab Đơn hàng | Đáp ứng FR51 sớm và tách bạch hoàn toàn khỏi Resource hai bên | Tắt route `/api/v1/admin/rfqs*` nếu muốn thay đổi phạm vi | `S4-A1`, `S4-A2`, `S4-07..09`, `S6-03`, `S6-07` |
+
+---
+
+## 4. Các điểm triển khai cần chủ dự án quyết trước khi lên production
+
+- **`Q13`:** môi trường triển khai, cấu hình crontab thật cho `php artisan schedule:run`, HTTPS, `Referrer-Policy` cho tile OpenStreetMap, giám sát lỗi cron.
+- **Tối ưu ảnh AVIF trang chủ** (tồn đọng từ Lát 6A-3).

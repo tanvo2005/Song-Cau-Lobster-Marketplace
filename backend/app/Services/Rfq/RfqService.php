@@ -23,13 +23,13 @@ use App\Models\SizeGrade;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Support\TransactionRunner;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -50,6 +50,7 @@ final class RfqService
 
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly TransactionRunner $transactionRunner,
     ) {}
 
     /**
@@ -113,12 +114,87 @@ final class RfqService
         }
 
         $rfq = $query
-            ->with(['quotations.proposer'])
+            ->with(['quotations.proposer', 'order:id,rfq_id'])
             ->whereKey($validatedId)
             ->first();
         if ($rfq === null) {
             throw new ResourceNotFoundException((string) __('validation.not_found'));
         }
+
+        return $rfq;
+    }
+
+    /**
+     * Xem thông tin liên hệ đối tác (họ tên + SĐT) sau khi RFQ đã accepted (S4-06b, BR23, Q-S4-7).
+     * Người ngoài cuộc/ID sai trả 404; RFQ chưa accepted trả 409; mỗi lần xem thành công ghi 1 audit log (không lưu SĐT).
+     */
+    public function viewPartnerContact(User $user, string $rawRfqId, ?string $ipAddress = null): Rfq
+    {
+        $rfqId = $this->parsePositiveIdOrFail($rawRfqId);
+        $user->loadMissing('role');
+
+        if ($user->hasRole(RoleCode::Trader)) {
+            $rfq = Rfq::query()
+                ->whereKey($rfqId)
+                ->where('buyer_id', $user->id)
+                ->with([
+                    'sellerFarm' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with([
+                            'owner' => static function (BelongsTo $ownerRelation): void {
+                                $ownerRelation->withTrashed();
+                            },
+                        ]);
+                    },
+                ])
+                ->first();
+
+            $viewerSide = 'buyer';
+            $targetSide = 'seller';
+        } elseif ($user->hasRole(RoleCode::Farmer)) {
+            $farmId = Farm::withTrashed()
+                ->where('owner_user_id', $user->id)
+                ->value('id');
+
+            if ($farmId === null) {
+                throw new ResourceNotFoundException((string) __('validation.not_found'));
+            }
+
+            $rfq = Rfq::query()
+                ->whereKey($rfqId)
+                ->where('seller_farm_id', (int) $farmId)
+                ->with([
+                    'buyer' => static function (BelongsTo $relation): void {
+                        $relation->withTrashed()->with('traderProfile');
+                    },
+                ])
+                ->first();
+
+            $viewerSide = 'seller';
+            $targetSide = 'buyer';
+        } else {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        if ($rfq === null) {
+            throw new ResourceNotFoundException((string) __('validation.not_found'));
+        }
+
+        if ($rfq->status !== RfqStatus::Accepted) {
+            throw new BusinessConflictException(__('rfq.contact_requires_accepted'));
+        }
+
+        // Q-S4-7: ghi 1 bản ghi audit mỗi lần xem liên hệ; TUYỆT ĐỐI không lưu SĐT hay PII trong audit
+        $this->auditLogService->record(new AuditLogEntry(
+            action: AuditAction::RfqContactView,
+            entityType: AuditEntityType::Rfq,
+            entityId: $rfq->id,
+            actorUserId: $user->id,
+            newValues: [
+                'viewer_side' => $viewerSide,
+                'target_side' => $targetSide,
+            ],
+            ipAddress: $ipAddress,
+        ));
 
         return $rfq;
     }
@@ -178,7 +254,7 @@ final class RfqService
         }
 
         /** @var Rfq $rfq */
-        $rfq = DB::transaction(function () use ($farmer, $rfqId, $farmId, $reason, $ipAddress): Rfq {
+        $rfq = $this->transactionRunner->run(function () use ($farmer, $rfqId, $farmId, $reason, $ipAddress): Rfq {
             // Luật khóa ADR-0006 §15: câu đầu tiên là khóa dòng rfqs theo PK; không khóa supply_listings theo Q-S4-5(c).
             $rfq = Rfq::query()
                 ->whereKey($rfqId)
@@ -225,7 +301,7 @@ final class RfqService
             ));
 
             return $rfq;
-        });
+        }, 'rfq.reject');
 
         return $this->loadDetailForUser($rfq, $farmer);
     }
@@ -244,7 +320,7 @@ final class RfqService
         $rfqId = $this->parsePositiveIdOrFail($rawRfqId);
 
         /** @var Rfq $rfq */
-        $rfq = DB::transaction(function () use ($buyer, $rfqId, $reason, $ipAddress): Rfq {
+        $rfq = $this->transactionRunner->run(function () use ($buyer, $rfqId, $reason, $ipAddress): Rfq {
             // Luật khóa ADR-0006 §15: câu đầu tiên là khóa dòng rfqs theo PK (mutex);
             // không khóa supply_listings theo Q-S4-5(c).
             $rfq = Rfq::query()
@@ -363,7 +439,7 @@ final class RfqService
             ));
 
             return $rfq;
-        });
+        }, 'rfq.cancel');
 
         return $this->loadDetailForUser($rfq, $buyer);
     }
@@ -433,7 +509,7 @@ final class RfqService
     public function createRfq(User $buyer, CreateRfqData $data, ?string $ipAddress = null): Rfq
     {
         /** @var Rfq $rfq */
-        $rfq = DB::transaction(function () use ($buyer, $data, $ipAddress): Rfq {
+        $rfq = $this->transactionRunner->run(function () use ($buyer, $data, $ipAddress): Rfq {
             // Bắt buộc giữ lockForUpdate() trên supply_listings là truy vấn đầu tiên trong transaction
             // (không có truy vấn đọc thường nào trước dòng này) để read view InnoDB hình thành sau khi giữ khóa,
             // bảo đảm nhìn thấy RFQ vừa commit của tiến trình khác; uq_rfq_active_buyer_listing ở DB vẫn là chốt chặn cuối.
@@ -504,7 +580,7 @@ final class RfqService
             ));
 
             return $rfq;
-        });
+        }, 'rfq.create');
 
         return $rfq->load([
             'listing',

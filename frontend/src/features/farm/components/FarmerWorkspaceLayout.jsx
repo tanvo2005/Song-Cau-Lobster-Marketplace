@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   Anchor,
   ChevronRight,
+  FileSpreadsheet,
   LayoutDashboard,
   Menu,
   Package,
@@ -20,6 +21,7 @@ const SIDEBAR_ICONS = {
   waves: Waves,
   shield: ShieldCheck,
   package: Package,
+  rfq: FileSpreadsheet,
 }
 
 /**

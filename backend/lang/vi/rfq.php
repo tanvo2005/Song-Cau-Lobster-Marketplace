@@ -10,6 +10,7 @@ return [
     'quotation_countered' => 'Gửi đề xuất điều chỉnh thành công.',
     'quotation_rejected' => 'Đã từ chối đề xuất báo giá.',
     'quotation_confirmed' => 'Chốt thỏa thuận thành công.',
+    'contact_requires_accepted' => 'Thông tin liên hệ đối tác chỉ hiển thị sau khi thỏa thuận được xác nhận.',
     'listing_not_open' => 'Nguồn cung hiện không ở trạng thái đang mở giao dịch.',
     'listing_unavailable_for_negotiation' => 'Nguồn cung đã bị ẩn, đóng hoặc không còn tồn tại, không thể tiếp tục đề xuất lại.',
     'listing_unavailable_for_confirm' => 'Nguồn cung đã bị ẩn, đóng hoặc không còn tồn tại, không thể chốt thỏa thuận.',
@@ -38,4 +39,5 @@ return [
     'read_rate_limited' => 'Bạn đang tải danh sách yêu cầu báo giá quá nhanh. Vui lòng thử lại sau ít phút.',
     'negotiate_rate_limited' => 'Bạn đã thực hiện thao tác thương lượng quá nhiều lần. Vui lòng thử lại sau ít phút.',
     'action_rate_limited' => 'Bạn đã thực hiện thao tác trên yêu cầu báo giá quá nhiều lần. Vui lòng thử lại sau ít phút.',
+    'service_temporarily_unavailable' => 'Hệ thống đang bận xử lý đồng thời, vui lòng thử lại sau giây lát.',
 ];

@@ -281,6 +281,7 @@ CREATE TABLE rfqs (
   KEY idx_rfq_buyer  (buyer_id, status, created_at),
   KEY idx_rfq_seller (seller_farm_id, status, created_at),
   KEY idx_rfq_listing (listing_id),
+  KEY idx_rfq_admin  (status, created_at),                   -- bổ sung S4-A1 (ADR-0006 §19, migration 2026_12_20_000001)
   CONSTRAINT fk_rfq_listing FOREIGN KEY (listing_id)     REFERENCES supply_listings (id),
   CONSTRAINT fk_rfq_buyer   FOREIGN KEY (buyer_id)       REFERENCES users (id),
   CONSTRAINT fk_rfq_farm    FOREIGN KEY (seller_farm_id) REFERENCES farms (id),

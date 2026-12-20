@@ -19,6 +19,7 @@ use App\Models\Raft;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Support\TransactionRunner;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -30,6 +31,7 @@ final class RaftService
 
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly TransactionRunner $transactionRunner,
     ) {}
 
     /**
@@ -113,7 +115,7 @@ final class RaftService
 
     public function deactivateRaft(Raft $raft, ?int $actorUserId = null, ?string $ipAddress = null): Raft
     {
-        return DB::transaction(function () use ($raft, $actorUserId, $ipAddress): Raft {
+        return $this->transactionRunner->run(function () use ($raft, $actorUserId, $ipAddress): Raft {
             $locked = Raft::query()
                 ->with('farm')
                 ->whereKey($raft->id)
@@ -139,15 +141,28 @@ final class RaftService
                 ipAddress: $ipAddress,
             ));
 
-            // ADR-0004 (S2-Q5): đẩy các tin đang open gắn bè này về pending_review và ghi audit từng tin trong cùng transaction.
-            $openListings = SupplyListing::query()
+            // ADR-0004 (S2-Q5) & S4-H (ADR-0006 §15): đọc thường danh sách ID rồi khóa từng tin đăng theo PK
+            // (tránh khóa đọc theo khoảng ORDER BY ... FOR UPDATE trên cột thường).
+            $openListingIds = SupplyListing::query()
                 ->where('raft_id', $locked->id)
                 ->where('status', SupplyListingStatus::Open->value)
                 ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+                ->pluck('id');
 
-            foreach ($openListings as $openListing) {
+            foreach ($openListingIds as $openListingId) {
+                $openListing = SupplyListing::query()
+                    ->whereKey((int) $openListingId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    ! $openListing instanceof SupplyListing
+                    || $openListing->raft_id !== $locked->id
+                    || $openListing->status !== SupplyListingStatus::Open
+                ) {
+                    continue;
+                }
+
                 $openListing->status = SupplyListingStatus::PendingReview;
                 $openListing->save();
 
@@ -167,7 +182,7 @@ final class RaftService
             }
 
             return $locked->load('area');
-        });
+        }, 'raft.deactivate');
     }
 
     public function activateRaft(Raft $raft): Raft

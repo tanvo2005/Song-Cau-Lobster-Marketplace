@@ -40,4 +40,14 @@ final class DecimalQuantity
     {
         return bccomp($value, '0.000', self::SCALE) === 0;
     }
+
+    public static function add(string $left, string $right): string
+    {
+        return bcadd(self::normalize($left), self::normalize($right), self::SCALE);
+    }
+
+    public static function subtract(string $left, string $right): string
+    {
+        return bcsub(self::normalize($left), self::normalize($right), self::SCALE);
+    }
 }

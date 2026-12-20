@@ -22,8 +22,8 @@ use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
 use App\Support\DecimalQuantity;
+use App\Support\TransactionRunner;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class QuotationService
@@ -33,6 +33,7 @@ final class QuotationService
     public function __construct(
         private readonly AuditLogService $auditLogService,
         private readonly RfqService $rfqService,
+        private readonly TransactionRunner $transactionRunner,
     ) {}
 
     public function submitInitialQuotation(
@@ -53,7 +54,7 @@ final class QuotationService
         }
 
         /** @var Quotation $quotation */
-        $quotation = DB::transaction(function () use ($farmer, $rfqId, $farmId, $data, $ipAddress): Quotation {
+        $quotation = $this->transactionRunner->run(function () use ($farmer, $rfqId, $farmId, $data, $ipAddress): Quotation {
             // Thứ tự khóa toàn cục: rfqs -> supply_listings; khóa rfqs là truy vấn đầu tiên trong transaction.
             $rfq = Rfq::query()
                 ->whereKey($rfqId)
@@ -148,7 +149,7 @@ final class QuotationService
             ));
 
             return $quotation;
-        });
+        }, 'quotation.create');
 
         return $quotation->load('proposer');
     }
@@ -187,7 +188,7 @@ final class QuotationService
         }
 
         /** @var Quotation $newQuotation */
-        $newQuotation = DB::transaction(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $data, $ipAddress): Quotation {
+        $newQuotation = $this->transactionRunner->run(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $data, $ipAddress): Quotation {
             // Thứ tự khóa toàn cục (ADR-0006 §15, CONVENTIONS.md §2.3):
             // 1) rfqs (PK, mutex cho mọi thao tác trên cùng RFQ)
             // 2) supply_listings (PK)
@@ -350,7 +351,7 @@ final class QuotationService
             ));
 
             return $newQuotation;
-        });
+        }, 'quotation.counter');
 
         return $newQuotation->load('proposer');
     }
@@ -393,7 +394,7 @@ final class QuotationService
         }
 
         /** @var Rfq $rfq */
-        $rfq = DB::transaction(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $reason, $ipAddress): Rfq {
+        $rfq = $this->transactionRunner->run(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $reason, $ipAddress): Rfq {
             // Luật khóa ADR-0006 §15: rfqs PK -> quotations PK (không khóa supply_listings theo Q-S4-5(c))
             $rfqQuery = Rfq::query()->whereKey((int) $rfqId);
             if ($isTrader) {
@@ -476,7 +477,7 @@ final class QuotationService
             ));
 
             return $rfq;
-        });
+        }, 'quotation.reject');
 
         return $this->rfqService->loadDetailForUser($rfq, $user);
     }
@@ -518,7 +519,7 @@ final class QuotationService
         }
 
         /** @var Rfq $rfq */
-        $rfq = DB::transaction(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $ipAddress): Rfq {
+        $rfq = $this->transactionRunner->run(function () use ($user, $isTrader, $callerSide, $farmId, $rfqId, $quotationId, $ipAddress): Rfq {
             // 1) Khóa dòng rfqs theo PK (mutex)
             $rfqQuery = Rfq::query()->whereKey((int) $rfqId);
             if ($isTrader) {
@@ -641,7 +642,7 @@ final class QuotationService
             ));
 
             return $rfq;
-        });
+        }, 'quotation.confirm');
 
         return $this->rfqService->loadDetailForUser($rfq, $user);
     }
