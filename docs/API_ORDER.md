@@ -50,3 +50,6 @@ Base URL: `/api/v1` (JSON only; Bearer token via Laravel Sanctum).
 - `POST /api/v1/orders/{order}/payments`: khai báo thanh toán ngoại tuyến (`method` chỉ nhận `cash | bank_transfer | other`, `amount` nguyên `> 0`, `paid_at` tùy chọn, `note` ≤ 500; không có trường số thẻ/CVV/số tài khoản). Chặn `409` trên đơn `cancelled`.
 - `POST /api/v1/orders/{order}/payments/{payment}/confirm` & `POST /api/v1/orders/{order}/payments/{payment}/dispute` (bắt buộc `note` 5–500): chỉ đối tác (`declared_by !== actor.id`) được phản hồi; tự xác nhận hoặc xác nhận lại trả `409`.
 - Tự động tính lại `orders.payment_status` độc lập với `order_status` và `settlement_status` (kể cả khi `order_settlements.final_amount` thay đổi).
+
+## `S5-06` — Dòng thời gian Lịch sử Giao dịch Hợp nhất (`order_events`, FR41, NFR14)
+- `GET /api/v1/orders/{order}/events` (`TRADER`/`FARMER`, `throttle:order-read`, tùy chọn `?dimension=order|payment|settlement`): trả danh sách sự kiện bất biến theo thứ tự thời gian (`created_at ASC, id ASC`), eager-load `actor` chống N+1, kèm `label` tiếng Việt, `from_status`/`to_status`, `payload`, `note`. Người ngoài cuộc/ID sai trả `404`.

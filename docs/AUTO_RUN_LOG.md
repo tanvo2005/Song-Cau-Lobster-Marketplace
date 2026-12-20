@@ -180,3 +180,8 @@
 - **TDD RED → GREEN:** 21/21 Order tests PASS (252 assertions), Pint 0, Larastan level 6 (223 file) 0 lỗi, DB dev migrated.
 - **Đồng thời thật DB dev (30 vòng `confirm` vs `dispute` cùng payment):** `ok_1_win_1_409=30/30`, `error_500=0`, `cleanup_remaining_orders=0`.
 - **Bước kế tiếp:** `S5-06` (`GET /api/v1/orders/{order}/events` — dòng thời gian lịch sử giao dịch hợp nhất).
+
+### Lát `S5-06` — API Dòng thời gian Lịch sử Giao dịch Hợp nhất (`GET /api/v1/orders/{order}/events`)
+- **Commit:** `b975e4e` (feat), `1898ac5` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 22/22 Order tests PASS (266 assertions), Pint 0, Larastan level 6 (224 file) 0 lỗi.
+- **Bước kế tiếp:** Đồng bộ `docs/ui_spec_sprint5_orders_and_settlement.md` với hợp đồng API thực tế rồi triển khai UI `S5-07` → `S5-08` → `S5-09`.
