@@ -431,6 +431,308 @@ class QuotationConfirmApiTest extends TestCase
             ->assertJsonStructure(['message']);
     }
 
+    public function test_confirm_succeeds_at_default_max_version_10_of_10_while_counter_is_blocked(): void
+    {
+        $t0 = Carbon::create(2026, 12, 20, 9, 0, 0, 'UTC');
+        Carbon::setTestNow($t0);
+
+        $this->assertSame(10, (int) config('rfq.max_quotation_versions'));
+
+        $ctx = $this->createMarketplaceFixture();
+        $farmerTok = $this->issueToken($ctx['farmer1']);
+
+        $rfqId = $this->insertRfq('RFQ-20261220-V1001', $ctx['listing'], $ctx['trader1'], RfqStatus::Responding, $t0->copy()->subDays(2));
+        for ($v = 1; $v <= 9; $v++) {
+            $isSeller = ($v % 2) === 1;
+            $this->insertQuotation(
+                rfqId: $rfqId,
+                versionNo: $v,
+                proposedBy: $isSeller ? $ctx['farmer1']->id : $ctx['trader1']->id,
+                side: $isSeller ? QuotationSide::Seller : QuotationSide::Buyer,
+                unitPrice: 1500000 - ($v * 10000),
+                quantityKg: '30.000',
+                validUntil: $t0->copy()->addDays(2),
+                status: QuotationStatus::Countered,
+            );
+        }
+
+        $v10Id = $this->insertQuotation(
+            rfqId: $rfqId,
+            versionNo: 10,
+            proposedBy: $ctx['trader1']->id,
+            side: QuotationSide::Buyer,
+            unitPrice: 1410000,
+            quantityKg: '30.000',
+            validUntil: $t0->copy()->addDays(2),
+            status: QuotationStatus::Sent,
+        );
+
+        // Đạt 10/10 phiên bản: counter bị chặn 409
+        $this->withToken($farmerTok)->postJson("/api/v1/quotations/{$v10Id}/counter", [
+            'unit_price' => 1420000,
+            'quantity_kg' => '30.000',
+        ])->assertConflict()->assertJsonPath('message', __('rfq.max_quotation_versions_reached', ['max' => 10]));
+
+        // Nhưng confirm V10 vẫn thành công 200 OK
+        $res = $this->withToken($farmerTok)->postJson("/api/v1/quotations/{$v10Id}/confirm");
+        $res->assertOk()
+            ->assertJsonPath('data.status', 'accepted')
+            ->assertJsonPath('data.agreement.quotation_id', $v10Id)
+            ->assertJsonPath('data.agreement.version_no', 10)
+            ->assertJsonPath('data.agreement.proposed_by_side', 'buyer')
+            ->assertJsonPath('data.agreement.confirmed_by_side', 'seller');
+
+        $dbQuote = DB::table('quotations')->where('id', $v10Id)->first();
+        $this->assertNotNull($dbQuote?->responded_at);
+        $this->assertSame(
+            Carbon::parse((string) $dbQuote->responded_at, 'UTC')->toISOString(),
+            $res->json('data.agreement.confirmed_at'),
+        );
+
+        // Audit cho chiều FARMER confirm ghi đủ 2 user_id và trạng thái responding -> accepted
+        $audit = DB::table('audit_logs')
+            ->where('action', 'quotation.confirm')
+            ->where('entity_type', 'quotation')
+            ->where('entity_id', $v10Id)
+            ->first();
+        $this->assertNotNull($audit);
+        $this->assertSame($ctx['farmer1']->id, (int) $audit->actor_user_id);
+        $oldVals = json_decode((string) $audit->old_values, true);
+        $newVals = json_decode((string) $audit->new_values, true);
+        $this->assertSame('responding', $oldVals['rfq_status'] ?? null);
+        $this->assertSame('accepted', $newVals['rfq_status'] ?? null);
+        $this->assertSame($ctx['trader1']->id, $newVals['proposed_by'] ?? null);
+        $this->assertSame($ctx['farmer1']->id, $newVals['responded_by'] ?? null);
+    }
+
+    public function test_trader_cannot_self_confirm_own_counter_proposal(): void
+    {
+        $ctx = $this->createMarketplaceFixture();
+        $rfqId = $this->insertRfq('RFQ-20261220-SLF01', $ctx['listing'], $ctx['trader1'], RfqStatus::Responding);
+        $this->insertQuotation($rfqId, 1, $ctx['farmer1']->id, QuotationSide::Seller, 1500000, '30.000', null, QuotationStatus::Countered);
+        $v2Id = $this->insertQuotation($rfqId, 2, $ctx['trader1']->id, QuotationSide::Buyer, 1420000, '30.000', null, QuotationStatus::Sent);
+
+        $this->withToken($this->issueToken($ctx['trader1']))
+            ->postJson("/api/v1/quotations/{$v2Id}/confirm")
+            ->assertConflict()
+            ->assertJsonPath('message', __('rfq.not_your_turn'));
+
+        $this->assertSame('responding', DB::table('rfqs')->where('id', $rfqId)->value('status'));
+        $this->assertSame('sent', DB::table('quotations')->where('id', $v2Id)->value('status'));
+        $this->assertSame(0, DB::table('audit_logs')->where('action', 'quotation.confirm')->count());
+    }
+
+    /**
+     * @return array<string, array{0: RfqStatus}>
+     */
+    public static function nonNegotiableRfqStatusProvider(): array
+    {
+        return [
+            'sent' => [RfqStatus::Sent],
+            'accepted' => [RfqStatus::Accepted],
+            'rejected' => [RfqStatus::Rejected],
+            'expired' => [RfqStatus::Expired],
+            'cancelled' => [RfqStatus::Cancelled],
+        ];
+    }
+
+    #[DataProvider('nonNegotiableRfqStatusProvider')]
+    public function test_409_priority_i_rfq_not_in_negotiation_precedes_all_other_checks(RfqStatus $rfqStatus): void
+    {
+        $t0 = Carbon::create(2026, 12, 20, 11, 0, 0, 'UTC');
+        Carbon::setTestNow($t0);
+
+        $ctx = $this->createMarketplaceFixture();
+        DB::table('supply_listings')->where('id', $ctx['listing']->id)->update([
+            'status' => SupplyListingStatus::Hidden->value,
+            'available_quantity_kg' => '0.000',
+        ]);
+
+        $rfqId = $this->insertRfq('RFQ-20261220-P1'.strtoupper(substr($rfqStatus->value, 0, 4)), $ctx['listing'], $ctx['trader1'], $rfqStatus);
+        $qId = $this->insertQuotation($rfqId, 1, $ctx['trader1']->id, QuotationSide::Buyer, 1400000, '30.000', $t0->copy()->subHour(), QuotationStatus::Countered);
+
+        $this->withToken($this->issueToken($ctx['trader1']))
+            ->postJson("/api/v1/quotations/{$qId}/confirm")
+            ->assertConflict()
+            ->assertJsonPath('message', __('rfq.not_in_negotiation'));
+    }
+
+    /**
+     * @return array<string, array{0: QuotationStatus}>
+     */
+    public static function nonSentQuotationStatusProvider(): array
+    {
+        return [
+            'countered' => [QuotationStatus::Countered],
+            'rejected' => [QuotationStatus::Rejected],
+            'expired' => [QuotationStatus::Expired],
+            'withdrawn' => [QuotationStatus::Withdrawn],
+        ];
+    }
+
+    #[DataProvider('nonSentQuotationStatusProvider')]
+    public function test_409_priority_ii_non_sent_quotation_precedes_turn_expiry_listing_and_stock(QuotationStatus $quotationStatus): void
+    {
+        $t0 = Carbon::create(2026, 12, 20, 11, 10, 0, 'UTC');
+        Carbon::setTestNow($t0);
+
+        $ctx = $this->createMarketplaceFixture();
+        DB::table('supply_listings')->where('id', $ctx['listing']->id)->update([
+            'status' => SupplyListingStatus::Hidden->value,
+            'available_quantity_kg' => '0.000',
+        ]);
+
+        $rfqId = $this->insertRfq('RFQ-20261220-P2'.strtoupper(substr($quotationStatus->value, 0, 4)), $ctx['listing'], $ctx['trader1'], RfqStatus::Quoted);
+        $qId = $this->insertQuotation($rfqId, 1, $ctx['trader1']->id, QuotationSide::Buyer, 1400000, '30.000', $t0->copy()->subHour(), $quotationStatus);
+
+        $this->withToken($this->issueToken($ctx['trader1']))
+            ->postJson("/api/v1/quotations/{$qId}/confirm")
+            ->assertConflict()
+            ->assertJsonPath('message', __('rfq.quotation_outdated'));
+    }
+
+    public function test_409_priority_iii_wrong_turn_precedes_expiry_listing_and_stock(): void
+    {
+        $t0 = Carbon::create(2026, 12, 20, 11, 20, 0, 'UTC');
+        Carbon::setTestNow($t0);
+
+        $ctx = $this->createMarketplaceFixture();
+        DB::table('supply_listings')->where('id', $ctx['listing']->id)->update([
+            'status' => SupplyListingStatus::Hidden->value,
+            'available_quantity_kg' => '0.000',
+        ]);
+
+        $rfqId = $this->insertRfq('RFQ-20261220-P3001', $ctx['listing'], $ctx['trader1'], RfqStatus::Quoted);
+        $qId = $this->insertQuotation($rfqId, 1, $ctx['farmer1']->id, QuotationSide::Seller, 1400000, '30.000', $t0->copy()->subSecond(), QuotationStatus::Sent);
+
+        $this->withToken($this->issueToken($ctx['farmer1']))
+            ->postJson("/api/v1/quotations/{$qId}/confirm")
+            ->assertConflict()
+            ->assertJsonPath('message', __('rfq.not_your_turn'));
+    }
+
+    public function test_409_priority_iv_expired_quotation_precedes_listing_and_stock_and_allows_one_second_before_expiry(): void
+    {
+        $t0 = Carbon::create(2026, 12, 20, 11, 30, 0, 'UTC');
+        Carbon::setTestNow($t0);
+
+        $ctx = $this->createMarketplaceFixture();
+        $traderTok = $this->issueToken($ctx['trader1']);
+
+        // Biên bằng valid_until == now, đồng thời listing hidden và stock 0.000 -> phải trả lỗi hết hạn (iv)
+        DB::table('supply_listings')->where('id', $ctx['listing']->id)->update([
+            'status' => SupplyListingStatus::Hidden->value,
+            'available_quantity_kg' => '0.000',
+        ]);
+        $rExp = $this->insertRfq('RFQ-20261220-P4001', $ctx['listing'], $ctx['trader1'], RfqStatus::Quoted);
+        $qExp = $this->insertQuotation($rExp, 1, $ctx['farmer1']->id, QuotationSide::Seller, 1400000, '30.000', $t0->copy(), QuotationStatus::Sent);
+
+        $this->withToken($traderTok)->postJson("/api/v1/quotations/{$qExp}/confirm")
+            ->assertConflict()
+            ->assertJsonPath('message', __('rfq.quotation_expired_confirm'));
+
+        // Biên dương valid_until == now + 1 giây -> vẫn chốt được 200 OK
+        $l2 = $this->createOpenListing($ctx['farm1'], $ctx['area'], $ctx['species'], $ctx['sizeGrade'], 'Tin P4 Valid');
+        $rOk = $this->insertRfq('RFQ-20261220-P4002', $l2, $ctx['trader1'], RfqStatus::Quoted);
+        $qOk = $this->insertQuotation($rOk, 1, $ctx['farmer1']->id, QuotationSide::Seller, 1400000, '30.000', $t0->copy()->addSecond(), QuotationStatus::Sent);
+
+        $this->withToken($traderTok)->postJson("/api/v1/quotations/{$qOk}/confirm")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+    }
+
+    public function test_409_priority_v_unavailable_listing_precedes_insufficient_stock(): void
+    {
+        $t0 = Carbon::create(2026, 12, 20, 11, 40, 0, 'UTC');
+        Carbon::setTestNow($t0);
+
+        $ctx = $this->createMarketplaceFixture();
+        DB::table('supply_listings')->where('id', $ctx['listing']->id)->update([
+            'status' => SupplyListingStatus::Closed->value,
+            'available_quantity_kg' => '0.000',
+        ]);
+
+        $rfqId = $this->insertRfq('RFQ-20261220-P5001', $ctx['listing'], $ctx['trader1'], RfqStatus::Quoted);
+        $qId = $this->insertQuotation($rfqId, 1, $ctx['farmer1']->id, QuotationSide::Seller, 1400000, '30.000', $t0->copy()->addHour(), QuotationStatus::Sent);
+
+        $this->withToken($this->issueToken($ctx['trader1']))
+            ->postJson("/api/v1/quotations/{$qId}/confirm")
+            ->assertConflict()
+            ->assertJsonPath('message', __('rfq.listing_unavailable_for_confirm'));
+    }
+
+    public function test_409_priority_vi_insufficient_stock_blocks_when_all_prior_checks_pass(): void
+    {
+        $t0 = Carbon::create(2026, 12, 20, 11, 50, 0, 'UTC');
+        Carbon::setTestNow($t0);
+
+        $ctx = $this->createMarketplaceFixture();
+        DB::table('supply_listings')->where('id', $ctx['listing']->id)->update([
+            'status' => SupplyListingStatus::Open->value,
+            'available_quantity_kg' => '9.999',
+        ]);
+
+        $rfqId = $this->insertRfq('RFQ-20261220-P6001', $ctx['listing'], $ctx['trader1'], RfqStatus::Quoted);
+        $qId = $this->insertQuotation($rfqId, 1, $ctx['farmer1']->id, QuotationSide::Seller, 1400000, '10.000', $t0->copy()->addHour(), QuotationStatus::Sent);
+
+        $this->withToken($this->issueToken($ctx['trader1']))
+            ->postJson("/api/v1/quotations/{$qId}/confirm")
+            ->assertConflict()
+            ->assertJsonPath('message', __('rfq.insufficient_stock_for_confirm', ['available' => '9.999']));
+    }
+
+    public function test_additional_idor_cases_pending_account_locked_farmer_nonexistent_id_no_contact_leak_and_no_duplicate_audit(): void
+    {
+        $ctx = $this->createMarketplaceFixture();
+        $pendingTrader = $this->createUser(RoleCode::Trader, 'cfm-pending-trader@example.test', UserStatus::Pending);
+        $pendingFarmer = $this->createUser(RoleCode::Farmer, 'cfm-pending-farmer@example.test', UserStatus::Pending);
+        $lockedFarmer = $this->createUser(RoleCode::Farmer, 'cfm-locked-farmer@example.test', UserStatus::Locked);
+
+        $rfqId = $this->insertRfq('RFQ-20261220-ID02', $ctx['listing'], $ctx['trader1'], RfqStatus::Quoted);
+        $qId = $this->insertQuotation($rfqId, 1, $ctx['farmer1']->id, QuotationSide::Seller, 1450000, '20.000');
+
+        foreach ([$pendingTrader, $pendingFarmer, $lockedFarmer] as $u) {
+            Auth::forgetGuards();
+            $this->withToken($this->issueToken($u))->post("/api/v1/quotations/{$qId}/confirm")
+                ->assertForbidden()
+                ->assertHeader('Content-Type', 'application/json');
+        }
+
+        // ID số nguyên dương không tồn tại -> 404 JSON không Accept
+        Auth::forgetGuards();
+        $traderTok = $this->issueToken($ctx['trader1']);
+        $this->withToken($traderTok)->post('/api/v1/quotations/999999/confirm')
+            ->assertNotFound()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertJsonPath('message', __('validation.not_found'));
+
+        // Chốt lần 1 thành công, không lộ email hay địa chỉ của cả 2 bên; bấm đúp không sinh thêm audit
+        $res = $this->withToken($traderTok)->postJson("/api/v1/quotations/{$qId}/confirm")->assertOk();
+        $rawConfirm = (string) $res->getContent();
+        $detail = $this->withToken($traderTok)->getJson("/api/v1/rfqs/{$rfqId}")->assertOk();
+        $rawDetail = (string) $detail->getContent();
+
+        foreach ([$rawConfirm, $rawDetail] as $payload) {
+            $this->assertStringNotContainsString($ctx['farmer1']->email, $payload);
+            $this->assertStringNotContainsString($ctx['trader1']->email, $payload);
+            $this->assertStringNotContainsString('Số 10 Xuân Đài, Sông Cầu', $payload);
+            $this->assertStringNotContainsString('Quy Nhơn, Bình Định', $payload);
+        }
+
+        $this->withToken($traderTok)->postJson("/api/v1/quotations/{$qId}/confirm")
+            ->assertConflict()
+            ->assertJsonPath('message', __('rfq.not_in_negotiation'));
+
+        $this->assertSame(
+            1,
+            DB::table('audit_logs')
+                ->where('action', 'quotation.confirm')
+                ->where('entity_type', 'quotation')
+                ->where('entity_id', $qId)
+                ->count(),
+        );
+    }
+
     private function insertRfq(string $code, SupplyListing $listing, User $buyer, RfqStatus $status, ?Carbon $expiresAt = null): int
     {
         $now = now();
