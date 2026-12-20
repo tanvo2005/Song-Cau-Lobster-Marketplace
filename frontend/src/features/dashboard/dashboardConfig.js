@@ -92,6 +92,7 @@ export const DASHBOARD_CONFIG = Object.freeze({
         id: 'customer-requests',
         title: 'Yêu cầu mua của tôi',
         description: 'Gửi yêu cầu mua lẻ trực tiếp cho hộ nuôi và theo dõi trạng thái phản hồi.',
+        to: '/khach-hang/yeu-cau-mua',
       },
       {
         id: 'customer-account',

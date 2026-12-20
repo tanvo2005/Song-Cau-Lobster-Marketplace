@@ -2,15 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AdminCatalogController;
+use App\Http\Controllers\Admin\AdminOrderController;
+use App\Http\Controllers\Admin\AdminStatsController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\B2c\PurchaseRequestController;
 use App\Http\Controllers\Catalog\AreaController;
 use App\Http\Controllers\Catalog\LobsterSpeciesController;
 use App\Http\Controllers\Catalog\SizeGradeController;
 use App\Http\Controllers\Farm\FarmController;
 use App\Http\Controllers\Map\PublicMapAreaController;
+use App\Http\Controllers\Notification\NotificationController;
 use App\Http\Controllers\Order\OrderController;
+use App\Http\Controllers\Order\OrderPaymentController;
+use App\Http\Controllers\Order\OrderSettlementController;
 use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\Rfq\AdminRfqController;
 use App\Http\Controllers\Rfq\QuotationController;
@@ -125,10 +133,56 @@ Route::post('/v1/orders/{order}/complete', [OrderController::class, 'complete'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
 Route::post('/v1/orders/{order}/cancel', [OrderController::class, 'cancel'])
     ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::get('/v1/orders/{order}/settlement', [OrderSettlementController::class, 'show'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::put('/v1/orders/{order}/settlement', [OrderSettlementController::class, 'upsert'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/settlement/confirm', [OrderSettlementController::class, 'confirm'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/settlement/dispute', [OrderSettlementController::class, 'dispute'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::get('/v1/orders/{order}/settlement/revisions', [OrderSettlementController::class, 'revisions'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::get('/v1/orders/{order}/payments', [OrderPaymentController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+Route::post('/v1/orders/{order}/payments', [OrderPaymentController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/payments/{payment}/confirm', [OrderPaymentController::class, 'confirm'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::post('/v1/orders/{order}/payments/{payment}/dispute', [OrderPaymentController::class, 'dispute'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-write']);
+Route::get('/v1/orders/{order}/events', [OrderController::class, 'events'])
+    ->middleware(['auth:sanctum', 'active', 'role:TRADER,FARMER', 'throttle:order-read']);
+
+Route::get('/v1/purchase-requests', [PurchaseRequestController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'role:CUSTOMER,FARMER', 'throttle:order-read']);
+Route::post('/v1/purchase-requests', [PurchaseRequestController::class, 'store'])
+    ->middleware(['auth:sanctum', 'active', 'role:CUSTOMER', 'throttle:order-write']);
+Route::get('/v1/purchase-requests/{purchaseRequest}', [PurchaseRequestController::class, 'show'])
+    ->middleware(['auth:sanctum', 'active', 'role:CUSTOMER,FARMER', 'throttle:order-read']);
+Route::post('/v1/purchase-requests/{purchaseRequest}/cancel', [PurchaseRequestController::class, 'cancel'])
+    ->middleware(['auth:sanctum', 'active', 'role:CUSTOMER', 'throttle:order-write']);
+Route::post('/v1/purchase-requests/{purchaseRequest}/view', [PurchaseRequestController::class, 'view'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+Route::post('/v1/purchase-requests/{purchaseRequest}/respond', [PurchaseRequestController::class, 'respond'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+Route::post('/v1/purchase-requests/{purchaseRequest}/close', [PurchaseRequestController::class, 'close'])
+    ->middleware(['auth:sanctum', 'active', 'role:FARMER', 'throttle:order-write']);
+
+Route::get('/v1/notifications', [NotificationController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:order-read']);
+Route::get('/v1/notifications/unread-count', [NotificationController::class, 'unreadCount'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:order-read']);
+Route::post('/v1/notifications/read-all', [NotificationController::class, 'markAllRead'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:order-write']);
+Route::post('/v1/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:order-write']);
 
 Route::prefix('v1/admin')
     ->middleware(['auth:sanctum', 'active', 'role:ADMIN'])
     ->group(function (): void {
+        Route::get('/stats', [AdminStatsController::class, 'show'])->middleware('throttle:rfq-read');
+
         Route::get('/verification-requests', [AdminVerificationController::class, 'index']);
         Route::get('/verification-requests/{verificationRequest}', [AdminVerificationController::class, 'show']);
         Route::post('/verification-requests/{verificationRequest}/approve', [AdminVerificationController::class, 'approve']);
@@ -143,4 +197,24 @@ Route::prefix('v1/admin')
 
         Route::get('/rfqs', [AdminRfqController::class, 'index'])->middleware('throttle:rfq-read');
         Route::get('/rfqs/{rfq}', [AdminRfqController::class, 'show'])->middleware('throttle:rfq-read');
+
+        Route::get('/orders', [AdminOrderController::class, 'index'])->middleware('throttle:rfq-read');
+        Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->middleware('throttle:rfq-read');
+
+        Route::get('/users', [AdminUserController::class, 'index'])->middleware('throttle:rfq-read');
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->middleware('throttle:rfq-read');
+        Route::post('/users/{user}/lock', [AdminUserController::class, 'lock'])->middleware('throttle:order-write');
+        Route::post('/users/{user}/unlock', [AdminUserController::class, 'unlock'])->middleware('throttle:order-write');
+
+        Route::get('/areas', [AdminCatalogController::class, 'indexAreas'])->middleware('throttle:rfq-read');
+        Route::post('/areas', [AdminCatalogController::class, 'storeArea'])->middleware('throttle:order-write');
+        Route::patch('/areas/{area}', [AdminCatalogController::class, 'updateArea'])->middleware('throttle:order-write');
+
+        Route::get('/lobster-species', [AdminCatalogController::class, 'indexSpecies'])->middleware('throttle:rfq-read');
+        Route::post('/lobster-species', [AdminCatalogController::class, 'storeSpecies'])->middleware('throttle:order-write');
+        Route::patch('/lobster-species/{species}', [AdminCatalogController::class, 'updateSpecies'])->middleware('throttle:order-write');
+
+        Route::get('/size-grades', [AdminCatalogController::class, 'indexSizeGrades'])->middleware('throttle:rfq-read');
+        Route::post('/size-grades', [AdminCatalogController::class, 'storeSizeGrade'])->middleware('throttle:order-write');
+        Route::patch('/size-grades/{sizeGrade}', [AdminCatalogController::class, 'updateSizeGrade'])->middleware('throttle:order-write');
     });

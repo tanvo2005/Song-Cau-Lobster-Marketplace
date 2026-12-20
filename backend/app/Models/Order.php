@@ -10,6 +10,7 @@ use App\Enums\SettlementStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -143,5 +144,21 @@ final class Order extends Model
     public function events(): HasMany
     {
         return $this->hasMany(OrderEvent::class, 'order_id')->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * @return HasOne<OrderSettlement, $this>
+     */
+    public function settlement(): HasOne
+    {
+        return $this->hasOne(OrderSettlement::class, 'order_id');
+    }
+
+    /**
+     * @return HasMany<OrderPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(OrderPayment::class, 'order_id')->orderByDesc('created_at')->orderByDesc('id');
     }
 }

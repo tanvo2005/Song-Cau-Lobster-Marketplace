@@ -41,4 +41,12 @@ enum AuditAction: string
     case OrderPaymentConfirm = 'order.payment.confirm';
     case OrderPaymentDispute = 'order.payment.dispute';
     case OrderAdminView = 'order.admin.view';
+    case UserLock = 'user.lock';
+    case UserUnlock = 'user.unlock';
+    case CatalogCreate = 'catalog.create';
+    case CatalogUpdate = 'catalog.update';
+    case PurchaseRequestCreate = 'purchase_request.create';
+    case PurchaseRequestRespond = 'purchase_request.respond';
+    case PurchaseRequestClose = 'purchase_request.close';
+    case PurchaseRequestCancel = 'purchase_request.cancel';
 }

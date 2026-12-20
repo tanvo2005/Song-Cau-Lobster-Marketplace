@@ -157,3 +157,75 @@
 - **TDD RED → GREEN:** `OrderSchemaTest` 3/3, `OrderCreateApiTest` 6/6 (93 assertions), Pint 0, Larastan level 6 (205 file) 0 lỗi.
 - **Đồng thời thật DB dev (2×30 = 60 vòng):** `same_rfq` 30/30 (`1 created + 1 409`), `same_listing_stock` 30/30 (`1 created + 1 409`), `0 deadlock`, `0 error_500`, `negative_stock_count=0`, `cleanup_remaining_test_orders=0`.
 - **Bước kế tiếp:** `S5-02` (API danh sách, chi tiết và chuyển trạng thái đơn hàng `confirm/start/deliver/complete/cancel`).
+
+### Lát `S5-02` — API Danh sách, Chi tiết & Chuyển trạng thái Đơn hàng
+- **Commit:** `b5cac26`, tiếp theo là commit docs progress.
+- **TDD RED → GREEN:** 35/35 PASS (`OrderLifecycleApiTest` 3 + `OrderCreateApiTest` 6 + `RfqDetailApiTest` 26, 287 assertions), Pint 0, Larastan level 6 (207 file) 0 lỗi.
+- **Đồng thời thật DB dev (30 vòng `deliver` vs `cancel`):** `delivered_wins=18`, `cancelled_wins=12`, `error_500=0`, `stock_invariant_violations=0`, `cleanup_remaining_orders=0`.
+- **Bước kế tiếp:** `S5-03` (Migration `order_settlements` với cột sinh DB `final_amount`, API ghi nhận cân thực tế & giá cuối).
+
+### Lát `S5-03` — Migration `order_settlements` & API Ghi nhận Cân thực tế / Giá cuối
+- **Commit:** `72606a1` (feat), `eff57ee` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 15/15 Order tests PASS (173 assertions), Pint 0, Larastan level 6 (212 file) 0 lỗi, DB dev migrated.
+- **Bước kế tiếp:** `S5-04` (Migration `settlement_confirmations`, API đối soát 2 bên xác nhận/bất đồng theo `revision_no`, tăng `revision_no` khi sửa sau xác nhận, `GET /orders/{order}/settlement/revisions`, kiểm chứng đồng thời 30 vòng).
+
+### Lát `S5-04` — Đối soát Xác nhận Hai bên & Lịch sử Phiên bản
+- **Commit:** `d6834fe` (feat), `34cc688` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 18/18 Order tests PASS (209 assertions), Pint 0, Larastan level 6 (215 file) 0 lỗi, DB dev migrated.
+- **Đồng thời thật DB dev (30 vòng 2 bên confirm đồng thời):** `both_confirmed_ok=30/30`, `error_500=0`, `cleanup_remaining_orders=0`.
+- **Bước kế tiếp:** `S5-05` (Migration `order_payments`, API khai báo & xác nhận/tranh chấp thanh toán ngoại tuyến, tính độc lập `payment_status`).
+
+### Lát `S5-05` — Thanh toán Ngoại tuyến (`order_payments`) & Tính độc lập `payment_status`
+- **Commit:** `a11b01f` (feat), `b82bff5` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 21/21 Order tests PASS (252 assertions), Pint 0, Larastan level 6 (223 file) 0 lỗi, DB dev migrated.
+- **Đồng thời thật DB dev (30 vòng `confirm` vs `dispute` cùng payment):** `ok_1_win_1_409=30/30`, `error_500=0`, `cleanup_remaining_orders=0`.
+- **Bước kế tiếp:** `S5-06` (`GET /api/v1/orders/{order}/events` — dòng thời gian lịch sử giao dịch hợp nhất).
+
+### Lát `S5-06` — API Dòng thời gian Lịch sử Giao dịch Hợp nhất (`GET /api/v1/orders/{order}/events`)
+- **Commit:** `b975e4e` (feat), `1898ac5` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 22/22 Order tests PASS (266 assertions), Pint 0, Larastan level 6 (224 file) 0 lỗi.
+- **Bước kế tiếp:** Đồng bộ `docs/ui_spec_sprint5_orders_and_settlement.md` với hợp đồng API thực tế rồi triển khai UI `S5-07` → `S5-08` → `S5-09`.
+
+### Lát `S5-07` — UI Danh sách & Chi tiết Đơn hàng theo Vai trò
+- **Commit:** `67ae677` (sync UI spec), `270dba9` (feat), `3df30ca` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `OrderListPage.test.jsx` 3/3 PASS, `RfqDetailPage.test.jsx` 3/3 PASS; ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (156 file).
+- **Bước kế tiếp:** `S5-08` (`OrderSettlementTab` — nhập cân thực tế, đơn giá cuối, điều chỉnh `adjustment_amount`, bảng đối chiếu, xác nhận/bất đồng 2 bên & lịch sử `revisions`).
+
+### Lát `S5-08` — UI Cân thực tế, Đơn giá cuối & Đối soát Hai bên
+- **Commit:** `8b4a3fb` (feat), `5d31740` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `OrderSettlementTab.test.jsx` + `OrderListPage.test.jsx` 4/4 PASS, ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (158 file).
+- **Bước kế tiếp:** `S5-09` (`OrderPaymentTab` thanh toán ngoại tuyến không thẻ/tài khoản & `OrderEventTimelineTab` dòng thời gian lịch sử giao dịch — hoàn tất Sprint 5).
+
+### Lát `S5-09` — UI Thanh toán Ngoại tuyến & Lịch sử Giao dịch (Hoàn tất Sprint 5)
+- **Commit:** `8e229f3` (feat), `a49b98c` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** 6/6 Order UI tests PASS, ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (161 file).
+- **Bước kế tiếp:** Lập kế hoạch **Sprint 6** (`docs/SPRINT6_PLAN.md`, `ADR-0008`, cập nhật `docs/DECISIONS_TO_REVIEW.md`) rồi thực hiện tuần tự `S6-01` → `S6-09` & `S6-07` (không làm `S6-C1..C3` bị chặn bởi `Q12`).
+
+### S6-01 — API Admin quản lý người dùng (`55404f5`, `9988241`)
+- TDD RED (`404`) → GREEN (`AdminUserApiTest` 2/2, 24 assertions), Pint 0, Larastan level 6 (229 file) 0 lỗi.
+- Khóa PK `users` qua `TransactionRunner`, chặn tự khóa (`409`), thu hồi toàn bộ Sanctum tokens, audit `user.lock` / `user.unlock`, sửa eager-load `traderProfile:user_id,business_name` khớp PK thực tế.
+
+### S6-02 — API Admin quản lý danh mục (`8243150`, `06d1801`)
+- TDD RED (`404`) → GREEN (`AdminCatalogApiTest` 2/2, 34 assertions), Pint 0, Larastan level 6 (234 file) 0 lỗi.
+- Đủ 3 nhóm `areas`, `lobster-species`, `size-grades`, kiểm `max_weight_g >= min_weight_g` cả tạo & sửa một phần, audit `catalog.create`/`catalog.update`.
+
+### S6-03 — API Admin theo dõi Đơn hàng chỉ đọc (`d404534`, `96f5794`)
+- TDD RED (`404`) → GREEN (`AdminOrderApiTest` 1/1, 41 assertions), Pint 0, Larastan level 6 (238 file) 0 lỗi.
+- Mở rộng giám sát chỉ đọc theo `ADR-0008` §1.3 (không đụng RFQ đã xong ở `S4-A1`), 0 PII, 0 N+1, audit `order.admin.view` chỉ ở detail.
+
+### S6-04 — API Admin thống kê KPI (`450e21c`, `691469a`)
+- TDD RED (`404`) → GREEN (`AdminStatsApiTest` 1/1, 21 assertions), Pint 0, Larastan level 6 (240 file) 0 lỗi.
+
+### S6-05 — Migration `purchase_requests` & API B2C (`48e1d13`, `33e8e8c`)
+- TDD RED (`404`) → GREEN (`PurchaseRequestApiTest` 1/1, 31 assertions), Pint 0, Larastan level 6 (245 file) 0 lỗi, đã migrate DB dev `sc_lobster`.
+- Tách biệt tuyệt đối khỏi B2B RFQ (`BR25`), khóa PK `supply_listings` / `purchase_requests`, chống IDOR (`404`) & sai vai trò (`403`).
+
+### S6-06 — Migration `notifications`, `NotificationService` & API thông báo (`6bbb405`, `cf58b7f`)
+- TDD RED (`404`) → GREEN (`NotificationApiTest` + `RfqLockContractTest` 7/7, 167 assertions), Pint 0, Larastan level 6 (249 file) 0 lỗi, đã migrate DB dev `sc_lobster`.
+- Toàn bộ 6 lát Backend Sprint 6 (`S6-01`..`S6-06`) đã hoàn tất!
+
+### S6-08 — UI Yêu cầu mua hàng B2C (`f7e266c`, `8215714`)
+- Vitest TDD RED → GREEN (14/14 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (169 file).
+
+### S6-09 — UI Chuông thông báo & `/thong-bao` (`55e2133`, `17e9919`)
+- Vitest TDD RED → GREEN (`Notifications.test.jsx` 2/2 + `SiteHeader.test.jsx` 5/5 = 7/7 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (175 file).

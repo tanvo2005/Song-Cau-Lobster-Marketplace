@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROLE_CODES } from '../../../constants/auth'
 import { useAuth } from '../../auth'
+import { CreatePurchaseRequestModal } from '../../b2c'
 import { fetchOwnedFarm } from '../../farm/api/farmApi'
 import { CreateRfqModal } from '../../rfq/components/CreateRfqModal'
 import { getSupplyDetailPath } from '../constants/discoveryConstants'
@@ -15,14 +16,14 @@ export function SupplyRoleActionBox({ listing }) {
   const { isAuthenticated, isLoading, user } = useAuth()
   const [ownedFarmId, setOwnedFarmId] = useState(null)
   const [isCheckingOwner, setIsCheckingOwner] = useState(false)
-  const [actionNotice, setActionNotice] = useState('')
   const [isRfqModalOpen, setIsRfqModalOpen] = useState(false)
+  const [isB2cModalOpen, setIsB2cModalOpen] = useState(false)
 
   const roleCode = isAuthenticated ? user?.role?.code : null
 
   useEffect(() => {
-    setActionNotice('')
     setIsRfqModalOpen(false)
+    setIsB2cModalOpen(false)
   }, [listing?.id, roleCode])
 
   useEffect(() => {
@@ -112,19 +113,15 @@ export function SupplyRoleActionBox({ listing }) {
         <button
           className="detail-primary-cta"
           type="button"
-          onClick={() =>
-            setActionNotice(
-              'Luồng gửi yêu cầu mua hàng cho khách hàng cá nhân sẽ mở ở giai đoạn tiếp theo (Sprint 6).',
-            )
-          }
+          onClick={() => setIsB2cModalOpen(true)}
         >
           Gửi yêu cầu mua hàng
         </button>
-        {actionNotice ? (
-          <p className="detail-action-notice" role="status" aria-live="polite">
-            {actionNotice}
-          </p>
-        ) : null}
+        <CreatePurchaseRequestModal
+          isOpen={isB2cModalOpen}
+          listing={listing}
+          onClose={() => setIsB2cModalOpen(false)}
+        />
       </div>
     )
   }

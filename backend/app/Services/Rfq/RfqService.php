@@ -23,6 +23,7 @@ use App\Models\SizeGrade;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Services\Notification\NotificationService;
 use App\Support\TransactionRunner;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -582,13 +583,26 @@ final class RfqService
             return $rfq;
         }, 'rfq.create');
 
-        return $rfq->load([
+        $loaded = $rfq->load([
             'listing',
             'species',
             'sizeGrade',
             'sellerFarm.area',
             'buyer.traderProfile',
         ]);
+
+        if ($loaded->sellerFarm !== null) {
+            NotificationService::sendAfterCommit(
+                userId: $loaded->sellerFarm->owner_user_id,
+                type: 'rfq.created',
+                title: 'Yêu cầu báo giá (RFQ) mới',
+                body: sprintf('Bạn nhận được yêu cầu báo giá mới %s từ thương lái.', $loaded->code),
+                actionUrl: "/ho-nuoi/rfq/{$loaded->id}",
+                meta: ['rfq_id' => $loaded->id, 'code' => $loaded->code],
+            );
+        }
+
+        return $loaded;
     }
 
     private function resolveSizeGradeId(SupplyListing $listing, ?int $requestedSizeGradeId): ?int

@@ -17,7 +17,7 @@ export const TRADER_SIDEBAR_ITEMS = Object.freeze([
   { id: 'overview', label: 'Tổng quan', to: '/thuong-lai', icon: 'dashboard', upcoming: false },
   { id: 'discover', label: 'Khám phá nguồn cung', to: '/nguon-cung', icon: 'compass', upcoming: false },
   { id: 'rfqs', label: 'Yêu cầu báo giá (RFQ)', to: '/thuong-lai/rfq', icon: 'rfq', upcoming: false },
-  { id: 'orders', label: 'Đơn hàng & đối soát', to: null, icon: 'orders', upcoming: true },
+  { id: 'orders', label: 'Đơn hàng & đối soát', to: '/thuong-lai/don-hang', icon: 'orders', upcoming: false },
   { id: 'profile', label: 'Hồ sơ cá nhân', to: '/ho-so', icon: 'profile', upcoming: false },
 ])
 

@@ -21,6 +21,7 @@ use App\Models\Rfq;
 use App\Models\SupplyListing;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Services\Notification\NotificationService;
 use App\Support\DecimalQuantity;
 use App\Support\TransactionRunner;
 use Illuminate\Database\QueryException;
@@ -151,7 +152,20 @@ final class QuotationService
             return $quotation;
         }, 'quotation.create');
 
-        return $quotation->load('proposer');
+        $loaded = $quotation->load('proposer');
+        $rfqRow = Rfq::query()->select(['id', 'code', 'buyer_id'])->whereKey($loaded->rfq_id)->first();
+        if ($rfqRow instanceof Rfq) {
+            NotificationService::sendAfterCommit(
+                userId: $rfqRow->buyer_id,
+                type: 'quotation.created',
+                title: 'Hộ nuôi đã gửi báo giá mới',
+                body: sprintf('Yêu cầu báo giá %s vừa nhận báo giá V%d từ hộ nuôi.', $rfqRow->code, $loaded->version_no),
+                actionUrl: "/thuong-lai/rfq/{$rfqRow->id}",
+                meta: ['rfq_id' => $rfqRow->id, 'quotation_id' => $loaded->id],
+            );
+        }
+
+        return $loaded;
     }
 
     public function counterQuotation(

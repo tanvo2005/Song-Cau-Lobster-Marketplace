@@ -3,6 +3,7 @@ import { Eye, RefreshCw, X } from 'lucide-react'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import { fetchAdminRfqDetail, fetchAdminRfqs } from '../api/adminApi'
+import { AdminOrdersMonitorTab } from '../components/AdminOrdersMonitorTab'
 import { AdminWorkspaceLayout } from '../components/AdminWorkspaceLayout'
 import {
   ADMIN_QUOTATION_STATUS_META,
@@ -12,6 +13,7 @@ import {
 } from '../constants/adminConstants'
 
 export function AdminTransactionsPage() {
+  const [activeTab, setActiveTab] = useState('rfq')
   const [statusInput, setStatusInput] = useState('')
   const [codeInput, setCodeInput] = useState('')
   const [dateFromInput, setDateFromInput] = useState('')
@@ -122,12 +124,25 @@ export function AdminTransactionsPage() {
           <button
             type="button"
             role="tab"
-            aria-selected="true"
-            className="farm-btn farm-btn--primary farm-btn--compact"
+            aria-selected={activeTab === 'rfq'}
+            className={`farm-btn farm-btn--compact ${activeTab === 'rfq' ? 'farm-btn--primary' : 'farm-btn--ghost'}`}
+            onClick={() => setActiveTab('rfq')}
           >
             Yêu cầu báo giá (RFQ)
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'orders'}
+            className={`farm-btn farm-btn--compact ${activeTab === 'orders' ? 'farm-btn--primary' : 'farm-btn--ghost'}`}
+            onClick={() => setActiveTab('orders')}
+          >
+            Đơn hàng
+          </button>
         </div>
+
+        {activeTab === 'orders' ? <AdminOrdersMonitorTab /> : (
+          <>
 
         <form className="farm-card farm-stack" onSubmit={handleFilterSubmit}>
           <div className="admin-kv-grid">
@@ -345,6 +360,8 @@ export function AdminTransactionsPage() {
               </div>
             ) : null}
           </div>
+        )}
+          </>
         )}
       </div>
 

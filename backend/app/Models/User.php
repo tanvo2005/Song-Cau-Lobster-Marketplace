@@ -21,6 +21,9 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $password
  * @property UserStatus $status
  * @property Carbon|null $last_login_at
+ * @property Carbon|null $locked_at
+ * @property int|null $locked_by
+ * @property string|null $locked_reason
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Role|null $role

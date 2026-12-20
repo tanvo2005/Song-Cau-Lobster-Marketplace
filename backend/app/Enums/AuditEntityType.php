@@ -16,5 +16,9 @@ enum AuditEntityType: string
     case Order = 'order';
     case OrderSettlement = 'order_settlement';
     case OrderPayment = 'order_payment';
+    case Area = 'area';
+    case LobsterSpecies = 'lobster_species';
+    case SizeGrade = 'size_grade';
+    case PurchaseRequest = 'purchase_request';
     case User = 'user';
 }

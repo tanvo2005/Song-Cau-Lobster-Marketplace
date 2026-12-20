@@ -1,4 +1,7 @@
 export { AdminWorkspaceLayout } from './components/AdminWorkspaceLayout'
-export { AdminVerificationQueuePage } from './pages/AdminVerificationQueuePage'
+export { AdminCatalogPage } from './pages/AdminCatalogPage'
+export { AdminDashboardPage } from './pages/AdminDashboardPage'
 export { AdminListingModerationPage } from './pages/AdminListingModerationPage'
 export { AdminTransactionsPage } from './pages/AdminTransactionsPage'
+export { AdminUsersPage } from './pages/AdminUsersPage'
+export { AdminVerificationQueuePage } from './pages/AdminVerificationQueuePage'

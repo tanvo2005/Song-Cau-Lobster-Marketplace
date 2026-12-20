@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CheckCircle2, Phone, RefreshCw, X } from 'lucide-react'
 import { ROLE_CODES } from '../../../constants/auth'
 import { FarmerWorkspaceLayout } from '../../farm/components/FarmerWorkspaceLayout'
@@ -7,6 +7,7 @@ import { TraderWorkspaceLayout } from '../../trader'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import { formatQuantityKg, formatReferencePriceVnd } from '../../supply/constants/supplyConstants'
+import { createOrderFromRfq } from '../../order/api/orderApi'
 import { cancelRfq, fetchRfqDetail, fetchRfqPartnerContact, rejectRfq } from '../api/rfqApi'
 import {
   RFQ_LIMITS,
@@ -23,12 +24,15 @@ const ACTIVE_STATUSES = new Set(['sent', 'quoted', 'responding'])
 
 export function RfqDetailPage({ roleContext = ROLE_CODES.TRADER }) {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [rfq, setRfq] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [feedback, setFeedback] = useState('')
   const [conflictNotice, setConflictNotice] = useState('')
+  const [isCreatingOrder, setIsCreatingOrder] = useState(false)
+  const [orderError, setOrderError] = useState('')
 
   const [partnerContact, setPartnerContact] = useState(null)
   const [isLoadingContact, setIsLoadingContact] = useState(false)
@@ -121,6 +125,27 @@ export function RfqDetailPage({ roleContext = ROLE_CODES.TRADER }) {
       setContactError(err?.message || 'Không thể tải thông tin liên hệ đối tác lúc này.')
     } finally {
       setIsLoadingContact(false)
+    }
+  }
+
+  const handleCreateOrder = async () => {
+    if (!rfq || isCreatingOrder) {
+      return
+    }
+    setIsCreatingOrder(true)
+    setOrderError('')
+    try {
+      const res = await createOrderFromRfq(rfq.id)
+      const createdId = res?.data?.id
+      if (createdId) {
+        navigate(`${isTrader ? '/thuong-lai/don-hang' : '/ho-nuoi/don-hang'}/${createdId}`)
+      } else {
+        loadDetail()
+      }
+    } catch (err) {
+      setOrderError(err?.message || 'Không thể tạo đơn hàng từ thỏa thuận này.')
+    } finally {
+      setIsCreatingOrder(false)
     }
   }
 
@@ -387,6 +412,35 @@ export function RfqDetailPage({ roleContext = ROLE_CODES.TRADER }) {
                       <strong>Ngày giao dự kiến:</strong> {rfq.agreement.delivery_date}
                     </p>
                   ) : null}
+
+                  {rfq.order_id ? (
+                    <div>
+                      <Link
+                        className="farm-btn farm-btn--primary"
+                        to={`${isTrader ? '/thuong-lai/don-hang' : '/ho-nuoi/don-hang'}/${rfq.order_id}`}
+                      >
+                        Xem đơn hàng đã tạo
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="farm-stack">
+                      <div>
+                        <button
+                          type="button"
+                          className="farm-btn farm-btn--secondary"
+                          onClick={handleCreateOrder}
+                          disabled={isCreatingOrder}
+                        >
+                          {isCreatingOrder ? 'Đang tạo đơn hàng...' : 'Tạo đơn hàng từ thỏa thuận'}
+                        </button>
+                      </div>
+                      {orderError ? (
+                        <p className="farm-error-text" role="alert">
+                          {orderError}
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
 
                   {rfq.can_view_contact ? (
                     <div className="farm-stack">

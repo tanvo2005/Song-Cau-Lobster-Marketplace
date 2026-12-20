@@ -7,7 +7,9 @@ import {
   LayoutDashboard,
   Menu,
   Package,
+  PackageCheck,
   ShieldCheck,
+  ShoppingBag,
   Waves,
   X,
 } from 'lucide-react'
@@ -22,6 +24,8 @@ const SIDEBAR_ICONS = {
   shield: ShieldCheck,
   package: Package,
   rfq: FileSpreadsheet,
+  orders: PackageCheck,
+  shoppingBag: ShoppingBag,
 }
 
 /**
