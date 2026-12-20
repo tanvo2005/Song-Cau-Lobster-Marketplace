@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -165,4 +166,9 @@ Route::prefix('v1/admin')
 
         Route::get('/rfqs', [AdminRfqController::class, 'index'])->middleware('throttle:rfq-read');
         Route::get('/rfqs/{rfq}', [AdminRfqController::class, 'show'])->middleware('throttle:rfq-read');
+
+        Route::get('/users', [AdminUserController::class, 'index'])->middleware('throttle:rfq-read');
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->middleware('throttle:rfq-read');
+        Route::post('/users/{user}/lock', [AdminUserController::class, 'lock'])->middleware('throttle:order-write');
+        Route::post('/users/{user}/unlock', [AdminUserController::class, 'unlock'])->middleware('throttle:order-write');
     });
