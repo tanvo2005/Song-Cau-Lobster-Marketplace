@@ -129,3 +129,9 @@
   - Vite build: sạch (`index-*.js` 480.44 kB / 134.03 kB gzip, Leaflet tách chunk riêng).
   - `npx impeccable detect src/`: **0 cảnh báo** (131 file).
 - **Bước kế tiếp:** `S4-07` (UI Thương lái tạo RFQ từ `/nguon-cung/:id` & trang `/thuong-lai/rfq`).
+
+### Lát `S4-07` — UI Thương lái Tạo RFQ & Danh sách `/thuong-lai/rfq`
+- **Commit:** `108f729` (feat), `0b35715` (test), tiếp theo là commit docs.
+- **TDD RED → GREEN:** `TraderRfqListPage.test.jsx` 3/3 PASS, `PublicSupplyDetailPage.test.jsx` 6/6 PASS (cập nhật 1 ca nút CTA TRADER mở `CreateRfqModal` thay thông báo tạm Sprint 4), `RoleDashboardPage.test.jsx` 5/5 PASS.
+- **Cổng chất lượng:** ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (140 file). Đã gắn dòng nhắc minh bạch `Q-S4-13` dưới ô ghi chú.
+- **Bước kế tiếp:** `S4-08` (UI Hộ nuôi hộp RFQ `/ho-nuoi/rfq` & modal gửi báo giá đầu tiên).
