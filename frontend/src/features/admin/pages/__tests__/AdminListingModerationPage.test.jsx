@@ -113,7 +113,7 @@ describe('AdminListingModerationPage (S2-14b)', () => {
     await user.click(within(dialog).getByRole('button', { name: /Duyệt tin/i }))
 
     await waitFor(() => {
-      expect(httpClient.post).toHaveBeenCalledWith('/api/v1/admin/supply-listings/31/approve', {
+      expect(httpClient.post).toHaveBeenCalledWith('/admin/supply-listings/31/approve', {
         reason: null,
       })
     })
@@ -150,7 +150,7 @@ describe('AdminListingModerationPage (S2-14b)', () => {
     await user.click(within(dialog1).getByRole('button', { name: /Gỡ ẩn tin/i }))
 
     await waitFor(() => {
-      expect(httpClient.post).toHaveBeenCalledWith('/api/v1/admin/supply-listings/31/unhide', {
+      expect(httpClient.post).toHaveBeenCalledWith('/admin/supply-listings/31/unhide', {
         reason: null,
       })
     })
@@ -171,7 +171,7 @@ describe('AdminListingModerationPage (S2-14b)', () => {
     await user.click(within(dialog2).getByRole('button', { name: /Ẩn tin đăng/i }))
 
     await waitFor(() => {
-      expect(httpClient.post).toHaveBeenCalledWith('/api/v1/admin/supply-listings/31/hide', {
+      expect(httpClient.post).toHaveBeenCalledWith('/admin/supply-listings/31/hide', {
         reason: 'Tin vi phạm quy định đăng tải',
       })
     })
