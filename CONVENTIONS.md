@@ -158,7 +158,11 @@ frontend/src/
 - Mọi màn hình dữ liệu PHẢI có đủ 4 trạng thái: **đang tải, rỗng, lỗi, có dữ liệu**.
 - Token: theo ADR-0002, Lát 6B lưu token trong `localStorage`; KHÔNG ĐƯỢC log token; xử lý 401 tập trung (chuyển về đăng nhập), 403 hiển thị "không có quyền". Không lưu token hoặc giả lập xác thực trong Lát 6A.
 - Route bảo vệ theo vai trò ở client chỉ để điều hướng, quyền thật do server quyết định.
-- Tiền hiển thị `Intl.NumberFormat('vi-VN')` với đơn vị rõ (VNĐ/kg); KHÔNG ĐƯỢC tính tiền bằng float ở client để ghi nhận kết quả; số liệu cuối do server trả.
+- **Quy ước hiển thị và nhập số (tiền tệ & khối lượng):**
+  - Tiền VNĐ: hiển thị bằng `Intl.NumberFormat('vi-VN')` với đơn vị rõ (`đ`, `VNĐ/kg`); KHÔNG ĐƯỢC tính tiền bằng `float` ở client để ghi nhận kết quả; số liệu cuối do server trả.
+  - Khối lượng (`*_kg`): hợp đồng API luôn là chuỗi `DECIMAL(12,3)` chuẩn dấu chấm (VD `"52.000"`), nhưng mọi nơi hiển thị trên giao diện PHẢI dùng hàm dùng chung `formatQuantityKg` / `formatQuantityNumber` tại `frontend/src/lib/quantityFormat.js` (dấu phẩy `,` cho thập phân, dấu chấm `.` chỉ ngăn cách hàng nghìn khi phần nguyên ≥ 4 chữ số, bỏ số `0` thừa, không dùng `float`, giá trị rỗng/lỗi hiển thị `—`).
+  - Nhập khối lượng: điền sẵn khi sửa bằng `formatQuantityForInput` (rút gọn, không dấu chấm ngăn cách hàng nghìn); phân tích & chuẩn hóa bằng `parseQuantityInput` (nhận `,` hoặc `.` làm dấu thập phân tối đa 3 chữ số, báo lỗi tiếng Việt nếu khớp mẫu ngăn cách hàng nghìn như `1.250`, gửi API dạng chuỗi chuẩn dấu chấm).
+  - Thông báo tiếng Việt ở backend: mọi nơi nội suy khối lượng vào văn bản hiển thị cho người dùng PHẢI gọi `DecimalQuantity::formatVietnamese()`.
 - Ngôn ngữ giao diện: tiếng Việt, thuật ngữ đơn giản cho người dùng địa phương (NFR07); chuỗi tập trung, không rải khắp component.
  
 ### 4.3 Khả năng truy cập, responsive, hiệu năng
