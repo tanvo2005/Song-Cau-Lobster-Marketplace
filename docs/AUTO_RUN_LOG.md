@@ -229,3 +229,7 @@
 
 ### S6-09 — UI Chuông thông báo & `/thong-bao` (`55e2133`, `17e9919`)
 - Vitest TDD RED → GREEN (`Notifications.test.jsx` 2/2 + `SiteHeader.test.jsx` 5/5 = 7/7 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (175 file).
+
+### S6-07 — UI Cổng Admin (`7088470`, `80d45c0`)
+- Vitest TDD RED → GREEN (`AdminPortal.test.jsx` 4/4 + 3 file Admin cũ = 14/14 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (180 file).
+- Hoàn tất toàn bộ 9 lát Sprint 6 (`S6-01`..`S6-09`). Chuyển sang cổng kiểm chứng tổng cuối cùng (Mục 6 `AUTORUN_PROMPT.md`).
