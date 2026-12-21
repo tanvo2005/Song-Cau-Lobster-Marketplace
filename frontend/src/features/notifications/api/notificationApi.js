@@ -7,18 +7,18 @@ export async function fetchNotifications({ unreadOnly = false, page = 1, perPage
   }
   params.set('page', String(page))
   params.set('per_page', String(perPage))
-  return httpClient.get(`/api/v1/notifications?${params.toString()}`)
+  return httpClient.get(`/notifications?${params.toString()}`)
 }
 
 export async function fetchUnreadNotificationCount() {
-  const res = await httpClient.get('/api/v1/notifications/unread-count')
+  const res = await httpClient.get('/notifications/unread-count')
   return Number(res?.data?.unread_count ?? 0)
 }
 
 export async function markNotificationRead(id) {
-  return httpClient.post(`/api/v1/notifications/${encodeURIComponent(String(id))}/read`, {})
+  return httpClient.post(`/notifications/${encodeURIComponent(String(id))}/read`, {})
 }
 
 export async function markAllNotificationsRead() {
-  return httpClient.post('/api/v1/notifications/read-all', {})
+  return httpClient.post('/notifications/read-all', {})
 }

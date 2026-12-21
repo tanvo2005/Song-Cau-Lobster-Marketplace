@@ -18,6 +18,8 @@ import {
   VERIFICATION_REQUEST_STATUS_META,
 } from '../constants/adminConstants'
 
+const BLOB_REVOKE_DELAY_MS = 250
+
 export function AdminVerificationQueuePage() {
   const [statusFilter, setStatusFilter] = useState('pending')
   const [page, setPage] = useState(1)
@@ -39,6 +41,26 @@ export function AdminVerificationQueuePage() {
   const dialogRef = useRef(null)
   const closeBtnRef = useRef(null)
   const noteInputRef = useRef(null)
+  const isMountedRef = useRef(true)
+  const activeBlobUrlsRef = useRef(new Set())
+  const revokeTimersRef = useRef(new Set())
+
+  useEffect(() => {
+    isMountedRef.current = true
+    const activeUrls = activeBlobUrlsRef.current
+    const revokeTimers = revokeTimersRef.current
+    return () => {
+      isMountedRef.current = false
+      for (const timerId of revokeTimers) {
+        window.clearTimeout(timerId)
+      }
+      revokeTimers.clear()
+      for (const url of activeUrls) {
+        URL.revokeObjectURL(url)
+      }
+      activeUrls.clear()
+    }
+  }, [])
 
   const loadQueue = useCallback(async (targetStatus, targetPage) => {
     setLoading(true)
@@ -102,26 +124,49 @@ export function AdminVerificationQueuePage() {
     }
     setDownloadingDocId(doc.id)
     setDocDownloadError((prev) => ({ ...prev, [doc.id]: '' }))
+    let blobUrl = null
     try {
-      const { blob, filename } = await downloadPrivateVerificationDocument(doc.download_url)
-      const blobUrl = URL.createObjectURL(blob)
-      try {
-        const anchor = document.createElement('a')
-        anchor.href = blobUrl
-        anchor.download = filename || doc.original_name || `tai-lieu-${doc.id}`
-        document.body.appendChild(anchor)
-        anchor.click()
-        anchor.remove()
-      } finally {
-        URL.revokeObjectURL(blobUrl)
+      const blob = await downloadPrivateVerificationDocument(doc.id)
+      if (!isMountedRef.current) {
+        return
       }
+      blobUrl = URL.createObjectURL(blob)
+      activeBlobUrlsRef.current.add(blobUrl)
+      const anchor = document.createElement('a')
+      anchor.href = blobUrl
+      anchor.download =
+        typeof doc.original_name === 'string' && doc.original_name.trim() !== ''
+          ? doc.original_name
+          : `tai-lieu-${doc.id}`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      const urlToRevoke = blobUrl
+      const timerId = window.setTimeout(() => {
+        revokeTimersRef.current.delete(timerId)
+        if (activeBlobUrlsRef.current.has(urlToRevoke)) {
+          URL.revokeObjectURL(urlToRevoke)
+          activeBlobUrlsRef.current.delete(urlToRevoke)
+        }
+      }, BLOB_REVOKE_DELAY_MS)
+      revokeTimersRef.current.add(timerId)
+      blobUrl = null
     } catch (err) {
+      if (!isMountedRef.current) {
+        return
+      }
       setDocDownloadError((prev) => ({
         ...prev,
         [doc.id]: err?.message || 'Không thể tải tài liệu này.',
       }))
     } finally {
-      setDownloadingDocId(null)
+      if (blobUrl) {
+        URL.revokeObjectURL(blobUrl)
+        activeBlobUrlsRef.current.delete(blobUrl)
+      }
+      if (isMountedRef.current) {
+        setDownloadingDocId(null)
+      }
     }
   }
 
