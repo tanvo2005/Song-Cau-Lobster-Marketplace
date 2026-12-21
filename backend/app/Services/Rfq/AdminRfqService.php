@@ -16,6 +16,7 @@ use App\Models\Quotation;
 use App\Models\Rfq;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Support\DecimalQuantity;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -161,7 +162,13 @@ final class AdminRfqService
                 'event' => $quotation->version_no === 1 ? 'quotation.create' : 'quotation.counter',
                 'occurred_at' => $quotation->created_at?->toISOString(),
                 'actor_side' => $quotation->proposer_side->value,
-                'summary' => sprintf('%s gửi phiên bản V%d (%s VNĐ/kg · %s kg).', $sideLabel, $quotation->version_no, number_format($quotation->unit_price, 0, ',', '.'), $quotation->quantity_kg),
+                'summary' => sprintf(
+                    '%s gửi phiên bản V%d (%s VNĐ/kg · %s kg).',
+                    $sideLabel,
+                    $quotation->version_no,
+                    number_format($quotation->unit_price, 0, ',', '.'),
+                    DecimalQuantity::formatVietnamese((string) $quotation->quantity_kg),
+                ),
             ];
         }
 

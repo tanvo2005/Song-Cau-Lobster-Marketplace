@@ -215,7 +215,7 @@ final class OrderService
 
             if (DecimalQuantity::compare($availableKg, $agreedKg) < 0) {
                 throw new BusinessConflictException((string) __('order.insufficient_stock', [
-                    'available' => $availableKg,
+                    'available' => DecimalQuantity::formatVietnamese($availableKg),
                 ]));
             }
 

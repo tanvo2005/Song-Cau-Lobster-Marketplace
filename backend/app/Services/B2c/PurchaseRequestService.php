@@ -100,7 +100,12 @@ final class PurchaseRequestService
                 userId: (int) $farmOwnerId,
                 type: 'b2c.purchase_request.created',
                 title: 'Yêu cầu mua hàng B2C mới',
-                body: sprintf('Khách hàng %s vừa gửi yêu cầu mua %s (%s kg).', $loaded->contact_name, $loaded->code, DecimalQuantity::normalize($loaded->quantity_kg)),
+                body: sprintf(
+                    'Khách hàng %s vừa gửi yêu cầu mua %s (%s kg).',
+                    $loaded->contact_name,
+                    $loaded->code,
+                    DecimalQuantity::formatVietnamese((string) $loaded->quantity_kg),
+                ),
                 actionUrl: '/ho-nuoi/yeu-cau-mua',
                 meta: ['purchase_request_id' => $loaded->id, 'code' => $loaded->code],
             );

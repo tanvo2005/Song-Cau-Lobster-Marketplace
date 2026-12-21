@@ -50,4 +50,27 @@ final class DecimalQuantity
     {
         return bcsub(self::normalize($left), self::normalize($right), self::SCALE);
     }
+
+    /**
+     * Định dạng khối lượng theo chuẩn tiếng Việt cho văn bản thông báo (thuần chuỗi, không dùng float):
+     * - "52.000" -> "52", "52.500" -> "52,5", "0.250" -> "0,25", "1250.500" -> "1.250,5", "0.000" -> "0".
+     */
+    public static function formatVietnamese(string $value): string
+    {
+        $normalized = self::normalize($value);
+        [$intPart, $fracPart] = explode('.', $normalized, 2);
+
+        $intPart = ltrim($intPart, '0');
+        if ($intPart === '') {
+            $intPart = '0';
+        }
+
+        if (strlen($intPart) >= 4) {
+            $intPart = (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $intPart);
+        }
+
+        $trimmedFrac = rtrim($fracPart, '0');
+
+        return $trimmedFrac !== '' ? "{$intPart},{$trimmedFrac}" : $intPart;
+    }
 }
