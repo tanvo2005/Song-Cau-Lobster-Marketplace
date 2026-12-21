@@ -379,9 +379,9 @@ describe('SupplyListingListPage', () => {
     const qtyDialog = screen.getByRole('dialog')
     const availInput = within(qtyDialog).getByLabelText(/số lượng còn lại/i)
     await user.clear(availInput)
-    await user.type(availInput, '30.500')
+    await user.type(availInput, '30,5')
     await user.click(within(qtyDialog).getByRole('button', { name: /lưu số lượng/i }))
-    await waitFor(() => expect(quantityBody).toEqual({ available_quantity_kg: '30.500' }))
+    await waitFor(() => expect(quantityBody).toEqual({ available_quantity_kg: '30.5' }))
 
     // 4. Open listing (#102): Mark sold out
     await user.click(within(openCard).getByRole('button', { name: /đánh dấu tạm hết/i }))
@@ -395,9 +395,9 @@ describe('SupplyListingListPage', () => {
     const reopenDialog = screen.getByRole('dialog')
     const reopenAvailInput = within(reopenDialog).getByLabelText(/số lượng còn lại/i)
     await user.clear(reopenAvailInput)
-    await user.type(reopenAvailInput, '25.000')
+    await user.type(reopenAvailInput, '25')
     await user.click(within(reopenDialog).getByRole('button', { name: /xác nhận mở bán lại/i }))
-    await waitFor(() => expect(reopenBody).toEqual({ available_quantity_kg: '25.000' }))
+    await waitFor(() => expect(reopenBody).toEqual({ available_quantity_kg: '25' }))
 
     // 6. Open listing (#102): Close listing
     await user.click(within(openCard).getByRole('button', { name: /kết thúc tin/i }))

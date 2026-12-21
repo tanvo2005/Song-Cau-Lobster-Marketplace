@@ -541,7 +541,7 @@ final class QuotationCreateApiTest extends TestCase
 
         $qtyErrors = $response->json('errors.quantity_kg');
         $this->assertIsArray($qtyErrors);
-        $this->assertStringContainsString('80.000', (string) ($qtyErrors[0] ?? ''));
+        $this->assertStringContainsString('80 kg', (string) ($qtyErrors[0] ?? ''));
     }
 
     /**

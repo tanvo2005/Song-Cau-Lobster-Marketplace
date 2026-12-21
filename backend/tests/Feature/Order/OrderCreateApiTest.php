@@ -90,7 +90,7 @@ final class OrderCreateApiTest extends TestCase
         $response = $this->postJson('/api/v1/orders', ['rfq_id' => $ctx['rfq']->id]);
 
         $response->assertStatus(409);
-        $this->assertStringContainsString('25.250', (string) $response->json('message'));
+        $this->assertStringContainsString('25,25 kg', (string) $response->json('message'));
 
         $ctx['rfq']->refresh();
         $this->assertSame(RfqStatus::Accepted, $ctx['rfq']->status);

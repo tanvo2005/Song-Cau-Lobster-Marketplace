@@ -193,7 +193,7 @@ describe('FarmingAreaMapPage & FarmingMapSection (S3-06)', () => {
     ])
 
     expect(within(areaCards[0]).getByText(/5 nguồn cung đang mở/i)).toBeInTheDocument()
-    expect(within(areaCards[0]).getByText(/450\.500/)).toBeInTheDocument()
+    expect(within(areaCards[0]).getByText(/450,5 kg/)).toBeInTheDocument()
     expect(within(areaCards[0]).getByText(/3 hộ đã xác minh/i)).toBeInTheDocument()
 
     // Liên kết lọc theo khu vực trỏ đúng /nguon-cung?area_id=<id>

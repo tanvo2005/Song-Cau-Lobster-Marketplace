@@ -212,7 +212,7 @@ describe('SupplyListingEditorPage', () => {
 
     // Fix available <= expected and fill reference price + harvest date
     await user.clear(availInput)
-    await user.type(availInput, '45.250')
+    await user.type(availInput, '45,25')
     await user.type(screen.getByLabelText(/giá tham khảo/i), '1450000')
     await user.type(screen.getByLabelText(/ngày dự kiến thu hoạch/i), '2026-12-25')
 
@@ -229,7 +229,7 @@ describe('SupplyListingEditorPage', () => {
       size_grade_id: 3,
       raft_id: 2,
       expected_quantity_kg: '50.5',
-      available_quantity_kg: '45.250',
+      available_quantity_kg: '45.25',
       reference_price: 1450000,
       expected_harvest_date: '2026-12-25',
     })

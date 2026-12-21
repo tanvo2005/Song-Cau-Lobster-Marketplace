@@ -158,8 +158,8 @@ describe('PublicSupplyDetailPage (S3-05)', () => {
     // Thông số sản phẩm, giá tham khảo, thông tin hộ công khai và ghi chú riêng tư
     expect(screen.getByText(/Panulirus homarus/i)).toBeInTheDocument()
     expect(screen.getByText(/300–399g\/con/)).toBeInTheDocument()
-    expect(screen.getByText(/120\.250/)).toBeInTheDocument()
-    expect(screen.getByText(/150\.500/)).toBeInTheDocument()
+    expect(screen.getByText(/120,25 kg/)).toBeInTheDocument()
+    expect(screen.getByText(/150,5 kg/)).toBeInTheDocument()
     expect(screen.getByText(/1\.450\.000/)).toBeInTheDocument()
     expect(screen.getByText(/giá cuối cùng do hai bên thương lượng trực tiếp/i)).toBeInTheDocument()
     expect(screen.getByText('Hộ nuôi Tôm hùm Xuân Đài')).toBeInTheDocument()

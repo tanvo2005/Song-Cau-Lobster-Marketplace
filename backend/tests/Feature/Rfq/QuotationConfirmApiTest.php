@@ -276,7 +276,7 @@ class QuotationConfirmApiTest extends TestCase
         $tok = $this->issueToken($ctx['trader1']);
         $this->withToken($tok)->postJson("/api/v1/quotations/{$qStock}/confirm")
             ->assertConflict()
-            ->assertJsonPath('message', __('rfq.insufficient_stock_for_confirm', ['available' => '29.999']));
+            ->assertJsonPath('message', __('rfq.insufficient_stock_for_confirm', ['available' => '29,999']));
 
         // Tin xóa mềm -> 409
         $rDelL = $this->insertRfq('RFQ-20261220-SD001', $ctx['listing'], $ctx['trader1'], RfqStatus::Quoted);
@@ -345,7 +345,7 @@ class QuotationConfirmApiTest extends TestCase
         // (vi) Tin mở lại nhưng tồn kho 0.000 < 30.000 -> thắng (vi)
         DB::table('supply_listings')->where('id', $l2->id)->update(['status' => SupplyListingStatus::Open->value]);
         $this->withToken($traderTok)->postJson("/api/v1/quotations/{$q3}/confirm")
-            ->assertConflict()->assertJsonPath('message', __('rfq.insufficient_stock_for_confirm', ['available' => '0.000']));
+            ->assertConflict()->assertJsonPath('message', __('rfq.insufficient_stock_for_confirm', ['available' => '0']));
     }
 
     public function test_idor_role_status_invalid_id_double_confirm_db_1062_audit_rollback_and_429(): void
@@ -678,7 +678,7 @@ class QuotationConfirmApiTest extends TestCase
         $this->withToken($this->issueToken($ctx['trader1']))
             ->postJson("/api/v1/quotations/{$qId}/confirm")
             ->assertConflict()
-            ->assertJsonPath('message', __('rfq.insufficient_stock_for_confirm', ['available' => '9.999']));
+            ->assertJsonPath('message', __('rfq.insufficient_stock_for_confirm', ['available' => '9,999']));
     }
 
     public function test_additional_idor_cases_pending_account_locked_farmer_nonexistent_id_no_contact_leak_and_no_duplicate_audit(): void

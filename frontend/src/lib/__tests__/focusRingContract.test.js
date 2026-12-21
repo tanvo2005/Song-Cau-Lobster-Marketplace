@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { cwd } from 'node:process'
 import { describe, expect, it } from 'vitest'
 
-const SRC_ROOT = resolve(process.cwd(), 'src')
+const SRC_ROOT = resolve(cwd(), 'src')
 const INDEX_CSS_PATH = resolve(SRC_ROOT, 'index.css')
 
 function collectCssFiles(dirPath) {

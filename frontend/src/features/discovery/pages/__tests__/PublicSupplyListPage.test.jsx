@@ -160,7 +160,7 @@ describe('PublicSupplyListPage (S3-04)', () => {
     expect(within(card1).getByText('Phường Xuân Đài')).toBeInTheDocument()
     expect(within(card1).getByText('Tôm hùm xanh')).toBeInTheDocument()
     expect(within(card1).getByText('300–399g/con')).toBeInTheDocument()
-    expect(within(card1).getByText(/120\.250/)).toBeInTheDocument()
+    expect(within(card1).getByText(/120,25 kg/)).toBeInTheDocument()
     expect(within(card1).getByText(/1\.450\.000/)).toBeInTheDocument()
     expect(within(card1).getByText(/giá tham khảo/i)).toBeInTheDocument()
     expect(within(card1).getByRole('img', { name: /tôm hùm xanh loại 1 vịnh xuân đài/i })).toHaveAttribute(
