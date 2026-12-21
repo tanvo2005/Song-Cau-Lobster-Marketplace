@@ -35,6 +35,9 @@ All new homepage colors, type sizes, spacing, radii, and shadows must use the to
 | `status-danger-bg` / `status-danger-text` | `#FEECE8` / `#9A3412` | Rejected verification and destructive/error status badges (>= 4.5:1 AA) |
 | `input-border` | `#7F8B96` | Interactive control borders on white/mint surfaces (>= 3:1 WCAG 1.4.11 non-text contrast) |
 | `scrim` | `rgb(14 50 71 / 48%)` | Modal and mobile drawer backdrop overlay |
+| `focus-ring-color` / `focus-ring-halo` | `var(--color-brand-navy)` (`#0E3247`) / `rgb(14 50 71 / 16%)` | Refined global focus border + inner crisp ring + soft halo for `input`, `textarea`, `select` (>= 3:1 WCAG 1.4.11 on white/mint/mint-badge and vs unfocused border) |
+| `focus-ring-error-color` / `focus-ring-error-halo` | `var(--color-status-danger-text)` (`#9A3412`) / `rgb(154 52 18 / 18%)` | Distinct error focus border + halo for `[aria-invalid="true"]` inputs (>= 3:1 WCAG 1.4.11 on white/mint/mint-badge) |
+| `focus-ring-inner-width` / `focus-ring-width` / `focus-ring-offset` | `1px` / `4px` / `0px` | Zero-layout-shift focus shadow geometry (keeps `outline: 2px solid transparent` for Windows `forced-colors`) |
 
 Use the full-strength coral as a background or decorative accent, not as normal-sized text on a light background. Pair coral controls with navy text, not white text. Recheck text over photography against the rendered image and overlay.
 
@@ -57,6 +60,7 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 - The authenticated header may expand up to `container-header-wide` (90rem) to accommodate role actions without overlapping the logo or navigation; it hides the duplicate “Khám phá nguồn cung” CTA and collapses to the hamburger menu at `<= 85rem` (1360px), while the guest header retains its `70rem` (1120px) breakpoint unchanged.
 - The shared brand mark, footer mark, and photo-card height use `width-brand`, `width-footer-logo`, and `height-photo-card` tokens.
 - Application forms (auth screens) use `width-auth-card`, `width-user-name`, `size-choice-indicator`, `opacity-disabled`, `duration-fast`, and `ease-standard`. After a failed submit, move focus to the first invalid control; selectable cards show a visible `:focus-within` ring.
+- Text/select form inputs (`input`, `textarea`, `select`, excluding radio/checkbox/file/button types) share a single global focus rule in `src/index.css` using `outline: 2px solid transparent` (preserving Windows High Contrast / `forced-colors`), brand-navy border + dual `box-shadow` focus ring (switching to danger tokens when `aria-invalid="true"`), zero layout shift, and `prefers-reduced-motion` support. Links, buttons, `summary`, and clickable cards retain their existing `3px solid` `:focus-visible`/`:focus-within` outline.
 
 ## Layout and interaction
 
