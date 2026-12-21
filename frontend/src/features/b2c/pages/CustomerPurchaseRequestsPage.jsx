@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { RefreshCw, X } from 'lucide-react'
+import { formatQuantityKg } from '../../../lib/quantityFormat'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import { cancelPurchaseRequest, fetchPurchaseRequests } from '../api/purchaseRequestApi'
@@ -153,7 +154,7 @@ export function CustomerPurchaseRequestsPage() {
                           <p className="farm-table__title">{item.listing?.title || 'Tin nguồn cung'}</p>
                           <p className="farm-table__sub">{item.seller_farm?.name || 'Hộ nuôi'}</p>
                         </td>
-                        <td className="tabular-nums">{item.quantity_kg} kg</td>
+                        <td className="tabular-nums">{formatQuantityKg(item.quantity_kg)}</td>
                         <td>
                           <StatusBadge label={badge.label} tone={badge.tone} icon={badge.icon} />
                         </td>
@@ -200,7 +201,7 @@ export function CustomerPurchaseRequestsPage() {
                     <p className="farm-card__desc">
                       <strong>{item.listing?.title || 'Tin nguồn cung'}</strong> · {item.seller_farm?.name || 'Hộ nuôi'}
                     </p>
-                    <p className="farm-card__desc tabular-nums">Số lượng dự kiến: {item.quantity_kg} kg</p>
+                    <p className="farm-card__desc tabular-nums">Số lượng dự kiến: {formatQuantityKg(item.quantity_kg)}</p>
                     {item.response_note ? (
                       <div className="farm-info-box">
                         <p className="farm-table__sub">Phản hồi hộ nuôi: {item.response_note}</p>

@@ -4,7 +4,8 @@ import { CheckCircle2, X } from 'lucide-react'
 import { useAuth } from '../../auth'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import { createPurchaseRequest } from '../api/purchaseRequestApi'
-import { DECIMAL_QTY_REGEX, formatB2cVnd, VN_PHONE_REGEX } from '../constants/b2cConstants'
+import { parseQuantityInput } from '../../../lib/quantityFormat'
+import { formatB2cVnd, VN_PHONE_REGEX } from '../constants/b2cConstants'
 import '../../farm/farm.css'
 
 export function CreatePurchaseRequestModal({ isOpen, listing, onClose }) {
@@ -49,9 +50,12 @@ export function CreatePurchaseRequestModal({ isOpen, listing, onClose }) {
 
   function validate() {
     const errors = {}
-    const qtyTrim = quantityKg.trim().replace(',', '.')
-    if (!qtyTrim || !DECIMAL_QTY_REGEX.test(qtyTrim) || Number(qtyTrim) <= 0) {
-      errors.quantity_kg = 'Vui lòng nhập số lượng dự kiến mua lớn hơn 0 (tối đa 3 chữ số thập phân).'
+    const parsedQty = parseQuantityInput(quantityKg)
+    if (!parsedQty.ok) {
+      errors.quantity_kg =
+        parsedQty.reason === 'thousands_separator' || parsedQty.reason === 'too_many_decimals'
+          ? parsedQty.message
+          : 'Vui lòng nhập số lượng dự kiến mua lớn hơn 0 (tối đa 3 chữ số thập phân).'
     }
     const nameTrim = contactName.trim()
     if (nameTrim.length < 2 || nameTrim.length > 120) {
@@ -82,9 +86,10 @@ export function CreatePurchaseRequestModal({ isOpen, listing, onClose }) {
     setSubmitError('')
     setIsSubmitting(true)
     try {
+      const parsedQty = parseQuantityInput(quantityKg)
       const response = await createPurchaseRequest({
         listing_id: listing.id,
-        quantity_kg: quantityKg.trim().replace(',', '.'),
+        quantity_kg: parsedQty.ok ? parsedQty.canonical : quantityKg.trim(),
         contact_name: contactName.trim(),
         contact_phone: contactPhone.trim(),
         note: note.trim() || null,

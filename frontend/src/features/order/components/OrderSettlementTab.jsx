@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, RefreshCw, X } from 'lucide-react'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
-import { formatQuantityKg, parseDecimalToMilli } from '../../supply/constants/supplyConstants'
+import { formatQuantityForInput, formatQuantityKg, parseQuantityInput } from '../../../lib/quantityFormat'
 import { formatRfqDateTime, formatVnd } from '../../rfq/constants/rfqConstants'
 import {
   confirmOrderSettlement,
@@ -60,7 +60,7 @@ export function OrderSettlementTab({ order, onOrderChanged }) {
   const syncFormFromSettlement = useCallback(
     (s) => {
       if (s) {
-        setWeight(s.actual_weight_kg ?? '')
+        setWeight(formatQuantityForInput(s.actual_weight_kg))
         setUnitPrice(String(s.final_unit_price ?? order?.agreed_unit_price ?? ''))
         setAdjustmentAmount(String(s.adjustment_amount ?? 0))
         setAdjustmentNote(s.adjustment_note ?? '')
@@ -152,8 +152,15 @@ export function OrderSettlementTab({ order, onOrderChanged }) {
   }
 
   const canEdit = EDITABLE_ORDER_STATUSES.has(order.order_status)
-  const previewFinalVnd = calculateSettlementFinalVnd(weight, unitPrice, adjustmentAmount)
-  const displayWeight = weight.trim() || settlement?.actual_weight_kg || null
+  const parsedWeightPreview = parseQuantityInput(weight)
+  const previewFinalVnd = parsedWeightPreview.ok
+    ? calculateSettlementFinalVnd(parsedWeightPreview.canonical, unitPrice, adjustmentAmount)
+    : null
+  const displayWeight = parsedWeightPreview.ok
+    ? parsedWeightPreview.canonical
+    : weight.trim() === ''
+      ? settlement?.actual_weight_kg || null
+      : null
   const displayPrice = unitPrice.trim() || settlement?.final_unit_price || null
   const displayFinal = previewFinalVnd ?? settlement?.final_amount ?? null
 
@@ -172,9 +179,12 @@ export function OrderSettlementTab({ order, onOrderChanged }) {
 
     const clientErrors = {}
     const wTrim = weight.trim()
-    const wMilli = parseDecimalToMilli(wTrim)
-    if (!wTrim || wMilli === null || wMilli <= 0n) {
-      clientErrors.actual_weight_kg = 'Khối lượng cân thực tế phải lớn hơn 0 (tối đa 3 chữ số thập phân).'
+    const wParsed = parseQuantityInput(wTrim)
+    if (!wParsed.ok) {
+      clientErrors.actual_weight_kg =
+        wParsed.reason === 'thousands_separator' || wParsed.reason === 'too_many_decimals'
+          ? wParsed.message
+          : 'Khối lượng cân thực tế phải lớn hơn 0 (tối đa 3 chữ số thập phân).'
     }
 
     const pTrim = unitPrice.trim()
@@ -212,7 +222,7 @@ export function OrderSettlementTab({ order, onOrderChanged }) {
 
     try {
       const response = await upsertOrderSettlement(order.id, {
-        actual_weight_kg: wTrim,
+        actual_weight_kg: wParsed.canonical,
         final_unit_price: Number(pTrim),
         adjustment_amount: Number(adjTrim),
         adjustment_note: noteTrim || null,

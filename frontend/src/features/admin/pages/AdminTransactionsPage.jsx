@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Eye, RefreshCw, X } from 'lucide-react'
+import { formatQuantityKg } from '../../../lib/quantityFormat'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import { fetchAdminRfqDetail, fetchAdminRfqs } from '../api/adminApi'
@@ -279,7 +280,7 @@ export function AdminTransactionsPage() {
                         </td>
                         <td>
                           <div>{item.species?.name || '—'}</div>
-                          <div className="farm-muted">{item.requested_quantity_kg} kg</div>
+                          <div className="farm-muted">{formatQuantityKg(item.requested_quantity_kg)}</div>
                         </td>
                         <td>{formatAdminDateTime(item.updated_at)}</td>
                         <td>
@@ -321,7 +322,7 @@ export function AdminTransactionsPage() {
                       <StatusBadge label={statusMeta.label} tone={statusMeta.tone} icon={statusMeta.icon} />
                     </div>
                     <p className="farm-muted">
-                      {item.species?.name || '—'} · {item.requested_quantity_kg} kg ·{' '}
+                      {item.species?.name || '—'} · {formatQuantityKg(item.requested_quantity_kg)} ·{' '}
                       {formatAdminDateTime(item.updated_at)}
                     </p>
                     <button
@@ -425,7 +426,7 @@ export function AdminTransactionsPage() {
                     <span className="farm-muted">Sản phẩm & SL yêu cầu</span>
                     <div>
                       <strong>
-                        {selectedDetail.species?.name || '—'} · {selectedDetail.requested_quantity_kg} kg
+                        {selectedDetail.species?.name || '—'} · {formatQuantityKg(selectedDetail.requested_quantity_kg)}
                       </strong>
                     </div>
                   </div>
@@ -454,7 +455,7 @@ export function AdminTransactionsPage() {
                     <div>
                       <strong>Thỏa thuận đã chốt (V{selectedDetail.agreement.version_no}):</strong>{' '}
                       {formatAdminVnd(selectedDetail.agreement.unit_price)}/kg ×{' '}
-                      {selectedDetail.agreement.quantity_kg} kg · Tạm tính:{' '}
+                      {formatQuantityKg(selectedDetail.agreement.quantity_kg)} · Tạm tính:{' '}
                       <strong>{formatAdminVnd(selectedDetail.agreement.estimated_total_vnd)}</strong>
                     </div>
                   </div>
@@ -483,7 +484,7 @@ export function AdminTransactionsPage() {
                             </div>
                             <p>
                               <span className="admin-price">{formatAdminVnd(q.unit_price)}/kg</span> ·{' '}
-                              <strong>{q.quantity_kg} kg</strong> · {formatAdminDateTime(q.created_at)}
+                              <strong>{formatQuantityKg(q.quantity_kg)}</strong> · {formatAdminDateTime(q.created_at)}
                             </p>
                             {q.delivery_terms ? (
                               <p className="farm-muted">Giao nhận: {q.delivery_terms}</p>

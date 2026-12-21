@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
-import { formatQuantityKg, formatReferencePriceVnd, parseDecimalToMilli } from '../../supply/constants/supplyConstants'
+import { formatQuantityKg, parseDecimalToMilli, parseQuantityInput } from '../../../lib/quantityFormat'
+import { formatReferencePriceVnd } from '../../supply/constants/supplyConstants'
 import { createRfq } from '../api/rfqApi'
 import {
   RFQ_LIMITS,
@@ -78,7 +79,8 @@ export function CreateRfqModal({ isOpen, listing, onClose }) {
     return null
   }
 
-  const requestedMilli = parseDecimalToMilli(values.requested_quantity_kg)
+  const parsedRequested = parseQuantityInput(values.requested_quantity_kg)
+  const requestedMilli = parsedRequested.ok ? parsedRequested.milli : null
   const availableMilli = parseDecimalToMilli(String(listing.available_quantity_kg ?? ''))
   const isOverStock =
     requestedMilli !== null && availableMilli !== null && requestedMilli > availableMilli
@@ -123,9 +125,10 @@ export function CreateRfqModal({ isOpen, listing, onClose }) {
       return
     }
 
+    const parsedSubmitQty = parseQuantityInput(values.requested_quantity_kg)
     const payload = {
       listing_id: listing.id,
-      requested_quantity_kg: values.requested_quantity_kg.trim(),
+      requested_quantity_kg: parsedSubmitQty.ok ? parsedSubmitQty.canonical : values.requested_quantity_kg.trim(),
     }
 
     if (listing.size_grade?.id) {

@@ -1,5 +1,5 @@
 import { StatusBadge } from '../../farm/components/StatusBadge'
-import { formatQuantityKg, parseDecimalToMilli } from '../../supply/constants/supplyConstants'
+import { formatQuantityDiffKg, formatQuantityKg } from '../../../lib/quantityFormat'
 import {
   QUOTATION_STATUS_META,
   calculateEstimatedVnd,
@@ -18,17 +18,11 @@ function buildPriceDiffLabel(currentPrice, prevPrice) {
 }
 
 function buildQtyDiffLabel(currentQty, prevQty) {
-  const curMilli = parseDecimalToMilli(String(currentQty ?? ''))
-  const prevMilli = parseDecimalToMilli(String(prevQty ?? ''))
-  if (curMilli === null || prevMilli === null || curMilli === prevMilli) {
+  const formatted = formatQuantityDiffKg(currentQty, prevQty)
+  if (formatted === '—' || formatted === '0 kg') {
     return null
   }
-  const diff = curMilli - prevMilli
-  const sign = diff > 0n ? '+' : '-'
-  const abs = diff < 0n ? -diff : diff
-  const intPart = abs / 1000n
-  const fracPart = String(abs % 1000n).padStart(3, '0')
-  return `Số lượng: ${sign}${intPart}.${fracPart} kg`
+  return `Số lượng: ${formatted}`
 }
 
 /**

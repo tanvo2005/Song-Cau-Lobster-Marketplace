@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, RefreshCw, X } from 'lucide-react'
+import { formatQuantityKg, formatQuantityNumber } from '../../../lib/quantityFormat'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import {
@@ -216,7 +217,7 @@ export function AdminListingModerationPage() {
                           <div className="farm-muted">{item.area?.name || '—'}</div>
                         </td>
                         <td>
-                          {item.available_quantity_kg} / {item.expected_quantity_kg} kg
+                          {formatQuantityNumber(item.available_quantity_kg)} / {formatQuantityKg(item.expected_quantity_kg)}
                         </td>
                         <td className="admin-price">{formatAdminVnd(item.reference_price)}</td>
                         <td>
@@ -257,7 +258,7 @@ export function AdminListingModerationPage() {
                       <StatusBadge label={statusMeta.label} tone={statusMeta.tone} icon={statusMeta.icon} />
                     </div>
                     <p>
-                      Còn lại: <strong>{item.available_quantity_kg} kg</strong> · Giá tham khảo:{' '}
+                      Còn lại: <strong>{formatQuantityKg(item.available_quantity_kg)}</strong> · Giá tham khảo:{' '}
                       <span className="admin-price">{formatAdminVnd(item.reference_price)}</span>
                     </p>
                     <button
@@ -358,7 +359,8 @@ export function AdminListingModerationPage() {
                     <span className="farm-muted">Số lượng còn lại</span>
                     <div>
                       <strong>
-                        {selectedDetail.available_quantity_kg} / {selectedDetail.expected_quantity_kg} kg
+                        {formatQuantityNumber(selectedDetail.available_quantity_kg)} /{' '}
+                        {formatQuantityKg(selectedDetail.expected_quantity_kg)}
                       </strong>
                     </div>
                   </div>

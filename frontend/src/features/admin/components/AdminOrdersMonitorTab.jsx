@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw, X } from 'lucide-react'
+import { formatQuantityKg } from '../../../lib/quantityFormat'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import { fetchAdminOrderDetail, fetchAdminOrders } from '../api/adminApi'
@@ -272,7 +273,7 @@ export function AdminOrdersMonitorTab() {
                     </div>
                     <div>
                       <p className="farm-muted">Khối lượng thỏa thuận</p>
-                      <p className="tabular-nums"><strong>{detail.agreed_quantity_kg} kg</strong></p>
+                      <p className="tabular-nums"><strong>{formatQuantityKg(detail.agreed_quantity_kg)}</strong></p>
                     </div>
                     <div>
                       <p className="farm-muted">Giá trị dự kiến</p>
@@ -283,7 +284,7 @@ export function AdminOrdersMonitorTab() {
                     <div className="farm-info-box">
                       <p className="farm-table__title">Đối soát thực tế (Phiên bản #{detail.settlement.revision_no})</p>
                       <p className="farm-table__sub tabular-nums">
-                        Cân thực tế: {detail.settlement.actual_weight_kg} kg · Thành tiền cuối: {formatAdminVnd(detail.settlement.final_amount)}
+                        Cân thực tế: {formatQuantityKg(detail.settlement.actual_weight_kg)} · Thành tiền cuối: {formatAdminVnd(detail.settlement.final_amount)}
                       </p>
                     </div>
                   ) : null}

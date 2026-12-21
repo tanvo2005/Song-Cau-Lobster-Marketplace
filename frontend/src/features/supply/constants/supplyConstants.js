@@ -1,3 +1,19 @@
+import {
+  formatQuantityForInput,
+  formatQuantityKg,
+  formatQuantityNumber,
+  parseDecimalToMilli,
+  parseQuantityInput,
+} from '../../../lib/quantityFormat'
+
+export {
+  formatQuantityForInput,
+  formatQuantityKg,
+  formatQuantityNumber,
+  parseDecimalToMilli,
+  parseQuantityInput,
+}
+
 export const SUPPLY_LIMITS = Object.freeze({
   TITLE_MIN: 5,
   TITLE_MAX: 200,
@@ -71,38 +87,6 @@ export const REFERENCE_PRICE_DISCLAIMER =
   'Giá tham khảo — giá cuối cùng do hai bên thương lượng trực tiếp.'
 
 /**
- * Chuyển chuỗi DECIMAL(12,3) sang số nguyên phần nghìn (BigInt) để so sánh chính xác không qua float.
- * @param {string} raw
- * @returns {bigint | null}
- */
-export function parseDecimalToMilli(raw) {
-  if (typeof raw !== 'string') {
-    return null
-  }
-  const trimmed = raw.trim()
-  if (!DECIMAL_QUANTITY_REGEX.test(trimmed)) {
-    return null
-  }
-
-  const [intPart, fracPart = ''] = trimmed.split('.')
-  const paddedFrac = fracPart.padEnd(3, '0')
-  return BigInt(intPart) * 1000n + BigInt(paddedFrac)
-}
-
-/**
- * Định dạng khối lượng kg giữ chuỗi thập phân sạch và khoảng trắng không ngắt trước đơn vị.
- * @param {string | number | null | undefined} raw
- * @returns {string}
- */
-export function formatQuantityKg(raw) {
-  if (raw === null || raw === undefined || raw === '') {
-    return '0\u00A0kg'
-  }
-  const str = String(raw).trim()
-  return `${str}\u00A0kg`
-}
-
-/**
  * Định dạng giá tham khảo VNĐ/kg có dấu chấm phân cách hàng nghìn.
  * @param {number | null | undefined} price
  * @returns {string}
@@ -147,10 +131,8 @@ export function buildSupplyFormValues(listing) {
     species_id: listing?.species_id ? String(listing.species_id) : '',
     size_grade_id: listing?.size_grade_id ? String(listing.size_grade_id) : '',
     raft_id: listing?.raft_id ? String(listing.raft_id) : '',
-    expected_quantity_kg:
-      typeof listing?.expected_quantity_kg === 'string' ? listing.expected_quantity_kg : '',
-    available_quantity_kg:
-      typeof listing?.available_quantity_kg === 'string' ? listing.available_quantity_kg : '',
+    expected_quantity_kg: formatQuantityForInput(listing?.expected_quantity_kg),
+    available_quantity_kg: formatQuantityForInput(listing?.available_quantity_kg),
     reference_price:
       listing?.reference_price !== null && listing?.reference_price !== undefined
         ? String(listing.reference_price)
@@ -225,15 +207,21 @@ export function validateSupplyForm(values, catalogs) {
     errors.raft_id = 'Vui lòng chọn bè nuôi đang hoạt động hoặc bỏ trống.'
   }
 
-  const expectedMilli = parseDecimalToMilli(expectedStr)
-  if (expectedMilli === null || expectedMilli <= 0n) {
-    errors.expected_quantity_kg = 'Số lượng dự kiến phải lớn hơn 0 (tối đa 3 chữ số thập phân).'
+  const expectedParsed = parseQuantityInput(expectedStr)
+  if (!expectedParsed.ok) {
+    errors.expected_quantity_kg =
+      expectedParsed.reason === 'thousands_separator' || expectedParsed.reason === 'too_many_decimals'
+        ? expectedParsed.message
+        : 'Số lượng dự kiến phải lớn hơn 0 (tối đa 3 chữ số thập phân).'
   }
 
-  const availableMilli = parseDecimalToMilli(availableStr)
-  if (availableMilli === null) {
-    errors.available_quantity_kg = 'Số lượng còn lại không hợp lệ (không âm, tối đa 3 chữ số thập phân).'
-  } else if (expectedMilli !== null && expectedMilli > 0n && availableMilli > expectedMilli) {
+  const availableParsed = parseQuantityInput(availableStr, { allowZero: true })
+  if (!availableParsed.ok) {
+    errors.available_quantity_kg =
+      availableParsed.reason === 'thousands_separator' || availableParsed.reason === 'too_many_decimals'
+        ? availableParsed.message
+        : 'Số lượng còn lại không hợp lệ (không âm, tối đa 3 chữ số thập phân).'
+  } else if (expectedParsed.ok && availableParsed.milli > expectedParsed.milli) {
     errors.available_quantity_kg = 'Số lượng còn lại không được lớn hơn số lượng dự kiến.'
   }
 
@@ -264,8 +252,8 @@ export function validateSupplyForm(values, catalogs) {
       species_id: speciesId,
       size_grade_id: sizeGradeId,
       raft_id: raftId,
-      expected_quantity_kg: expectedStr,
-      available_quantity_kg: availableStr,
+      expected_quantity_kg: expectedParsed.ok ? expectedParsed.canonical : expectedStr,
+      available_quantity_kg: availableParsed.ok ? availableParsed.canonical : availableStr,
       reference_price: parsedPrice,
       expected_harvest_date: harvestDateStr === '' ? null : harvestDateStr,
     },
@@ -299,10 +287,18 @@ export function buildSupplyPatchPayload(fullPayload, initialValues) {
   if (fullPayload.raft_id !== initialRaftId) {
     diff.raft_id = fullPayload.raft_id
   }
-  if (fullPayload.expected_quantity_kg !== initialValues.expected_quantity_kg.trim()) {
+  const initialExpectedParsed = parseQuantityInput(initialValues.expected_quantity_kg)
+  const initialExpectedCanonical = initialExpectedParsed.ok
+    ? initialExpectedParsed.canonical
+    : initialValues.expected_quantity_kg.trim()
+  if (fullPayload.expected_quantity_kg !== initialExpectedCanonical) {
     diff.expected_quantity_kg = fullPayload.expected_quantity_kg
   }
-  if (fullPayload.available_quantity_kg !== initialValues.available_quantity_kg.trim()) {
+  const initialAvailableParsed = parseQuantityInput(initialValues.available_quantity_kg, { allowZero: true })
+  const initialAvailableCanonical = initialAvailableParsed.ok
+    ? initialAvailableParsed.canonical
+    : initialValues.available_quantity_kg.trim()
+  if (fullPayload.available_quantity_kg !== initialAvailableCanonical) {
     diff.available_quantity_kg = fullPayload.available_quantity_kg
   }
   const initialPrice = initialValues.reference_price.trim() === '' ? null : Number(initialValues.reference_price)
