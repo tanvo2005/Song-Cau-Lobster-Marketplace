@@ -30,10 +30,12 @@ Tài liệu tập hợp các quyết định tự chốt theo ủy quyền (`doc
 | **`Q-S4-13` (kéo sớm Admin giám sát RFQ)** | Admin đọc RFQ/báo giá qua `S4-A1` (sau `S4-H`) và `S4-A2` (sau `S2-14b`); Resource riêng không lộ liên hệ; audit `rfq.admin.view` chỉ khi xem chi tiết; `S6-03`/`S6-07` chỉ mở rộng tab Đơn hàng | Đáp ứng FR51 sớm và tách bạch hoàn toàn khỏi Resource hai bên | Tắt route `/api/v1/admin/rfqs*` nếu muốn thay đổi phạm vi | `S4-A1`, `S4-A2`, `S4-07..09`, `S6-03`, `S6-07` |
 | **`Q10` (Thông báo chỉ trong ứng dụng — `ADR-0008`)** | Triển khai bảng `notifications` chuẩn Laravel & API in-app, chưa gửi Email/SMS trong MVP | Đáp ứng `US26` không phụ thuộc nhà cung cấp SMTP/SMS trước `Q13` | Bổ sung kênh gửi mail/SMS trong `NotificationService` mà không đổi schema | `S6-06`, `S6-09` |
 | **`S6-03` (Audit Admin xem chi tiết Đơn hàng — `ADR-0008`)** | Ghi `audit_logs` `order.admin.view` (chỉ `order_id` & `admin_id`, không PII) khi Admin mở chi tiết đơn; không ghi khi xem danh sách | Nhất quán 100% với quy tắc `rfq.admin.view` của `S4-A1` | Tắt hoặc mở rộng ghi audit ngay trong `AdminOrderService` | `S6-03`, `S6-07` |
+| **Ngưỡng hiển thị khối thống kê trang chủ (`VITE_PUBLIC_STATS_MIN_FARMS`)** | Mặc định `0` (hiển thị số liệu thật ngay khi ít nhất 1 trong 3 chỉ số > 0, chỉ ẩn khi cả 3 bằng 0 hoặc API lỗi/`429`) | Tránh hard-code dữ liệu mẫu và cho phép kiểm tra số liệu thật ngay trên môi trường dev | Đổi biến môi trường `VITE_PUBLIC_STATS_MIN_FARMS` trong `.env` khi build production (không cần sửa code) | Trang chủ `/` (`PublicStatsSection`) |
 
 ---
 
 ## 4. Các điểm triển khai cần chủ dự án quyết trước khi lên production
 
 - **`Q13`:** môi trường triển khai, cấu hình crontab thật cho `php artisan schedule:run`, HTTPS, `Referrer-Policy` cho tile OpenStreetMap, giám sát lỗi cron.
-- **Tối ưu ảnh AVIF trang chủ** (tồn đọng từ Lát 6A-3).
+- **Khối thống kê trang chủ (`VITE_PUBLIC_STATS_MIN_FARMS`):** trước khi mở thật phải dọn sạch dữ liệu thử trong CSDL và cân nhắc nâng `VITE_PUBLIC_STATS_MIN_FARMS` (ví dụ `5` hoặc `10`) để không hiển thị các con số quá nhỏ giai đoạn mới ra mắt.
+- **Tối ưu ảnh trang chủ (`banner_home.webp` ~1,32 MB và các ảnh AVIF)** (tồn đọng từ Lát 6A-3; ảnh Hero ~1,32 MB là nguyên nhân chính khiến LCP trên Mobile Slow 4G ở mức ~19 giây).
