@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw, X } from 'lucide-react'
+import { formatQuantityKg } from '../../../lib/quantityFormat'
 import { FarmerWorkspaceLayout } from '../../farm/components/FarmerWorkspaceLayout'
 import { StatusBadge } from '../../farm/components/StatusBadge'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
@@ -182,7 +183,7 @@ export function FarmerPurchaseRequestsPage() {
                           {item.note ? <p className="farm-table__sub">Ghi chú: {item.note}</p> : null}
                         </td>
                         <td>{item.listing?.title || 'Tin nguồn cung'}</td>
-                        <td className="tabular-nums">{item.quantity_kg} kg</td>
+                        <td className="tabular-nums">{formatQuantityKg(item.quantity_kg)}</td>
                         <td>
                           <StatusBadge label={badge.label} tone={badge.tone} icon={badge.icon} />
                         </td>
@@ -232,7 +233,7 @@ export function FarmerPurchaseRequestsPage() {
                       <strong>{item.contact_name}</strong> · {item.contact_phone}
                     </p>
                     <p className="farm-card__desc tabular-nums">
-                      {item.listing?.title || 'Tin nguồn cung'} · {item.quantity_kg} kg
+                      {item.listing?.title || 'Tin nguồn cung'} · {formatQuantityKg(item.quantity_kg)}
                     </p>
                     {item.note ? <p className="farm-table__sub">Ghi chú: {item.note}</p> : null}
                     {canRespond ? (

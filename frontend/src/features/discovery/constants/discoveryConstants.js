@@ -1,4 +1,4 @@
-import { parseDecimalToMilli } from '../../supply/constants/supplyConstants'
+import { parseQuantityInput } from '../../../lib/quantityFormat'
 
 export const DISCOVERY_DEFAULTS = Object.freeze({
   PER_PAGE: 12,
@@ -112,18 +112,24 @@ export function validateQuantityRange(minQtyRaw, maxQtyRaw) {
 
   let minMilli = null
   if (minTrimmed !== '') {
-    minMilli = parseDecimalToMilli(minTrimmed)
-    if (minMilli === null) {
-      return 'Số lượng tối thiểu phải là số không âm (tối đa 3 chữ số thập phân).'
+    const parsedMin = parseQuantityInput(minTrimmed, { allowZero: true })
+    if (!parsedMin.ok) {
+      return parsedMin.reason === 'thousands_separator' || parsedMin.reason === 'too_many_decimals'
+        ? parsedMin.message
+        : 'Số lượng tối thiểu phải là số không âm (tối đa 3 chữ số thập phân).'
     }
+    minMilli = parsedMin.milli
   }
 
   let maxMilli = null
   if (maxTrimmed !== '') {
-    maxMilli = parseDecimalToMilli(maxTrimmed)
-    if (maxMilli === null) {
-      return 'Số lượng tối đa phải là số không âm (tối đa 3 chữ số thập phân).'
+    const parsedMax = parseQuantityInput(maxTrimmed, { allowZero: true })
+    if (!parsedMax.ok) {
+      return parsedMax.reason === 'thousands_separator' || parsedMax.reason === 'too_many_decimals'
+        ? parsedMax.message
+        : 'Số lượng tối đa phải là số không âm (tối đa 3 chữ số thập phân).'
     }
+    maxMilli = parsedMax.milli
   }
 
   if (minMilli !== null && maxMilli !== null && maxMilli < minMilli) {

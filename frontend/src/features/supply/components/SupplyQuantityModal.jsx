@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, AlertTriangle, X } from 'lucide-react'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import { mapServerFieldErrors } from '../../farm/constants/farmConstants'
-import { parseDecimalToMilli } from '../constants/supplyConstants'
+import {
+  formatQuantityForInput,
+  parseDecimalToMilli,
+  parseQuantityInput,
+} from '../../../lib/quantityFormat'
 
 const QTY_FIELDS = ['expected_quantity_kg', 'available_quantity_kg']
 
@@ -25,8 +29,8 @@ export function SupplyQuantityModal({ listing, mode, isSubmitting, onClose, onSu
     if (!listing) {
       return
     }
-    setExpectedQty(String(listing.expected_quantity_kg || ''))
-    setAvailableQty(String(listing.available_quantity_kg || ''))
+    setExpectedQty(formatQuantityForInput(listing.expected_quantity_kg))
+    setAvailableQty(formatQuantityForInput(listing.available_quantity_kg))
     setFieldErrors({})
     setSubmitError('')
   }, [listing, mode])
@@ -51,23 +55,30 @@ export function SupplyQuantityModal({ listing, mode, isSubmitting, onClose, onSu
 
     /** @type {Record<string, string>} */
     const errors = {}
-    const expectedTrimmed = expectedQty.trim()
-    const availableTrimmed = availableQty.trim()
+    const expectedParsed = isReopen ? null : parseQuantityInput(expectedQty)
+    const expectedMilli = isReopen
+      ? parseDecimalToMilli(String(listing.expected_quantity_kg || ''))
+      : expectedParsed?.ok
+        ? expectedParsed.milli
+        : null
+    const availableParsed = parseQuantityInput(availableQty, { allowZero: !isReopen })
 
-    const expectedMilli = parseDecimalToMilli(
-      isReopen ? String(listing.expected_quantity_kg || '') : expectedTrimmed,
-    )
-    const availableMilli = parseDecimalToMilli(availableTrimmed)
-
-    if (!isReopen && (expectedMilli === null || expectedMilli <= 0n)) {
-      errors.expected_quantity_kg = 'Số lượng dự kiến phải lớn hơn 0 (tối đa 3 chữ số thập phân).'
+    if (!isReopen && !expectedParsed?.ok) {
+      errors.expected_quantity_kg =
+        expectedParsed?.reason === 'thousands_separator' || expectedParsed?.reason === 'too_many_decimals'
+          ? expectedParsed.message
+          : 'Số lượng dự kiến phải lớn hơn 0 (tối đa 3 chữ số thập phân).'
     }
 
-    if (availableMilli === null) {
-      errors.available_quantity_kg = 'Số lượng còn lại không hợp lệ (không âm, tối đa 3 chữ số thập phân).'
-    } else if (isReopen && availableMilli <= 0n) {
-      errors.available_quantity_kg = 'Muốn mở bán lại, số lượng còn lại phải lớn hơn 0.'
-    } else if (expectedMilli !== null && expectedMilli > 0n && availableMilli > expectedMilli) {
+    if (!availableParsed.ok) {
+      if (availableParsed.reason === 'thousands_separator' || availableParsed.reason === 'too_many_decimals') {
+        errors.available_quantity_kg = availableParsed.message
+      } else if (isReopen && availableParsed.reason === 'non_positive') {
+        errors.available_quantity_kg = 'Muốn mở bán lại, số lượng còn lại phải lớn hơn 0.'
+      } else {
+        errors.available_quantity_kg = 'Số lượng còn lại không hợp lệ (không âm, tối đa 3 chữ số thập phân).'
+      }
+    } else if (expectedMilli !== null && expectedMilli > 0n && availableParsed.milli > expectedMilli) {
       errors.available_quantity_kg = 'Số lượng còn lại không được lớn hơn số lượng dự kiến.'
     }
 
@@ -80,13 +91,15 @@ export function SupplyQuantityModal({ listing, mode, isSubmitting, onClose, onSu
     /** @type {Record<string, string>} */
     const payload = {}
     if (isReopen) {
-      payload.available_quantity_kg = availableTrimmed
+      payload.available_quantity_kg = availableParsed.canonical
     } else {
-      if (expectedTrimmed !== String(listing.expected_quantity_kg || '').trim()) {
-        payload.expected_quantity_kg = expectedTrimmed
+      const origExpectedMilli = parseDecimalToMilli(listing.expected_quantity_kg)
+      const origAvailableMilli = parseDecimalToMilli(listing.available_quantity_kg)
+      if (expectedParsed?.ok && expectedParsed.milli !== origExpectedMilli) {
+        payload.expected_quantity_kg = expectedParsed.canonical
       }
-      if (availableTrimmed !== String(listing.available_quantity_kg || '').trim()) {
-        payload.available_quantity_kg = availableTrimmed
+      if (availableParsed.milli !== origAvailableMilli) {
+        payload.available_quantity_kg = availableParsed.canonical
       }
       if (Object.keys(payload).length === 0) {
         setSubmitError('Vui lòng thay đổi ít nhất một trường số lượng trước khi lưu.')

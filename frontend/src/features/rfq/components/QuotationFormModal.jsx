@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
-import { formatQuantityKg } from '../../supply/constants/supplyConstants'
+import { formatQuantityForInput, formatQuantityKg, parseQuantityInput } from '../../../lib/quantityFormat'
 import { counterQuotation, submitInitialQuotation } from '../api/rfqApi'
 import {
   RFQ_LIMITS,
@@ -76,7 +76,7 @@ export function QuotationFormModal({
     if (mode === 'counter' && targetQuotation) {
       setValues({
         unit_price: String(targetQuotation.unit_price ?? ''),
-        quantity_kg: String(targetQuotation.quantity_kg ?? ''),
+        quantity_kg: formatQuantityForInput(targetQuotation.quantity_kg),
         delivery_terms: targetQuotation.delivery_terms ?? '',
         payment_terms: targetQuotation.payment_terms ?? '',
         delivery_date: targetQuotation.delivery_date ?? '',
@@ -85,7 +85,7 @@ export function QuotationFormModal({
     } else {
       setValues({
         unit_price: '',
-        quantity_kg: String(rfq.requested_quantity_kg ?? ''),
+        quantity_kg: formatQuantityForInput(rfq.requested_quantity_kg),
         delivery_terms: '',
         payment_terms: '',
         delivery_date: rfq.needed_by_date ?? '',
@@ -117,7 +117,10 @@ export function QuotationFormModal({
   }
 
   const maxAvailableKg = rfq.listing?.available_quantity_kg ?? null
-  const estimatedTotal = calculateEstimatedVnd(values.quantity_kg, values.unit_price)
+  const parsedQtyPreview = parseQuantityInput(values.quantity_kg)
+  const estimatedTotal = parsedQtyPreview.ok
+    ? calculateEstimatedVnd(parsedQtyPreview.canonical, values.unit_price)
+    : null
 
   const focusFirstError = (errorMap, defer = false) => {
     for (const key of FIELD_ORDER) {
@@ -159,9 +162,10 @@ export function QuotationFormModal({
       return
     }
 
+    const parsedSubmitQty = parseQuantityInput(values.quantity_kg)
     const payload = {
       unit_price: Number(values.unit_price.trim()),
-      quantity_kg: values.quantity_kg.trim(),
+      quantity_kg: parsedSubmitQty.ok ? parsedSubmitQty.canonical : values.quantity_kg.trim(),
       delivery_terms: values.delivery_terms.trim() || null,
       payment_terms: values.payment_terms.trim() || null,
       delivery_date: values.delivery_date.trim() || null,

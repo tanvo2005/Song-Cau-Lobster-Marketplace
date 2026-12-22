@@ -103,11 +103,7 @@ describe('AdminVerificationQueuePage (S2-14a)', () => {
         meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 },
       })
 
-    httpClient.getBlob.mockResolvedValueOnce({
-      blob: new Blob(['png-bytes'], { type: 'image/png' }),
-      contentType: 'image/png',
-      filename: 'cccd_mat_truoc.png',
-    })
+    httpClient.getBlob.mockResolvedValueOnce(new Blob(['png-bytes'], { type: 'image/png' }))
     httpClient.post.mockResolvedValueOnce({
       data: { ...SAMPLE_PENDING_REQUEST, status: 'approved' },
       message: 'Phê duyệt hồ sơ xác minh thành công.',
@@ -131,7 +127,7 @@ describe('AdminVerificationQueuePage (S2-14a)', () => {
     await user.click(dlBtn)
     await waitFor(() => {
       expect(httpClient.getBlob).toHaveBeenCalledWith(
-        '/api/v1/verification-documents/41/download',
+        '/verification-documents/41/download',
         expect.any(Object),
       )
       expect(globalThis.URL.createObjectURL).toHaveBeenCalledTimes(1)
@@ -143,7 +139,7 @@ describe('AdminVerificationQueuePage (S2-14a)', () => {
     await user.click(approveBtn)
 
     await waitFor(() => {
-      expect(httpClient.post).toHaveBeenCalledWith('/api/v1/admin/verification-requests/15/approve', {
+      expect(httpClient.post).toHaveBeenCalledWith('/admin/verification-requests/15/approve', {
         review_note: null,
       })
     })
@@ -188,7 +184,7 @@ describe('AdminVerificationQueuePage (S2-14a)', () => {
     await user.click(rejectBtn)
 
     await waitFor(() => {
-      expect(httpClient.post).toHaveBeenCalledWith('/api/v1/admin/verification-requests/15/reject', {
+      expect(httpClient.post).toHaveBeenCalledWith('/admin/verification-requests/15/reject', {
         review_note: 'Ảnh CCCD bị mờ góc phải',
       })
     })

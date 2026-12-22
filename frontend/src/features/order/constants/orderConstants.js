@@ -1,4 +1,4 @@
-import { parseDecimalToMilli } from '../../supply/constants/supplyConstants'
+import { formatQuantityDiffKg, parseDecimalToMilli } from '../../../lib/quantityFormat'
 
 export const ORDER_STATUS_META = Object.freeze({
   pending_confirmation: { label: 'Chờ xác nhận', tone: 'warning', icon: 'clock' },
@@ -78,13 +78,5 @@ export function calculateSettlementFinalVnd(weightRaw, unitPriceRaw, adjustmentR
 }
 
 export function formatWeightDiffKg(actualRaw, agreedRaw) {
-  const actual = parseDecimalToMilli(String(actualRaw ?? '').trim())
-  const agreed = parseDecimalToMilli(String(agreedRaw ?? '').trim())
-  if (actual === null || agreed === null) {
-    return '—'
-  }
-  const diff = actual - agreed
-  const sign = diff > 0n ? '+' : diff < 0n ? '-' : ''
-  const abs = diff < 0n ? -diff : diff
-  return `${sign}${abs / 1000n}.${String(abs % 1000n).padStart(3, '0')}\u00A0kg`
+  return formatQuantityDiffKg(actualRaw, agreedRaw)
 }

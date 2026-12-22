@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { formatQuantityKg, parseQuantityInput } from '../../../lib/quantityFormat'
 import { useDialogFocusTrap } from '../../farm/hooks/useDialogFocusTrap'
 import {
   PUBLIC_SUPPLY_SORT_OPTIONS,
@@ -58,10 +59,12 @@ export function SupplyFilterBar({ filters, catalogs, onApplyFilters, onClearAll 
       return
     }
     setValidationError('')
+    const parsedMin = minQtyInput.trim() ? parseQuantityInput(minQtyInput, { allowZero: true }) : null
+    const parsedMax = maxQtyInput.trim() ? parseQuantityInput(maxQtyInput, { allowZero: true }) : null
     onApplyFilters({
       q: keywordInput.trim(),
-      min_qty: minQtyInput.trim(),
-      max_qty: maxQtyInput.trim(),
+      min_qty: parsedMin?.ok ? parsedMin.canonical : '',
+      max_qty: parsedMax?.ok ? parsedMax.canonical : '',
     })
   }
 
@@ -86,13 +89,15 @@ export function SupplyFilterBar({ filters, catalogs, onApplyFilters, onClearAll 
       return
     }
     setValidationError('')
+    const parsedMin = drawerDraft.min_qty.trim() ? parseQuantityInput(drawerDraft.min_qty, { allowZero: true }) : null
+    const parsedMax = drawerDraft.max_qty.trim() ? parseQuantityInput(drawerDraft.max_qty, { allowZero: true }) : null
     onApplyFilters({
       q: keywordInput.trim(),
       species_id: drawerDraft.species_id,
       size_grade_id: drawerDraft.size_grade_id,
       area_id: drawerDraft.area_id,
-      min_qty: drawerDraft.min_qty.trim(),
-      max_qty: drawerDraft.max_qty.trim(),
+      min_qty: parsedMin?.ok ? parsedMin.canonical : '',
+      max_qty: parsedMax?.ok ? parsedMax.canonical : '',
       sort: drawerDraft.sort,
     })
     setIsDrawerOpen(false)
@@ -510,18 +515,20 @@ function buildFilterChips(filters, catalogs) {
   }
 
   if (filters.min_qty) {
+    const minLabel = formatQuantityKg(filters.min_qty)
     chips.push({
       key: 'min_qty',
-      removeLabel: `số lượng tối thiểu ${filters.min_qty} kg`,
-      display: `Từ: ${filters.min_qty} kg`,
+      removeLabel: `số lượng tối thiểu ${minLabel}`,
+      display: `Từ: ${minLabel}`,
     })
   }
 
   if (filters.max_qty) {
+    const maxLabel = formatQuantityKg(filters.max_qty)
     chips.push({
       key: 'max_qty',
-      removeLabel: `số lượng tối đa ${filters.max_qty} kg`,
-      display: `Đến: ${filters.max_qty} kg`,
+      removeLabel: `số lượng tối đa ${maxLabel}`,
+      display: `Đến: ${maxLabel}`,
     })
   }
 

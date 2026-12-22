@@ -1,4 +1,5 @@
-import { ISO_DATE_REGEX, parseDecimalToMilli } from '../../supply/constants/supplyConstants'
+import { formatQuantityKg, parseDecimalToMilli, parseQuantityInput } from '../../../lib/quantityFormat'
+import { ISO_DATE_REGEX } from '../../supply/constants/supplyConstants'
 
 /**
  * Thông báo minh bạch bắt buộc theo ADR-0006 §19.5 (Q-S4-13).
@@ -121,12 +122,15 @@ export function formatRfqDateTime(value) {
 export function validateCreateRfqForm(values) {
   const errors = {}
   const qtyTrim = String(values.requested_quantity_kg ?? '').trim()
-  const qtyMilli = parseDecimalToMilli(qtyTrim)
+  const qtyParsed = parseQuantityInput(qtyTrim)
 
   if (!qtyTrim) {
     errors.requested_quantity_kg = 'Vui lòng nhập số lượng cần mua (kg).'
-  } else if (qtyMilli === null || qtyMilli <= 0n) {
-    errors.requested_quantity_kg = 'Số lượng cần mua phải là số dương hợp lệ (tối đa 3 chữ số thập phân).'
+  } else if (!qtyParsed.ok) {
+    errors.requested_quantity_kg =
+      qtyParsed.reason === 'thousands_separator' || qtyParsed.reason === 'too_many_decimals'
+        ? qtyParsed.message
+        : 'Số lượng cần mua phải là số dương hợp lệ (tối đa 3 chữ số thập phân).'
   }
 
   const priceTrim = String(values.target_unit_price ?? '').trim()
@@ -163,15 +167,18 @@ export function validateQuotationForm(values, maxAvailableKg = null) {
   }
 
   const qtyTrim = String(values.quantity_kg ?? '').trim()
-  const qtyMilli = parseDecimalToMilli(qtyTrim)
+  const qtyParsed = parseQuantityInput(qtyTrim)
   if (!qtyTrim) {
     errors.quantity_kg = 'Vui lòng nhập số lượng (kg).'
-  } else if (qtyMilli === null || qtyMilli <= 0n) {
-    errors.quantity_kg = 'Số lượng phải là số dương hợp lệ (tối đa 3 chữ số thập phân).'
+  } else if (!qtyParsed.ok) {
+    errors.quantity_kg =
+      qtyParsed.reason === 'thousands_separator' || qtyParsed.reason === 'too_many_decimals'
+        ? qtyParsed.message
+        : 'Số lượng phải là số dương hợp lệ (tối đa 3 chữ số thập phân).'
   } else if (maxAvailableKg !== null && maxAvailableKg !== undefined) {
     const maxMilli = parseDecimalToMilli(String(maxAvailableKg))
-    if (maxMilli !== null && qtyMilli > maxMilli) {
-      errors.quantity_kg = `Số lượng không được vượt lượng còn lại của tin đăng (${maxAvailableKg} kg).`
+    if (maxMilli !== null && qtyParsed.milli > maxMilli) {
+      errors.quantity_kg = `Số lượng không được vượt lượng còn lại của tin đăng (${formatQuantityKg(maxAvailableKg)}).`
     }
   }
 

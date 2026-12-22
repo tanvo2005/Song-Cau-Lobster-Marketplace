@@ -164,7 +164,7 @@ describe('S4-08 FarmerRfqListPage & QuotationFormModal', () => {
     expect(postCall).toBeTruthy()
     const payload = JSON.parse(postCall[1].body)
     expect(payload.unit_price).toBe(1500000)
-    expect(payload.quantity_kg).toBe('35.500')
+    expect(payload.quantity_kg).toBe('35.5')
   })
 
   it('handles error recovery and empty state across status tabs', async () => {

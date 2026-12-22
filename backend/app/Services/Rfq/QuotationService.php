@@ -94,7 +94,9 @@ final class QuotationService
             $availableQty = DecimalQuantity::normalize($listing->available_quantity_kg);
             if (DecimalQuantity::compare($data->quantityKg, $availableQty) > 0) {
                 throw ValidationException::withMessages([
-                    'quantity_kg' => [__('rfq.quotation_quantity_exceeds_stock', ['available' => $availableQty])],
+                    'quantity_kg' => [__('rfq.quotation_quantity_exceeds_stock', [
+                        'available' => DecimalQuantity::formatVietnamese($availableQty),
+                    ])],
                 ]);
             }
 
@@ -286,7 +288,9 @@ final class QuotationService
             $availableQty = DecimalQuantity::normalize($listing->available_quantity_kg);
             if (DecimalQuantity::compare($data->quantityKg, $availableQty) > 0) {
                 throw ValidationException::withMessages([
-                    'quantity_kg' => [__('rfq.quotation_quantity_exceeds_stock', ['available' => $availableQty])],
+                    'quantity_kg' => [__('rfq.quotation_quantity_exceeds_stock', [
+                        'available' => DecimalQuantity::formatVietnamese($availableQty),
+                    ])],
                 ]);
             }
 
@@ -606,7 +610,9 @@ final class QuotationService
             $availableQty = DecimalQuantity::normalize($listing->available_quantity_kg);
             if (DecimalQuantity::compare($targetQty, $availableQty) > 0) {
                 throw new BusinessConflictException(
-                    __('rfq.insufficient_stock_for_confirm', ['available' => $availableQty])
+                    __('rfq.insufficient_stock_for_confirm', [
+                        'available' => DecimalQuantity::formatVietnamese($availableQty),
+                    ])
                 );
             }
 

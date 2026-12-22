@@ -229,3 +229,14 @@
 
 ### S6-09 — UI Chuông thông báo & `/thong-bao` (`55e2133`, `17e9919`)
 - Vitest TDD RED → GREEN (`Notifications.test.jsx` 2/2 + `SiteHeader.test.jsx` 5/5 = 7/7 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (175 file).
+
+### S6-07 — UI Cổng Admin (`7088470`, `80d45c0`)
+- Vitest TDD RED → GREEN (`AdminPortal.test.jsx` 4/4 + 3 file Admin cũ = 14/14 PASS), ESLint 0, Vite build sạch, `npx impeccable detect src/` 0 cảnh báo (180 file).
+- Hoàn tất toàn bộ 9 lát Sprint 6 (`S6-01`..`S6-09`). Chuyển sang cổng kiểm chứng tổng cuối cùng (Mục 6 `AUTORUN_PROMPT.md`).
+
+## Kiểm chứng tổng cuối cùng & Kết thúc (`2026-12-21`)
+- Backend: Pint PASS, Larastan level 6 (`249/249` file, 0 lỗi), PHPUnit toàn bộ suite **910/910 PASS (6.881 assertions)**.
+- Frontend: Vitest toàn bộ suite **37/37 file — 185/185 PASS**, ESLint 0 lỗi, Vite build sạch (Leaflet tách chunk riêng `150.16 kB`), `npx impeccable detect src/` 0 cảnh báo (180 file).
+- DB dev `sc_lobster`: 11/11 truy vấn bất biến trả về `0`, 0 dữ liệu thử tồn dư (`admin@sclobster.local` nguyên vẹn).
+- Lock audit: 61/61 lời gọi `lockForUpdate()` toàn `backend/app/` đều khóa theo PK/UK, 0 range lock.
+- Đã lập báo cáo tổng kết tại `docs/AUTO_RUN_REPORT.md`. Dừng tại cuối Sprint 6 theo `docs/AUTORUN_PROMPT.md` §6.

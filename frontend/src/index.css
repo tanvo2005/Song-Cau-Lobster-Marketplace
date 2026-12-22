@@ -101,6 +101,13 @@
   --content-width: var(--container-content);
   --header-height: 5rem;
   --tap-target-min: 2.75rem;
+  --focus-ring-color: var(--color-brand-navy);
+  --focus-ring-halo: rgb(14 50 71 / 16%);
+  --focus-ring-error-color: var(--color-status-danger-text);
+  --focus-ring-error-halo: rgb(154 52 18 / 18%);
+  --focus-ring-inner-width: 1px;
+  --focus-ring-width: 4px;
+  --focus-ring-offset: 0px;
 }
 
 * {
@@ -131,12 +138,39 @@ a {
 
 a:focus-visible,
 button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--color-link);
   outline-offset: 4px;
+}
+
+:where(
+  input:not([type='radio']):not([type='checkbox']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset']),
+  textarea,
+  select
+) {
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+input:not([type='radio']):not([type='checkbox']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset']):focus:not(:disabled),
+textarea:focus:not(:disabled),
+select:focus:not(:disabled) {
+  outline: 2px solid transparent;
+  outline-offset: var(--focus-ring-offset);
+  border-color: var(--focus-ring-color);
+  box-shadow:
+    0 0 0 var(--focus-ring-inner-width) var(--focus-ring-color),
+    0 0 0 var(--focus-ring-width) var(--focus-ring-halo);
+}
+
+input:not([type='radio']):not([type='checkbox']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset'])[aria-invalid='true']:focus:not(:disabled),
+textarea[aria-invalid='true']:focus:not(:disabled),
+select[aria-invalid='true']:focus:not(:disabled) {
+  border-color: var(--focus-ring-error-color);
+  box-shadow:
+    0 0 0 var(--focus-ring-inner-width) var(--focus-ring-error-color),
+    0 0 0 var(--focus-ring-width) var(--focus-ring-error-halo);
 }
 
 ::selection {
@@ -147,5 +181,13 @@ summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  :where(
+    input:not([type='radio']):not([type='checkbox']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset']),
+    textarea,
+    select
+  ) {
+    transition: none;
   }
 }
