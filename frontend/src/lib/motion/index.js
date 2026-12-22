@@ -1,4 +1,5 @@
 export { Reveal } from './Reveal'
 export { observeOnce, resetSharedObserversForTests } from './sharedObserver'
+export { formatIntegerVi, useCountUp } from './useCountUp'
 export { useInView } from './useInView'
 export { useReducedMotion } from './useReducedMotion'

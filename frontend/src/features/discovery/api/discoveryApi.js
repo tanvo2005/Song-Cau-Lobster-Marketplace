@@ -124,3 +124,43 @@ export async function fetchPublicSpeciesOptions(options = {}) {
 
   return Array.isArray(response?.data) ? response.data : []
 }
+
+/**
+ * Lấy số liệu tổng hợp công khai cho trang chủ (GET /api/v1/public/stats).
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<{ farms_count: number, rafts_count: number, open_supply_quantity_kg: string } | null>}
+ */
+export async function fetchPublicStats(options = {}) {
+  const response = await httpClient.get('/public/stats', {
+    signal: options.signal,
+    skipAuth: true,
+  })
+
+  const payload = response?.data
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return null
+  }
+
+  const farmsCount = Number(payload.farms_count)
+  const raftsCount = Number(payload.rafts_count)
+  const openSupplyQty =
+    typeof payload.open_supply_quantity_kg === 'string'
+      ? payload.open_supply_quantity_kg.trim()
+      : null
+
+  if (
+    !Number.isInteger(farmsCount) ||
+    farmsCount < 0 ||
+    !Number.isInteger(raftsCount) ||
+    raftsCount < 0 ||
+    !openSupplyQty
+  ) {
+    return null
+  }
+
+  return {
+    farms_count: farmsCount,
+    rafts_count: raftsCount,
+    open_supply_quantity_kg: openSupplyQty,
+  }
+}

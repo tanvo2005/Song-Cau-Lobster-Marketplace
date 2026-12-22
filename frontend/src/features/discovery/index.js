@@ -3,7 +3,12 @@ export { default as PublicSupplyDetailPage } from './pages/PublicSupplyDetailPag
 export { default as FarmingAreaMapPage } from './pages/FarmingAreaMapPage'
 export { PublicSupplyCard } from './components/PublicSupplyCard'
 export { AreaMapPanel } from './components/AreaMapPanel'
-export { fetchPublicSupplyListings, fetchPublicSpeciesOptions, fetchPublicMapAreas } from './api/discoveryApi'
+export {
+  fetchPublicSupplyListings,
+  fetchPublicSpeciesOptions,
+  fetchPublicMapAreas,
+  fetchPublicStats,
+} from './api/discoveryApi'
 export { DISCOVERY_DEFAULTS, buildSearchParamsFromFilters } from './constants/discoveryConstants'
 export {
   SONG_CAU_DEFAULT_VIEW,

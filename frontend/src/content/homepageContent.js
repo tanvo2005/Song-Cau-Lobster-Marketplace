@@ -58,6 +58,18 @@ export const homepageContent = {
       },
     ],
   },
+  publicStats: {
+    id: 'so-lieu-hoat-dong',
+    headingStart: 'Nhịp kết nối thực tế tại',
+    headingHighlight: 'Sông Cầu.',
+    description:
+      'Số liệu tổng hợp thực tế từ các hộ nuôi, bè nuôi đang hoạt động và nguồn cung đang mở bán trên nền tảng.',
+    items: [
+      { key: 'farms_count', icon: 'users', label: 'Hộ nuôi tham gia', mode: 'integer' },
+      { key: 'rafts_count', icon: 'anchor', label: 'Bè nuôi đang hoạt động', mode: 'integer' },
+      { key: 'open_supply_quantity_kg', icon: 'package', label: 'Nguồn cung đang mở', mode: 'quantity_kg' },
+    ],
+  },
   species: {
     id: 'tom-hum-song-cau',
     eyebrow: 'BÁU VẬT DƯỚI LÀN NƯỚC',

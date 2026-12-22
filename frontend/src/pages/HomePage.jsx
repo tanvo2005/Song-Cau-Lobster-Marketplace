@@ -5,6 +5,7 @@ import ExploreSection from '../components/homepage/ExploreSection'
 import FarmingMapSection from '../components/homepage/FarmingMapSection'
 import PeopleSection from '../components/homepage/PeopleSection'
 import ProcessSection from '../components/homepage/ProcessSection'
+import PublicStatsSection from '../components/homepage/PublicStatsSection'
 import SpeciesSection from '../components/homepage/SpeciesSection'
 import StorySection from '../components/homepage/StorySection'
 import SupplySection from '../components/homepage/SupplySection'
@@ -15,6 +16,7 @@ function HomePage() {
     <>
       <HeroSection />
       <StorySection />
+      <PublicStatsSection />
       <SpeciesSection />
       <SupplySection />
       <ExploreSection />
