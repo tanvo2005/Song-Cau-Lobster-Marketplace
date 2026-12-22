@@ -23,6 +23,7 @@ use App\Http\Controllers\Raft\RaftController;
 use App\Http\Controllers\Rfq\AdminRfqController;
 use App\Http\Controllers\Rfq\QuotationController;
 use App\Http\Controllers\Rfq\RfqController;
+use App\Http\Controllers\Stats\PublicStatsController;
 use App\Http\Controllers\Supply\AdminSupplyListingController;
 use App\Http\Controllers\Supply\PublicSupplyListingController;
 use App\Http\Controllers\Supply\SupplyImageController;
@@ -40,6 +41,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/supply-listings', [PublicSupplyListingController::class, 'index']);
     Route::get('/supply-listings/{listing}', [PublicSupplyListingController::class, 'show']);
     Route::get('/map/areas', PublicMapAreaController::class);
+    Route::get('/public/stats', PublicStatsController::class)
+        ->middleware('throttle:public-stats');
 });
 
 Route::prefix('v1/auth')->middleware('throttle:registration')->group(function (): void {

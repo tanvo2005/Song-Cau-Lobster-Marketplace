@@ -50,6 +50,18 @@ class AppServiceProvider extends ServiceProvider
                 Response::HTTP_TOO_MANY_REQUESTS
             )));
 
+        RateLimiter::for('public-stats', static function (Request $request): Limit {
+            $maxAttempts = max(1, (int) config('public_stats.rate_limit_max_attempts', 120));
+            $decayMinutes = max(1, (int) config('public_stats.rate_limit_decay_minutes', 1));
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)
+                ->by('public-stats:ip:'.(string) $request->ip())
+                ->response(static fn (): JsonResponse => response()->json(
+                    ['message' => 'Bạn đã gửi quá nhiều yêu cầu xem thống kê. Vui lòng thử lại sau ít phút.'],
+                    Response::HTTP_TOO_MANY_REQUESTS
+                ));
+        });
+
         RateLimiter::for('verification-upload', static function (Request $request): Limit {
             $maxAttempts = max(1, (int) config('uploads.verification.rate_limit_max_attempts', 10));
             $decayMinutes = max(1, (int) config('uploads.verification.rate_limit_decay_minutes', 15));
