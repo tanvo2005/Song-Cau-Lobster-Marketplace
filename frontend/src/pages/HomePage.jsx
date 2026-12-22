@@ -8,6 +8,7 @@ import ProcessSection from '../components/homepage/ProcessSection'
 import SpeciesSection from '../components/homepage/SpeciesSection'
 import StorySection from '../components/homepage/StorySection'
 import SupplySection from '../components/homepage/SupplySection'
+import '../lib/motion/motion.css'
 
 function HomePage() {
   return (

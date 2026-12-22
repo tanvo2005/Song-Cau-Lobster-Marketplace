@@ -3,6 +3,7 @@ import { ArrowRight, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ErrorState } from '../feedback'
 import { homepageContent } from '../../content/homepageContent'
+import { Reveal } from '../../lib/motion'
 import '../../features/farm/farm.css'
 import '../../features/discovery/styles/discovery.css'
 import { AreaMapPanel, fetchPublicMapAreas } from '../../features/discovery'
@@ -47,7 +48,7 @@ function FarmingMapSection() {
   return (
     <section className="home-map-section" id={mapSection.id} aria-labelledby="home-map-heading">
       <div className="page-container">
-        <div className="section-intro home-map-section__intro">
+        <Reveal className="section-intro home-map-section__intro">
           <div>
             <h2 className="section-title" id="home-map-heading">
               {mapSection.headingStart}{' '}
@@ -56,7 +57,7 @@ function FarmingMapSection() {
             </h2>
           </div>
           <p className="section-intro__description">{mapSection.introduction}</p>
-        </div>
+        </Reveal>
 
         {status === 'loading' ? (
           <div
@@ -100,9 +101,18 @@ function FarmingMapSection() {
             </div>
 
             <div className="map-layout__list">
-              <ul className="home-map-summary-list" aria-label="Tóm tắt khu vực vùng nuôi Sông Cầu">
-                {areas.map((area) => (
-                  <li key={area.id} className="home-map-summary-item">
+              <Reveal
+                as="ul"
+                variant="stagger"
+                className="home-map-summary-list"
+                aria-label="Tóm tắt khu vực vùng nuôi Sông Cầu"
+              >
+                {areas.map((area, index) => (
+                  <li
+                    key={area.id}
+                    className="home-map-summary-item"
+                    style={{ '--stagger-index': index }}
+                  >
                     <div className="home-map-summary-item__info">
                       <MapPin size={16} aria-hidden="true" focusable="false" />
                       <span className="home-map-summary-item__name">{area.name}</span>
@@ -112,7 +122,7 @@ function FarmingMapSection() {
                     </span>
                   </li>
                 ))}
-              </ul>
+              </Reveal>
 
               <div className="home-map-section__actions">
                 <Link className="detail-primary-cta" to="/ban-do">

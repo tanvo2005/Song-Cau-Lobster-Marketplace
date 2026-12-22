@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { homepageContent } from '../../content/homepageContent'
+import { Reveal } from '../../lib/motion'
 
 function ClosingCtaSection() {
   const { closingCta } = homepageContent
@@ -8,7 +9,7 @@ function ClosingCtaSection() {
   return (
     <section className="closing-cta" aria-labelledby="closing-cta-heading">
       <div className="page-container">
-        <div className="closing-cta__panel">
+        <Reveal className="closing-cta__panel">
           <div>
             <p className="closing-cta__eyebrow">{closingCta.eyebrow}</p>
             <h2 id="closing-cta-heading">{closingCta.heading}</h2>
@@ -18,7 +19,7 @@ function ClosingCtaSection() {
             {closingCta.action}
             <ArrowUpRight aria-hidden="true" focusable="false" />
           </Link>
-        </div>
+        </Reveal>
       </div>
     </section>
   )

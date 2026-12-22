@@ -92,7 +92,12 @@
 .button:hover {
   color: var(--color-ink);
   background: var(--color-sun);
-  transform: translateY(-2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .button--small {

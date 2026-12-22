@@ -1,0 +1,205 @@
+/* Shared motion primitives for SC-Lobster public homepage.
+ * Uses GPU-composited properties only (transform, opacity, clip-path)
+ * and tokens from src/index.css.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-hero-image {
+    animation: motion-hero-image-reveal var(--motion-duration-hero-image) var(--motion-ease-out) both;
+  }
+
+  .motion-hero-enter {
+    animation: motion-fade-up-enter var(--motion-duration-reveal) var(--motion-ease-out) both;
+    animation-delay: calc(var(--stagger-index, 0) * var(--motion-stagger-step));
+  }
+}
+
+/* Keep the majority of the hero LCP image painted at 0ms (never opacity: 0). */
+@keyframes motion-hero-image-reveal {
+  from {
+    clip-path: inset(0 0 10% 0);
+    transform: scale(var(--motion-zoom-scale));
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+  }
+}
+
+@keyframes motion-fade-up-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-distance-y), 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Progressively enhanced scroll reveal: hidden only when JS sets data-motion-state="hidden". */
+.motion-reveal[data-motion-state='hidden'] {
+  opacity: 0;
+  transform: translate3d(0, var(--motion-distance-y), 0);
+}
+
+.motion-reveal[data-motion-state='visible'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity var(--motion-duration-reveal) var(--motion-ease-out)
+      calc(var(--stagger-index, 0) * var(--motion-stagger-step)),
+    transform var(--motion-duration-reveal) var(--motion-ease-out)
+      calc(var(--stagger-index, 0) * var(--motion-stagger-step));
+}
+
+.motion-stagger[data-motion-state='hidden'] > * {
+  opacity: 0;
+  transform: translate3d(0, var(--motion-distance-y), 0);
+}
+
+.motion-stagger[data-motion-state='visible'] > * {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity var(--motion-duration-reveal) var(--motion-ease-out)
+      calc(var(--stagger-index, 0) * var(--motion-stagger-step)),
+    transform var(--motion-duration-reveal) var(--motion-ease-out)
+      calc(var(--stagger-index, 0) * var(--motion-stagger-step));
+}
+
+/* Subtle photo zoom on lobster, supply, people, and cuisine cards (never Hero). */
+.species-card__image,
+.discovery-card__image,
+.people-card img,
+.cuisine-card img {
+  transition: transform var(--motion-duration-zoom) var(--motion-ease-out);
+}
+
+/* Subtle CTA button and seller-contact hover transitions. */
+.hero-section__primary-action,
+.hero-section__secondary-action,
+.story-section__action,
+.explore-section__action,
+.process-section__actions .button,
+.closing-cta__action,
+.home-map-section__actions .detail-primary-cta,
+.discovery-card__detail-link {
+  transition:
+    background-color var(--motion-duration-hover) var(--motion-ease-out),
+    border-color var(--motion-duration-hover) var(--motion-ease-out),
+    color var(--motion-duration-hover) var(--motion-ease-out),
+    box-shadow var(--motion-duration-hover) var(--motion-ease-out),
+    transform var(--motion-duration-hover) var(--motion-ease-out);
+}
+
+.story-section__action svg,
+.explore-section__action svg,
+.process-section__actions .button svg,
+.closing-cta__action svg,
+.home-map-section__actions .detail-primary-cta svg,
+.discovery-card__detail-link svg {
+  transition: transform var(--motion-duration-hover) var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .species-card:hover .species-card__image,
+  .discovery-card:hover .discovery-card__image,
+  .people-card:hover img,
+  .cuisine-card:hover img {
+    transform: scale(var(--motion-zoom-scale));
+  }
+
+  .hero-section__primary-action:hover,
+  .hero-section__secondary-action:hover,
+  .story-section__action:hover,
+  .process-section__actions .button:hover,
+  .closing-cta__action:hover,
+  .home-map-section__actions .detail-primary-cta:hover {
+    transform: translateY(-1.5px);
+    box-shadow: var(--shadow-card);
+  }
+
+  .story-section__action:hover svg,
+  .explore-section__action:hover svg,
+  .home-map-section__actions .detail-primary-cta:hover svg {
+    transform: translateX(2px);
+  }
+
+  .process-section__actions .button:hover svg,
+  .closing-cta__action:hover svg {
+    transform: translate(2px, -2px);
+  }
+
+  /* Emphasized hover on PublicSupplyCard detail/contact CTA (navy text on brand-coral, AA contrast). */
+  .discovery-card__detail-link:hover {
+    color: var(--color-coral-label);
+    background: var(--color-brand-coral);
+    border-color: var(--color-brand-coral);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
+  }
+
+  .discovery-card__detail-link:hover svg {
+    transform: translate(2px, -2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-hero-image,
+  .motion-hero-enter {
+    animation: none;
+  }
+
+  .motion-reveal[data-motion-state='hidden'],
+  .motion-reveal[data-motion-state='visible'],
+  .motion-stagger[data-motion-state='hidden'] > *,
+  .motion-stagger[data-motion-state='visible'] > * {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .species-card__image,
+  .discovery-card__image,
+  .people-card img,
+  .cuisine-card img,
+  .hero-section__primary-action,
+  .hero-section__secondary-action,
+  .story-section__action,
+  .explore-section__action,
+  .process-section__actions .button,
+  .closing-cta__action,
+  .home-map-section__actions .detail-primary-cta,
+  .discovery-card__detail-link,
+  .story-section__action svg,
+  .explore-section__action svg,
+  .process-section__actions .button svg,
+  .closing-cta__action svg,
+  .home-map-section__actions .detail-primary-cta svg,
+  .discovery-card__detail-link svg {
+    transition: none;
+  }
+
+  .species-card:hover .species-card__image,
+  .discovery-card:hover .discovery-card__image,
+  .people-card:hover img,
+  .cuisine-card:hover img,
+  .hero-section__primary-action:hover,
+  .hero-section__secondary-action:hover,
+  .story-section__action:hover,
+  .process-section__actions .button:hover,
+  .closing-cta__action:hover,
+  .home-map-section__actions .detail-primary-cta:hover,
+  .discovery-card__detail-link:hover,
+  .story-section__action:hover svg,
+  .explore-section__action:hover svg,
+  .process-section__actions .button:hover svg,
+  .closing-cta__action:hover svg,
+  .home-map-section__actions .detail-primary-cta:hover svg,
+  .discovery-card__detail-link:hover svg {
+    transform: none;
+  }
+}

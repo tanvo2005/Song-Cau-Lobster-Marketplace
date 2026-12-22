@@ -3,6 +3,7 @@ import steamedLobster from '../../assets/homepage/tomhumhap.avif'
 import lobsterPorridge from '../../assets/homepage/chaotomhum.avif'
 import grilledLobster from '../../assets/homepage/tomhumnuongmoi.avif'
 import { homepageContent } from '../../content/homepageContent'
+import { Reveal } from '../../lib/motion'
 
 const dishImages = {
   lobsterCheese,
@@ -17,14 +18,18 @@ function CuisineSection() {
   return (
     <section className="cuisine-section" id={cuisine.id} aria-labelledby="cuisine-heading">
       <div className="page-container">
-        <div className="cuisine-section__intro">
+        <Reveal className="cuisine-section__intro">
           <h2 className="section-title" id="cuisine-heading">{cuisine.heading}</h2>
           <p className="cuisine-section__description">{cuisine.introduction}</p>
-        </div>
+        </Reveal>
 
-        <ul className="cuisine-grid">
-          {cuisine.dishes.map((dish) => (
-            <li className="cuisine-card" key={dish.title}>
+        <Reveal as="ul" variant="stagger" className="cuisine-grid">
+          {cuisine.dishes.map((dish, index) => (
+            <li
+              className="cuisine-card"
+              key={dish.title}
+              style={{ '--stagger-index': index }}
+            >
               <img
                 src={dishImages[dish.image]}
                 alt={dish.imageAlt}
@@ -36,7 +41,7 @@ function CuisineSection() {
               <h3>{dish.title}</h3>
             </li>
           ))}
-        </ul>
+        </Reveal>
 
         <p className="cuisine-section__note">{cuisine.note}</p>
       </div>

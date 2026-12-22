@@ -64,6 +64,15 @@
   --opacity-disabled: 0.65;
   --duration-fast: 160ms;
   --ease-standard: ease-out;
+  --motion-duration-hover: 200ms;
+  --motion-duration-zoom: 350ms;
+  --motion-duration-reveal: 550ms;
+  --motion-duration-hero-image: 650ms;
+  --motion-count-duration: 1200ms;
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-distance-y: 1.25rem;
+  --motion-stagger-step: 90ms;
+  --motion-zoom-scale: 1.05;
 }
 
 :root {

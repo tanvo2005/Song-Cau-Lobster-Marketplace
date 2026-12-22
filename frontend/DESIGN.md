@@ -62,6 +62,25 @@ Use the full-strength coral as a background or decorative accent, not as normal-
 - Application forms (auth screens) use `width-auth-card`, `width-user-name`, `size-choice-indicator`, `opacity-disabled`, `duration-fast`, and `ease-standard`. After a failed submit, move focus to the first invalid control; selectable cards show a visible `:focus-within` ring.
 - Text/select form inputs (`input`, `textarea`, `select`, excluding radio/checkbox/file/button types) share a single global focus rule in `src/index.css` using `outline: 2px solid transparent` (preserving Windows High Contrast / `forced-colors`), brand-navy border + dual `box-shadow` focus ring (switching to danger tokens when `aria-invalid="true"`), zero layout shift, and `prefers-reduced-motion` support. Links, buttons, `summary`, and clickable cards retain their existing `3px solid` `:focus-visible`/`:focus-within` outline.
 
+### Motion
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `motion-duration-hover` | `200ms` | CTA button hover and arrow nudge transitions |
+| `motion-duration-zoom` | `350ms` | Subtle photo hover zoom inside rounded frames |
+| `motion-duration-reveal` | `550ms` | Scroll reveal and heading fade-slide-up transitions |
+| `motion-duration-hero-image` | `650ms` | Hero background clip-path + gentle scale reveal |
+| `motion-count-duration` | `1200ms` | Number counter ease-out duration on public stats |
+| `motion-ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Decelerated coastal motion easing |
+| `motion-distance-y` | `1.25rem` | Vertical slide distance (`20px`) for fade-up reveals |
+| `motion-stagger-step` | `90ms` | Delay increment between staggered sibling cards |
+| `motion-zoom-scale` | `1.05` | Maximum hover scale for card photography |
+
+- Motion only enhances GPU-composited properties (`transform`, `opacity`, `clip-path`). Never animate layout geometry (`width`, `height`, `top`, `left`, `margin`, `padding`).
+- Never apply `opacity: 0` to the Hero LCP image (`IMG.hero-section__image`); hero image reveal keeps the majority of the image painted at `0ms` so LCP is not delayed.
+- Scroll reveals are progressively enhanced: initial hidden state applies only after JS confirms `IntersectionObserver` is available, `prefers-reduced-motion` is not `reduce`, and the element is below the current viewport; each element animates once and unobserves.
+- Hover zoom and CTA lift transforms are scoped to `@media (hover: hover) and (pointer: fine)` and disabled under `@media (prefers-reduced-motion: reduce)`. Never apply magnetic cursor tracking or wrap Leaflet map containers in reveal transforms.
+
 ## Layout and interaction
 
 - Keep the navigation sticky and give in-page targets scroll margin so headings are not obscured.

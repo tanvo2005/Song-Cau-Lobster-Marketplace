@@ -3,6 +3,7 @@ import lobsterFlower from '../../assets/homepage/tomhumbong.avif'
 import lobsterGreen from '../../assets/homepage/tomhumxanh.avif'
 import lobsterVariety from '../../assets/homepage/dadangchungloai.avif'
 import { homepageContent } from '../../content/homepageContent'
+import { Reveal } from '../../lib/motion'
 
 const speciesImages = {
   lobsterFlower,
@@ -16,7 +17,7 @@ function SpeciesSection() {
   return (
     <section className="species-section" id={species.id} aria-labelledby="species-heading">
       <div className="page-container">
-        <div className="section-intro species-section__intro">
+        <Reveal className="section-intro species-section__intro">
           <div>
             <h2 className="section-title" id="species-heading">
               {species.headingStart}{' '}
@@ -24,11 +25,15 @@ function SpeciesSection() {
             </h2>
           </div>
           <p className="section-intro__description">{species.introduction}</p>
-        </div>
+        </Reveal>
 
-        <ul className="species-grid">
-          {species.cards.map((card) => (
-            <li className="species-card" key={card.title}>
+        <Reveal as="ul" variant="stagger" className="species-grid">
+          {species.cards.map((card, index) => (
+            <li
+              className="species-card"
+              key={card.title}
+              style={{ '--stagger-index': index }}
+            >
               <img
                 className="species-card__image"
                 src={speciesImages[card.image]}
@@ -45,14 +50,14 @@ function SpeciesSection() {
               </div>
             </li>
           ))}
-        </ul>
+        </Reveal>
 
-        <aside className="species-notice">
+        <Reveal as="aside" className="species-notice">
           <Info aria-hidden="true" focusable="false" />
           <p>
             <strong>{species.noticeLead}</strong> {species.notice}
           </p>
-        </aside>
+        </Reveal>
       </div>
     </section>
   )

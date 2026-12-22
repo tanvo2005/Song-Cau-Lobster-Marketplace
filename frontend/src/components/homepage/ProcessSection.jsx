@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { homepageContent } from '../../content/homepageContent'
+import { Reveal } from '../../lib/motion'
 
 function ProcessSection() {
   const { process } = homepageContent
@@ -8,20 +9,24 @@ function ProcessSection() {
   return (
     <section className="process-section" id={process.id} aria-labelledby="process-heading">
       <div className="page-container">
-        <div className="process-section__intro">
+        <Reveal className="process-section__intro">
           <h2 className="section-title" id="process-heading">{process.heading}</h2>
           <p>{process.introduction}</p>
-        </div>
+        </Reveal>
 
-        <ol className="process-steps">
-          {process.steps.map((step) => (
-            <li className="process-step" key={step.number}>
+        <Reveal as="ol" variant="stagger" className="process-steps">
+          {process.steps.map((step, index) => (
+            <li
+              className="process-step"
+              key={step.number}
+              style={{ '--stagger-index': index }}
+            >
               <span className="process-step__number" aria-hidden="true">{step.number}</span>
               <h3>{step.title}</h3>
               <p>{step.description}</p>
             </li>
           ))}
-        </ol>
+        </Reveal>
 
         <div className="process-section__actions">
           <Link className="button" to="/dang-ky">

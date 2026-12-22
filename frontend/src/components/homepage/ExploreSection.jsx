@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import coastalView from '../../assets/homepage/khamphasongcau.avif'
 import { homepageContent } from '../../content/homepageContent'
+import { Reveal } from '../../lib/motion'
 
 function ExploreSection() {
   const { explore } = homepageContent
@@ -8,7 +9,7 @@ function ExploreSection() {
   return (
     <section className="explore-section" id={explore.id} aria-labelledby="explore-heading">
       <div className="page-container explore-section__layout">
-        <div className="explore-section__copy">
+        <Reveal className="explore-section__copy">
           <h2 className="section-title" id="explore-heading">{explore.heading}</h2>
           <p className="explore-section__description">{explore.description}</p>
           <ul className="explore-highlights">
@@ -23,9 +24,11 @@ function ExploreSection() {
             {explore.action}
             <ArrowRight aria-hidden="true" focusable="false" />
           </a>
-        </div>
-        <img
+        </Reveal>
+        <Reveal
+          as="img"
           className="explore-section__image"
+          staggerIndex={1}
           src={coastalView}
           alt={explore.imageAlt}
           width="6240"

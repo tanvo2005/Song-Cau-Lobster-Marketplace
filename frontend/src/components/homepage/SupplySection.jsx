@@ -3,6 +3,7 @@ import { ArrowRight, Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ErrorState } from '../feedback'
 import { homepageContent } from '../../content/homepageContent'
+import { Reveal } from '../../lib/motion'
 import '../../features/farm/farm.css'
 import '../../features/discovery/styles/discovery.css'
 import {
@@ -95,7 +96,7 @@ function SupplySection() {
   return (
     <section className="supply-section" id={supply.id} aria-labelledby="supply-heading">
       <div className="page-container">
-        <div className="section-intro supply-section__intro">
+        <Reveal className="section-intro supply-section__intro">
           <div>
             <h2 className="section-title" id="supply-heading">
               {supply.headingStart}{' '}
@@ -103,7 +104,7 @@ function SupplySection() {
             </h2>
           </div>
           <p className="section-intro__description">{supply.introduction}</p>
-        </div>
+        </Reveal>
 
         <form className="supply-filters supply-filters--home" onSubmit={handleSearchSubmit}>
           <label className="sr-only" htmlFor="supply-search">{supply.searchLabel}</label>
@@ -174,13 +175,13 @@ function SupplySection() {
         ) : null}
 
         {status === 'data' ? (
-          <ul className="supply-grid" aria-live="polite">
-            {listings.map((listing) => (
-              <li key={listing.id}>
+          <Reveal as="ul" variant="stagger" className="supply-grid" aria-live="polite">
+            {listings.map((listing, index) => (
+              <li key={listing.id} style={{ '--stagger-index': index }}>
                 <PublicSupplyCard listing={listing} />
               </li>
             ))}
-          </ul>
+          </Reveal>
         ) : null}
 
         <div className="supply-section__footer-bar">
